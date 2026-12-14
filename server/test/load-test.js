@@ -14,6 +14,7 @@ const code = "load" + Math.random().toString(36).slice(2, 6);
     bots.push(b);
   }
   console.log(`${N} bots joined room ${code} in ${Date.now() - t0} ms`);
+  for (const b of bots) b.snaps = 0; // count only while everyone is riding
   const start = Date.now();
   const iv = setInterval(() => {
     const t = (Date.now() - start) / 1000;
@@ -29,7 +30,8 @@ const code = "load" + Math.random().toString(36).slice(2, 6);
   console.log(`snapshots/s per bot: min ${Math.min(...rates).toFixed(1)} avg ${(rates.reduce((a, b) => a + b, 0) / N).toFixed(1)} (target 10)`);
   console.log(`riders visible per bot: min ${Math.min(...seen)} max ${Math.max(...seen)} (target ${N - 1})`);
   const ok = Math.min(...rates) > 8 && Math.min(...seen) === N - 1;
-  for (const b of bots) await b.room.leave(true);
+  for (const b of bots) b.room.leave(true).catch(() => {}); // don't wait: some transports hang on close
+  await new Promise(r => setTimeout(r, 500));
   console.log(ok ? "LOAD OK" : "LOAD PROBLEM");
   process.exit(ok ? 0 : 1);
 })().catch(e => { console.error("ERROR", e.message || e); process.exit(2); });
