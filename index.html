@@ -8,6 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/colyseus.js@0.16.22/dist/colyseus.js" defer></script>
+<!-- כתובת שרת המולטיפלייר (Colyseus). ריק = הממסר הציבורי הישן (MQTT). בפיתוח מקומי: ws://localhost:2567 אוטומטית -->
+<script>window.DROP_MP_SERVER='';</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <style>
 .mpRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.mpHint{flex-basis:100%;font:500 13px Heebo;color:var(--mute)}.mpRow label{font:600 14px Heebo;color:var(--mute)}.mpRow input{font:600 16px Heebo;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);width:170px}#mpOn{font:600 13px Heebo;color:var(--ok)}
@@ -101,7 +104,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
   <span class="eyebrow">עולם פתוח · ראש העין</span>
   <h2>תרכב. תקפוץ. <em>תרוויח.</em> יואל יתקן.</h2>
   <p>רכיבה חופשית בגוף ראשון. כל טריק, וילי, דרופ וסט מדרגות שווה כסף.</p>
-  <div class="mpRow"><label for="mpName">השם שלך במשחק</label><input id="mpName" maxlength="16" autocomplete="off" placeholder="רוכב"><span id="mpOn"></span><small class="mpHint">כולם רוכבים באותו עולם: שלחו לחברים את הקישור ותראו אותם במשחק.</small></div>
+  <div class="mpRow"><label for="mpName">השם שלך במשחק</label><input id="mpName" maxlength="16" autocomplete="off" placeholder="רוכב"><span id="mpOn"></span><span id="mpRoomRow" style="display:none"> · חדר: <b id="mpRoomCode"></b> <button id="mpPriv" type="button">חדר פרטי</button> <button id="mpCopy" type="button">העתק קישור הזמנה</button></span><small class="mpHint">כולם רוכבים באותו עולם: שלחו לחברים את הקישור ותראו אותם במשחק.</small></div>
   <div class="cta"><button class="pri" id="bCity">לרכוב בראש העין</button><button id="bOW3h">להתחיל בשפיר</button><button id="bOW">להתחיל בפאמפ טרק</button><button id="bShop">לחנות של יואל</button></div>
  </div></div></div>
  <div class="bikeTag" id="bikeTag"></div>
@@ -225,7 +228,10 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 #tt{position:absolute;top:62px;inset-inline:0;display:none;justify-content:center;gap:8px;direction:ltr;flex-wrap:wrap}
 @media (pointer:coarse){#tt{display:flex}}
 #tt button{min-height:40px;padding:4px 10px;background:rgba(8,16,12,.5);font-size:13px}
-#mini{position:absolute;top:64px;left:14px;width:160px;height:160px;display:none;pointer-events:none;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
+#bigMap{position:absolute;inset:0;display:none;z-index:40;background:#1d2a23}#bigMap.on{display:block}#bmCv{width:100%;height:100%;display:block;cursor:grab;touch-action:none}#bmCv:active{cursor:grabbing}
+.bmBar{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-radius:14px;background:rgba(14,24,19,.82);color:#f4efe4;font:600 14px Heebo}.bmBar b{font:800 17px Rubik}.bmHint{color:#b9c8bd;font-weight:500;font-size:13px}.bmSp{flex:1}.bmBar button,.bmPois button{min-width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#24382d;color:#fff;font:700 15px Heebo;cursor:pointer;padding:0 12px}.bmBar button:focus-visible,.bmPois button:focus-visible{outline:2px solid #f6c544}
+.bmPois{position:absolute;bottom:14px;left:12px;right:12px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.bmPois button{white-space:nowrap;flex:none;background:rgba(14,24,19,.85)}
+#mini{position:absolute;top:64px;left:14px;width:160px;height:160px;display:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
 @media (pointer:coarse){#mini{width:110px;height:110px;top:110px}}
 #load{position:absolute;inset:0;display:none;place-items:center;background:#09130f;font:700 20px Rubik;color:var(--mute)}
 #load.on{display:grid}
@@ -233,7 +239,8 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 <canvas id="cv"></canvas>
 <div id="vig"></div><div id="hit"></div>
 <div id="hud"><span class="chip" id="hudName"></span><span class="chip" id="hudMp" style="display:none"></span><div id="prog"><i></i></div><span class="chip">₪ <b id="hudMoney">0</b></span><span class="chip">נק׳ <b id="hudPts">0</b></span><button id="bCam" title="החלפת מצלמה (C)">🎥</button><button id="bPause" aria-label="השהיה">⏸</button></div>
-<canvas id="mini" width="160" height="160"></canvas>
+<canvas id="mini" width="160" height="160" title="מפה גדולה (M)"></canvas>
+<div id="bigMap"><canvas id="bmCv"></canvas><div class="bmBar"><b>מפת ראש העין</b><span class="bmHint">גוררים כדי לזוז · גלגלת או +/− לזום · M או Esc לסגירה</span><span class="bmSp"></span><button data-z="1" aria-label="זום פנימה">+</button><button data-z="-1" aria-label="זום החוצה">−</button><button data-me>איפה אני</button><button data-x aria-label="סגירה">✕</button></div><div class="bmPois" id="bmPois"></div></div>
 <div id="spd"><span id="spdT"></span><b id="spdN">0</b><small>KM/H</small></div>
 <div id="pops"></div>
 <div id="tt"></div>
@@ -470,17 +477,51 @@ function cylZ(c,r,len,m,seg=20){const g=new THREE.CylinderGeometry(r,r,len,seg);
 function tubeM(pts,r,m,seg=20,rad=10){const x=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,rad,false),m);x.castShadow=true;return x}
 function boxBetween(a,b,w,h,m){const d=b.clone().sub(a),L=d.length();const x=new THREE.Mesh(new THREE.BoxGeometry(L,h,w),m);x.position.copy(a).addScaledVector(d,.5);x.quaternion.setFromUnitVectors(XA,d.normalize());x.castShadow=true;return x}
 function mergeGeo(list){
- const pos=[],nor=[],uv=[],idx=[];let off=0;
- for(const g of list){const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;
-  for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));uv.push(u?u.getX(i):0,u?u.getY(i):0)}
+ const pos=[],nor=[],uv=[],idx=[],col=[];let off=0;const hasC=list.length&&list.every(g=>g.attributes.color);
+ for(const g of list){const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,c=g.attributes.color;
+  for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));uv.push(u?u.getX(i):0,u?u.getY(i):0);if(hasC)col.push(c.getX(i),c.getY(i),c.getZ(i))}
   if(g.index)for(let i=0;i<g.index.count;i++)idx.push(g.index.getX(i)+off);else for(let i=0;i<p.count;i++)idx.push(i+off);
   off+=p.count;g.dispose()}
- const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(idx);return G}
+ const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(hasC)G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G.setIndex(idx);return G}
 function jitter(g,amt,f=1.7){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+(h2(x*f+z*.7,y*f-z*1.3)-.5)*amt;p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g}
+// מפות ברק/מתכתיות מתוך טקסטורת חזית: פיקסל של חלון (כהה וכחלחל) = זכוכית חלקה שמחזירה את השמיים, קיר = מט
+// בלאי: פסי גשם אנכיים, כתמי לכלוך גדולים ושינוי גוון עדין בין בניינים (לפי מיקום בעולם), כדי שהקירות לא ייראו כמו רינדור נקי
+function weather(m){m.color.setScalar(.56);m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWP;float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}`).replace('#include <map_fragment>',`#include <map_fragment>
+  {float streak=smoothstep(.45,.8,wn(vWP.xz*.42+vec2(vWP.y*.03,0.)))*(.4+.6*wn(vWP.xz*.08));
+   float dirt=smoothstep(.45,.85,wn(vWP.xz*.05+vWP.y*.04));float tint=wn(floor(vWP.xz/45.)*1.7);
+   diffuseColor.rgb*=(1.-.26*streak-.16*dirt)*mix(vec3(1.,.97,.92),vec3(.94,.96,1.),tint);}`)};
+ m.customProgramCacheKey=()=>'weather1';return m}
+// אספלט אמיתי: גרעין אגרגט עדין, פסי צמיגים כהים בשני מסלולי הגלגלים של כל נתיב (לפי u לרוחב הכביש), וטלאי תיקון
+function asphaltWear(m){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWP;float ah(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float an(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ah(i),ah(i+vec2(1,0)),f.x),mix(ah(i+vec2(0,1)),ah(i+vec2(1,1)),f.x),f.y);}`).replace('#include <map_fragment>',`#include <map_fragment>
+  {float u=vMapUv.x;float tr=0.;for(int k=0;k<4;k++){float c=.17+float(k)*.22;tr+=exp(-pow((u-c)/.035,2.));}
+   float grain=an(vWP.xz*9.)*.5+an(vWP.xz*31.)*.5;float patchA=step(.78,an(floor(vWP.xz/3.5)*.73));
+   diffuseColor.rgb*=(1.-.13*tr*(.6+.4*an(vWP.xz*.15)))*(.9+.2*grain)*(1.-.12*patchA);}`)};m.customProgramCacheKey=()=>'asph1';return m}
+// אבני בנייה בקיר (shader לפי מיקום בעולם): נדבכים של 30 ס"מ, אבנים של 60 ס"מ בהסטה, מישקים כהים וגוון שונה לכל אבן – פרט שנראה גם באור שמש חזק
+let STONEM=null;function stoneBlocks(m){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWP;varying vec3 vWN;float sh1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}`).replace('#include <map_fragment>',`#include <map_fragment>
+  {float hz=abs(vWN.x)>abs(vWN.z)?vWP.z:vWP.x;if(abs(vWN.y)>.7)hz=vWP.x;float row=floor(vWP.y/.3);float u=hz/.6+mod(row,2.)*.5;
+   vec2 f=vec2(fract(u),fract(vWP.y/.3));float j=1.-smoothstep(.0,.04,min(min(f.x,1.-f.x)*2.,min(f.y,1.-f.y)));if(abs(vWN.y)>.7)j=0.;
+   float v=sh1(vec2(floor(u),row));diffuseColor.rgb*=(1.-.35*j)*(.86+.22*v);}`)};m.customProgramCacheKey=()=>'stone1';return m}
+function glassMaps(t){const img=t.image,w=img.width,h=img.height,src=img.getContext('2d').getImageData(0,0,w,h).data,rc=document.createElement('canvas');rc.width=w;rc.height=h;const mc=document.createElement('canvas');mc.width=w;mc.height=h;
+ const rx=rc.getContext('2d'),mx=mc.getContext('2d'),R=rx.createImageData(w,h),Mm=mx.createImageData(w,h);
+ for(let i=0;i<src.length;i+=4){const r=src[i],g=src[i+1],b=src[i+2],l=(r*.3+g*.59+b*.11)/255,glass=l<.45&&b>=r-4;const ro=glass?40:225,me=glass?110:0;R.data[i]=R.data[i+1]=R.data[i+2]=ro;R.data[i+3]=255;Mm.data[i]=Mm.data[i+1]=Mm.data[i+2]=me;Mm.data[i+3]=255}
+ rx.putImageData(R,0,0);mx.putImageData(Mm,0,0);const mk=c=>{const x=new THREE.CanvasTexture(c);x.wrapS=x.wrapT=THREE.RepeatWrapping;x.repeat.copy(t.repeat);x.offset.copy(t.offset);return x};return{roughnessMap:mk(rc),metalnessMap:mk(mc)}}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 
 // מרקם גרעיני לאדמה/דשא
 let GRAIN=null;
+// קרקע: דגימה של הגרעין בשלושה קני מידה (פרט, בינוני ומאקרו), כדי לשבור את החזרתיות ולתת כתמים טבעיים
+function groundMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,map:grainTex(),roughness:.95});
+ m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
+  vec4 g1=texture2D(map,vMapUv),g2=texture2D(map,vMapUv*.23+vec2(.37,.11)),g3=texture2D(map,vMapUv*.041+vec2(.71,.29));
+  float gv=g1.r*.55+g2.r*.3+g3.r*.15;diffuseColor.rgb*=gv*(.8+.45*smoothstep(.45,.9,g3.r));`)};m.customProgramCacheKey=()=>'ground3';return m}
 function grainTex(){
  if(GRAIN)return GRAIN;
  GRAIN=canvasTex(256,256,(x,w,h)=>{const im=x.createImageData(w,h),d=im.data;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4;const lo=vnoise(i/22,j/22)*.5+vnoise(i/9,j/9)*.3;const v=170+lo*60+(Math.random()-.5)*46+(Math.random()<.035?-55:0);d[k]=d[k+1]=d[k+2]=clamp(v,0,255);d[k+3]=255}x.putImageData(im,0,0)});
@@ -496,9 +537,15 @@ function skyMesh(ti,r){
   uniforms:{top:{value:new THREE.Color(th.sky[0])},bot:{value:new THREE.Color(th.sky[1])},gr:{value:new THREE.Color(t3.hemiG)},sunC:{value:new THREE.Color(th.sun)},sunD:{value:V3(...t3.sunDir).normalize()}},
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
   fragmentShader:`uniform vec3 top,bot,gr,sunC,sunD;varying vec3 vD;
+  float ch(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float cn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ch(i),ch(i+vec2(1,0)),f.x),mix(ch(i+vec2(0,1)),ch(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*cn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
   void main(){vec3 d=normalize(vD);float h=d.y;vec3 c=mix(bot,top,pow(clamp(h,0.,1.),.45));
   c=mix(c,gr*.5+bot*.5,smoothstep(.0,-.15,h));float s=max(dot(d,normalize(sunD)),0.);
-  c+=sunC*(pow(s,1400.)*3.+pow(s,40.)*.22+pow(s,5.)*.07);gl_FragColor=vec4(c,1.);
+  c+=sunC*(pow(s,1400.)*3.+pow(s,40.)*.22+pow(s,5.)*.07);
+  if(h>0.){vec2 uv=d.xz/(h+.12)*1.6;float n=fbm(uv+vec2(3.1,7.7));float cl=smoothstep(.56,.78,n)*smoothstep(.02,.22,h);
+   float lit=.82+.18*fbm(uv*2.+normalize(sunD).xz*.6);vec3 cc=mix(vec3(.72,.75,.8),vec3(1.02,1.,.97),lit)+sunC*pow(s,8.)*.25;c=mix(c,cc,cl*.9);}
+  gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
   }`});
  const s=new THREE.Mesh(new THREE.SphereGeometry(r,32,16),m);s.frustumCulled=false;s.renderOrder=-10;return s;
@@ -709,10 +756,17 @@ function riderPose(id,prog,crank,lean,foot=0,brake=0){
  if(foot>0){p.fL.lerp(V3(.02,-.53,-.44),foot);p.hip.y-=.07*foot;p.hip.z-=.05*foot;p.sh.z-=.03*foot}
  p.brake=brake;return p;
 }
+// בד: מפת נורמלים של אריג עדין + קפלים גדולים (נגזרת ממפת גובה), כדי שהבגדים ייראו כמו בד אמיתי ולא פלסטיק
+let FABN=null;function fabricNormal(){if(FABN)return FABN;const w=256,h=256,H=new Float32Array(w*h);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const weave=((i>>1)+(j>>1))%2?.5:0,fold=Math.sin(i/w*TAU*3+Math.sin(j/h*TAU*2)*1.5)*2.2+Math.sin(j/h*TAU*5+i/w*TAU)*1.2;H[j*w+i]=weave+fold+vnoise(i/9,j/9)*1.2}
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const hl=H[j*w+(i+w-1)%w],hr=H[j*w+(i+1)%w],hu=H[((j+h-1)%h)*w+i],hd=H[((j+1)%h)*w+i];let nx=(hl-hr)*.35,ny=(hu-hd)*.35,nz=1,l=Math.hypot(nx,ny,nz);const k=(j*w+i)*4;d[k]=(nx/l*.5+.5)*255;d[k+1]=(ny/l*.5+.5)*255;d[k+2]=(nz/l*.5+.5)*255;d[k+3]=255}
+ x.putImageData(im,0,0);FABN=new THREE.CanvasTexture(c);FABN.wrapS=FABN.wrapT=THREE.RepeatWrapping;FABN.repeat.set(2,2);FABN.userData.keep=true;return FABN}
+const fabric=(o)=>new THREE.MeshPhysicalMaterial({roughness:.85,sheen:.6,sheenRoughness:.7,sheenColor:new THREE.Color('#ffffff'),normalMap:fabricNormal(),normalScale:new THREE.Vector2(.55,.55),...o});
 function makeRider(JC='#f2c230'){
  const g=new THREE.Group();
  const jt=canvasTex(512,256,(x,w,h)=>{x.fillStyle=JC;x.fillRect(0,0,w,h);x.fillStyle='#1f2a25';x.fillRect(w*.42,0,w*.16,h);x.fillRect(w*.92,0,w*.08,h);x.fillRect(0,0,w*.03,h);x.fillStyle='#ffffff';x.fillRect(w*.4,0,w*.015,h);x.fillRect(w*.585,0,w*.015,h);x.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<h;i+=4)x.fillRect(0,i,w,1)});
- const M={jer:mat('#ffffff',{roughness:.75,map:jt}),pant:mat('#2a2e33',{roughness:.9}),glove:mat('#18181b',{roughness:.65}),glove2:mat(JC,{roughness:.6}),
+ const M={jer:fabric({color:'#e6e6e6',map:jt}),pant:fabric({color:'#2a2e33',roughness:.95}),glove:fabric({color:'#18181b',roughness:.7}),glove2:fabric({color:new THREE.Color(JC).multiplyScalar(.85)}),
   skin:mat('#c98f66',{roughness:.6}),helm:new THREE.MeshPhysicalMaterial({color:'#1d1d22',roughness:.3,clearcoat:1}),shoe:mat('#2b2b30',{roughness:.7}),sole:mat('#8a8f96',{roughness:.9}),pad:mat('#111113',{roughness:.5}),
   gog:new THREE.MeshPhysicalMaterial({color:'#f0a830',metalness:.9,roughness:.1})};
  const add=(geo,m)=>{const x=new THREE.Mesh(geo,m);g.add(x);return x};
@@ -799,7 +853,7 @@ function geos(){
   pineTrunk:tr(new THREE.CylinderGeometry(.1,.17,1.8,7),0,.9,0),
   pineCrown:mergeGeo([jitter(tr(new THREE.ConeGeometry(1.55,2.8,9,2),0,2.5,0),.18),jitter(tr(new THREE.ConeGeometry(1.2,2.4,9,2),0,3.6,0),.18),jitter(tr(new THREE.ConeGeometry(.8,2,8,1),0,4.7,0),.15)]),
   broadTrunk:tr(new THREE.CylinderGeometry(.12,.2,2.6,7),0,1.3,0),
-  broadCrown:mergeGeo([jitter(tr(new THREE.IcosahedronGeometry(1.6,2),0,3.4,0),.35,.9),jitter(tr(new THREE.IcosahedronGeometry(1.15,2),.9,2.9,.3),.35,.9),jitter(tr(new THREE.IcosahedronGeometry(1.2,2),-.7,3.1,-.5),.35,.9)]),
+  broadCrown:mergeGeo([jitter(tr(new THREE.IcosahedronGeometry(1.6,1),0,3.4,0),.35,.9),jitter(tr(new THREE.IcosahedronGeometry(1.15,1),.9,2.9,.3),.35,.9),jitter(tr(new THREE.IcosahedronGeometry(1.2,1),-.7,3.1,-.5),.35,.9)]),
   bush:jitter(tr(new THREE.IcosahedronGeometry(.7,1),0,.3,0),.4),
   rock:jitter(new THREE.DodecahedronGeometry(1,1),.45,1.1),
  };
@@ -809,6 +863,23 @@ function geos(){
  for(const k in GEO)GEO[k].userData.keep=true;
  return GEO;
 }
+// כמו instanced, אבל מחולק לאריחים של 400 מ' עם הסתרה לפי מרחק (כשיש עולם עם W.cull). ברשימה קטנה = instanced רגיל
+// אובייקטים סטטיים לא מחשבים מטריצה בכל פריים (חוסך כמה מ"ש בעיר עם אלפי אובייקטים). דינמיים: הרוכב, רכבים, אנשים, רוכבים, שמיים, אבק, אנימציות
+// הסתרה היררכית: three בודק כל מש בנפרד מול שדה הראייה (כ-12 אלף, פעמיים – מצלמה וצל, ~20ms CPU).
+// כאן כל קבוצה סטטית ברמה העליונה נבדקת פעם אחת לפי כדור חוסם, וקבוצה מחוץ לשדה הראייה מוסתרת כולה. מה שקרוב לרוכב (45 מ') נשאר, בשביל הצללים.
+function buildFC(W){const L=[],B=new THREE.Box3(),cm=new Map((W.cull||[]).map(c=>[c.g,c]));
+ for(const g of W.scene.children){if(g.isMesh||g.isLight||g===W.sky||g===W.rig||g.matrixAutoUpdate!==false)continue;let n=0,inst=false;g.traverse(o=>{if(o.isMesh)n++;if(o.isInstancedMesh||o.isPoints||o.isSprite)inst=true});if(n<2||inst)continue;
+  B.setFromObject(g);if(B.isEmpty())continue;const s=B.getBoundingSphere(new THREE.Sphere());L.push({g,s,c:cm.get(g)})}return L}
+const _FC=new THREE.Frustum(),_FM=new THREE.Matrix4();
+function fcullRun(W,cam){cam.updateMatrixWorld();_FM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_FC.setFromProjectionMatrix(_FM);const o=G;
+ for(const e of W.fcull){const dv=e.c?e.c.dv!==false:true;if(!dv){e.g.visible=false;continue}const s=e.s;e.g.visible=_FC.intersectsSphere(s)||Math.hypot(s.center.x-o.x,s.center.z-o.z)<s.radius+45}}
+function freezeStatic(W){const dyn=new Set(),mark=o=>{if(!o||!o.isObject3D)return;o.traverse(c=>dyn.add(c));for(let p=o.parent;p;p=p.parent)dyn.add(p)};
+ const scan=v=>{if(!v)return;if(v.isObject3D){mark(v);return}if(Array.isArray(v)){for(const it of v)scan1(it)}else if(typeof v==='object')scan1(v)};
+ const scan1=it=>{if(!it)return;if(it.isObject3D){mark(it);return}if(typeof it!=='object')return;for(const k in it){const x=it[k];if(x&&x.isObject3D)mark(x);else if(x&&typeof x==='object'&&!Array.isArray(x))for(const k2 in x){if(x[k2]&&x[k2].isObject3D)mark(x[k2])}}};
+ for(const k of['rig','sky','dust','splash','sun','people','riders','jets','vehicles','anims','scoots','coins','cps','lamps','lights'])scan(W[k]);
+ W.scene.updateMatrixWorld(true);let n=0;W.scene.traverse(o=>{if(o===W.scene||dyn.has(o))return;o.matrixAutoUpdate=false;n++});W.frozen=n}
+function instancedT(sc,geo,material,list,shadow,r=600){const W=G0W;if(!W||list.length<200){sc.add(instanced(geo,material,list,shadow));return}geo.userData.keep=true;const T=new Map();for(const q of list){const k=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(k))T.set(k,[]);T.get(k).push(q)}
+ for(const[k,a]of T){const im=instanced(geo,material,a,shadow);sc.add(im);const[i,j]=k.split(':').map(Number);(W.cull||(W.cull=[])).push({g:im,x:i*400+200,z:j*400+200,r})}}
 function instanced(geo,material,list,shadow){
  const m=new THREE.InstancedMesh(geo,material,Math.max(1,list.length)),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
  list.forEach((t,i)=>{q.setFromEuler(e.set(t.rx||0,t.ry||0,t.rz||0));M.compose(V3(t.x,t.y,t.z),q,V3(t.sx,t.sy??t.sx,t.sz??t.sx));m.setMatrixAt(i,M);m.setColorAt(i,t.c)});
@@ -1202,7 +1273,7 @@ function hud(){$('#prog i').style.width=Math.min(100,Math.max(0,G.x/G.T.finish*1
 function loop(now){
  if(!playing)return;
  const dt=Math.min(.033,(now-last)/1000);last=now;
- if(MODE==='ow'){owStep(dt);owRender(dt);owHud();mpFrame(dt)}else{step(dt);if(!G)return;render3D(dt);hud()}
+ if(MODE==='ow'){if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt)}else{step(dt);if(!G)return;render3D(dt);hud()}
  if(playing)requestAnimationFrame(loop);
 }
 function resize(){if(!R)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -1343,7 +1414,29 @@ function lampsAt(sc,pts){const lp=pts.map(([x,z])=>({x,y:MAP.base(x,z),z,sx:1,c:
  sc.add(instanced(new THREE.BoxGeometry(.7,.14,.3).translate(.3,7,0),new THREE.MeshStandardMaterial({color:'#eee',emissive:'#fff6d0',emissiveIntensity:.4}),lp,false));
  for(const [x,z] of pts)OWB.push({x0:x-.12,x1:x+.12,z0:z-.12,z1:z+.12,top:MAP.base(x,z)+7,kind:'pole'})}
 let PALM=null;
-function treesAt(sc,palms,trees,R1){
+// עלווה ריאליסטית: טקסטורת אשכולות עלים עם חורים (alphaTest), ונורמלים כדוריים מרכז הכתר, כדי שהאור ייפול רך כמו על עץ אמיתי
+let LEAFM=null;function leafMat(){if(LEAFM)return LEAFM;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let i=0;i<1400;i++){const px=r()*256,py=r()*256,l=30+r()*34,a=r()*TAU;x.save();x.translate(px,py);x.rotate(a);x.fillStyle=`hsl(${70+r()*35},${22+r()*18}%,${l}%)`;x.beginPath();x.ellipse(0,0,7+r()*5,3+r()*2,0,0,TAU);x.fill();x.restore()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=4;
+ LEAFM=new THREE.MeshStandardMaterial({map:t,alphaTest:.45,roughness:.8,side:THREE.DoubleSide});
+ // עלווה אמיתית בעיר ישראלית: ירוק זית עמום, לא ירוק רווי של ציור
+ LEAFM.onBeforeCompile=sh=>{sh.uniforms.uWind=WIND;
+  // נדנוד עדין ברוח: גדל עם הגובה (בסיס יציב, צמרת זזה), פאזה לפי מיקום המופע
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uWind;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  {vec3 ip=vec3(instanceMatrix[3][0],0.,instanceMatrix[3][2]);float k=clamp(position.y/4.5,0.,1.);float ph=uWind*1.1+ip.x*.13+ip.z*.11;transformed.x+=sin(ph)*.09*k;transformed.z+=cos(ph*.7+.8)*.07*k;}
+  #endif`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float lm=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(lm),diffuseColor.rgb,.62)*vec3(.9,.92,.8);}')};LEAFM.customProgramCacheKey=()=>'leaf2';return LEAFM}
+// כרטיסי עלווה: אשכול עלים עגול עם שוליים משוננים (שקוף מסביב), שמפוזרים סביב הכתר ופונים החוצה – צללית רכה ולא פוליגונלית
+let LEAFC=null,CARDG=null;function leafCardMat(){if(LEAFC)return LEAFC;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');let sd=29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let i=0;i<420;i++){const a=r()*TAU,d=Math.sqrt(r())*54,px=64+Math.cos(a)*d,py=64+Math.sin(a)*d;x.save();x.translate(px,py);x.rotate(r()*TAU);x.fillStyle=`hsl(${70+r()*35},${22+r()*18}%,${26+r()*32}%)`;x.beginPath();x.ellipse(0,0,5+r()*3,2+r()*1.5,0,0,TAU);x.fill();x.restore()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;LEAFC=new THREE.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.8,side:THREE.DoubleSide});LEAFC.onBeforeCompile=leafMat().onBeforeCompile;LEAFC.customProgramCacheKey=()=>'leaf2';return LEAFC}
+function cardGeo(){if(CARDG)return CARDG;const L=[],q=new THREE.Quaternion(),Z=new THREE.Vector3(0,0,1),d=new THREE.Vector3();let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let i=0;i<45;i++){const u=r()*2-1,a=r()*TAU,s=Math.sqrt(1-u*u);d.set(s*Math.cos(a),u*.75+.15,s*Math.sin(a)).normalize();const g=new THREE.PlaneGeometry(1.45,1.45);q.setFromUnitVectors(Z,d);g.applyQuaternion(q);
+  g.translate(d.x*1.95,3.25+d.y*1.6,d.z*1.95);const n=g.attributes.normal;for(let k=0;k<n.count;k++)n.setXYZ(k,d.x,d.y,d.z);L.push(g)}
+ CARDG=mergeGeo(L);CARDG.userData.keep=true;return CARDG}
+function sphNormals(g,cx,cy,cz){const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const dx=p.getX(i)-cx,dy=(p.getY(i)-cy)*1.3,dz=p.getZ(i)-cz,l=Math.hypot(dx,dy,dz)||1;const ox=n.getX(i),oy=n.getY(i),oz=n.getZ(i);n.setXYZ(i,dx/l*.75+ox*.25,dy/l*.75+oy*.25,dz/l*.75+oz*.25)}n.needsUpdate=true}
+function treesAt(sc,palms,trees,R1,W5){
  const G3=geos();
  if(!PALM){// דקל תמר: גזע עבה, כתר צפוף בשתי קומות של כפות מקושתות שנופלות כלפי מטה
   const fr=[];const frond=(len,up,dn)=>{const pts=[];for(let k=0;k<=6;k++){const t=k/6;pts.push(new THREE.Vector3(0,Math.sin(up)*len*t-dn*t*t*len,Math.cos(up)*len*t))}
@@ -1353,9 +1446,15 @@ function treesAt(sc,palms,trees,R1){
   const ball=new THREE.SphereGeometry(.42,8,6).translate(0,6.5,0);fr.push(ball.toNonIndexed?ball:ball);
   const tr=new THREE.CylinderGeometry(.3,.36,6.6,9,8);{const p=tr.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1+.08*Math.sin(y*9);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}tr.computeVertexNormals()}tr.translate(0,3.3,0);
   PALM={t:tr,c:mergeGeo(fr.map(g=>g.index?g.toNonIndexed():g).map(g=>{if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));if(!g.attributes.normal)g.computeVertexNormals();return g}))};PALM.t.userData.keep=PALM.c.userData.keep=true}
- const bark=mat('#fff',{roughness:.9}),leaf=mat('#fff',{roughness:.85,flatShading:true});
- if(palms.length)sc.add(instanced(PALM.t,bark,palms.map(p=>({...p,c:new THREE.Color('#7d6a4f')})),true),instanced(PALM.c,mat('#fff',{roughness:.8,side:THREE.DoubleSide}),palms.map(p=>({...p,c:new THREE.Color('#5d7f36')})),true));
- if(trees.length)sc.add(instanced(G3.broadTrunk,bark,trees.map(t=>({...t,c:new THREE.Color('#5a4030')})),true),instanced(G3.broadCrown,leaf,trees,true));
+ const bark=mat('#fff',{roughness:.9}),leaf=leafMat();
+ if(!G3.broadCrown.userData.soft){sphNormals(G3.broadCrown,0,3.15,0);G3.broadCrown.userData.soft=1}
+ // מחולק לאריחים של 400 מ' (סינון לפי שדה ראייה), ובעיר נראה רק עד 900 מ'
+ const pm=mat('#fff',{roughness:.8,side:THREE.DoubleSide}),T=new Map(),key=q=>Math.floor(q.x/400)+':'+Math.floor(q.z/400);
+ for(const p of palms){const k=key(p);if(!T.has(k))T.set(k,{p:[],t:[]});T.get(k).p.push(p)}for(const t of trees){const k=key(t);if(!T.has(k))T.set(k,{p:[],t:[]});T.get(k).t.push(t)}
+ const CW=W5||G0W,big=T.size>4&&CW;for(const[k,{p,t}]of T){const g=new THREE.Group();
+  if(p.length)g.add(instanced(PALM.t,bark,p.map(q=>({...q,c:new THREE.Color('#7d6a4f')})),true),instanced(PALM.c,pm,p.map(q=>({...q,c:new THREE.Color('#5d7f36')})),true));
+  if(t.length)g.add(instanced(G3.broadTrunk,bark,t.map(q=>({...q,c:new THREE.Color('#5a4030')})),false),instanced(G3.broadCrown,leaf,t,true),instanced(cardGeo(),leafCardMat(),t,false));
+  sc.add(g);if(big){const[i,j]=k.split(':').map(Number);(CW.cull||(CW.cull=[])).push({g,x:i*400+200,z:j*400+200,r:650})}}
  for(const t of [...palms,...trees])OWB.push({x0:t.x-.25,x1:t.x+.25,z0:t.z-.25,z1:t.z+.25,top:t.y+5,kind:'tree'});
 }
 // גדר עץ של לוחות אופקיים חומים עם עמודים (כמו בסרטון של הפאמפ טרק בראש העין)
@@ -1366,31 +1465,64 @@ function fenceAlong(sc,poly,gaps,skipEvery){const post=mat('#6e4b2e',{roughness:
    const t2=(i+1)/n,x2=ax+(bx-ax)*t2,z2=az+(bz-az)*t2;if(gaps.some(([gx,gz])=>Math.hypot(x2-gx,z2-gz)<2.2)||(skipEvery&&(i+1)%skipEvery===3))continue;
    const len=Math.hypot(x2-x,z2-z),ry=-Math.atan2(z2-z,x2-x);for(let k=0;k<5;k++)boards.push({x:(x+x2)/2,y:y0+.22+k*.19,z:(z+z2)/2,sx:len,sy:.13,sz:.03,ry,c:WHITE})}}
  sc.add(instanced(new THREE.BoxGeometry(.1,1.25,.1).translate(0,.625,0),post,posts,true),instanced(new THREE.BoxGeometry(1,1,1),wood,boards,true))}
-function carsAt(sc,cars){const carB=mergeGeo([new THREE.BoxGeometry(4.2,.7,1.8).translate(0,.62,0)]),carT=mergeGeo([new THREE.BoxGeometry(2.3,.6,1.6).translate(-.2,1.25,0),...[[-1.3,-.85],[-1.3,.85],[1.3,-.85],[1.3,.85]].map(([x,z])=>new THREE.CylinderGeometry(.34,.34,.24,14).rotateX(Math.PI/2).translate(x,.34,z))]);
- sc.add(instanced(carB,new THREE.MeshPhysicalMaterial({color:'#fff',roughness:.3,clearcoat:1,metalness:.4}),cars,true),instanced(carT,mat('#1a1d22',{roughness:.2,metalness:.5}),cars.map(c=>({...c,c:WHITE})),true));
- for(const c of cars){const ca=Math.abs(Math.cos(c.ry)),sa=Math.abs(Math.sin(c.ry)),L=2.1*ca+.9*sa,D=2.1*sa+.9*ca;OWB.push({x0:c.x-L,x1:c.x+L,z0:c.z-D,z1:c.z+D,top:c.y+1.55,kind:'car'})}}
-const CARPAL=['#c0392b','#ecf0f1','#2c3e50','#7f8c8d','#2980b9','#bdc3c7','#111','#d35400'];
+// גוף מכונית מפרופיל צד (מכסה מנוע, שמשה, גג, תא מטען) שעובר אקסטרוזיה לרוחב עם שוליים מעוגלים; הזכוכית שכבה נפרדת שבולטת מעט
+let CARG=null;function carGeo(){if(CARG)return CARG;const sh=(pts)=>{const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s};
+ const ext=(pts,w,b)=>{const g=new THREE.ExtrudeGeometry(sh(pts),{depth:w-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:3,curveSegments:4});g.translate(0,0,-(w-2*b)/2);return g.index?g.toNonIndexed():g};
+ const body=ext([[-2.1,.32],[-2.12,.82],[-1.95,.95],[-1.35,.99],[-.95,1.4],[.35,1.43],[1.1,1.0],[1.95,.88],[2.12,.7],[2.1,.32],[1.62,.32],[1.55,.55],[1.05,.55],[.98,.32],[-.98,.32],[-1.05,.55],[-1.55,.55],[-1.62,.32]],1.74,.08);
+ const glass=ext([[-1.42,.99],[-1.0,1.42],[.47,1.42],[1.2,1.0]],1.8,.06);
+ const wheels=[[-1.3,-.78],[-1.3,.78],[1.3,-.78],[1.3,.78]].map(([x,z])=>{const t=new THREE.CylinderGeometry(.34,.34,.22,16).rotateX(Math.PI/2).translate(x,.34,z);return t.index?t.toNonIndexed():t});
+ const lights=[[2.13,.72,.6],[2.13,.72,-.6]].map(([x,y,z])=>new THREE.BoxGeometry(.04,.12,.32).translate(x,y,z).toNonIndexed());
+ CARG={b:mergeGeo([body]),t:mergeGeo([glass,...wheels,...lights])};CARG.b.userData.keep=CARG.t.userData.keep=true;return CARG}
+function carsAt(sc,cars){const carB=carGeo().b,carT=carGeo().t;
+ instancedT(sc,carB,new THREE.MeshPhysicalMaterial({color:'#fff',roughness:.3,clearcoat:1,metalness:.4}),cars,true,500);instancedT(sc,carT,mat('#1a1d22',{roughness:.2,metalness:.5}),cars.map(c=>({...c,c:WHITE})),true,500);
+ // התנגשות: מלבן מסובב כמו הרכב (קופסה ישרה התנפחה ברחובות אלכסוניים ונכנסה לנתיב)
+ for(const c of cars){const ux=Math.cos(c.ry),uz=-Math.sin(c.ry),vx=-uz,vz=ux,P=(a,b)=>[c.x+ux*a+vx*b,c.z+uz*a+vz*b];OWP.push({poly:[P(-2.1,-.9),P(2.1,-.9),P(2.1,.9),P(-2.1,.9)],top:c.y+1.55,kind:'car'})}}
+const CARPAL=['#a83226','#b9bdbe','#2c3e50','#6f7a7b','#2470a3','#979c9f','#111','#b84a00'];
 
 // ---- אנשים
 const SKIN=['#f1c9a5','#d9a37c','#c68a5e','#8d5a3b','#5c3a26'],SHIRT=['#e74c3c','#3498db','#ecf0f1','#2ecc71','#f1c40f','#9b59b6','#34495e','#e67e22','#1abc9c','#fd79a8'],PANTS=['#2c3e50','#34495e','#3d5a80','#7f6a4d','#1e272e','#c8b89a'],HAIR=['#2b1b12','#4a3020','#111','#7a5230','#c9a25a','#999'];
 function makePerson(R1,kid){
  const g=new THREE.Group(),pick=a=>a[R1()*a.length|0];
- const sk=mat(pick(SKIN),{roughness:.6}),sh=mat(pick(SHIRT),{roughness:.8}),pa=mat(pick(PANTS),{roughness:.85}),ha=mat(pick(HAIR),{roughness:.7}),so=mat(R1()<.5?'#f5f5f5':'#222',{roughness:.6});
+ const sk=mat(pick(SKIN),{roughness:.6}),sh=fabric({color:pick(SHIRT)}),pa=fabric({color:pick(PANTS),roughness:.95}),ha=mat(pick(HAIR),{roughness:.75}),so=mat(R1()<.5?'#f2f2f2':'#222',{roughness:.6});
  const body=new THREE.Group();g.add(body);
  const add=(par,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o};
- add(body,new THREE.CapsuleGeometry(.17,.36,4,12),sh,0,1.3,0).scale.set(1.1,1,.7);
- add(body,new THREE.SphereGeometry(.16,12,10),pa,0,.98,0).scale.set(1.15,.7,.8);
- add(body,new THREE.CylinderGeometry(.05,.055,.1,8),sk,0,1.6,0);
- add(body,new THREE.SphereGeometry(.115,16,12),sk,0,1.73,0).scale.set(.9,1.08,1);
- add(body,new THREE.SphereGeometry(.122,16,10,0,TAU,0,Math.PI*(R1()<.3?.62:.5)),ha,0,1.75,-.01);
- if(R1()<.25)add(body,new THREE.CylinderGeometry(.125,.125,.06,14),mat(pick(SHIRT)),0,1.84,0);
+ // גו בפרופיל אנטומי (מותניים, מותן צרה, חזה, כתפיים), מסובב סביב הציר ומושטח קדימה-אחורה
+ const fem=R1()<.5,lp=[[.0,.9],[.15,.92],[.165,1.0],[.14,1.12],[.15,1.25],[fem?.155:.17,1.38],[fem?.16:.18,1.47],[.13,1.53],[.06,1.58],[.0,1.585]].map(([r,y])=>new THREE.Vector2(r,y));
+ add(body,new THREE.LatheGeometry(lp,20),sh,0,0,0).scale.set(1.05,1,.68);
+ add(body,new THREE.SphereGeometry(.165,14,10,0,TAU,0,Math.PI/2).rotateX(Math.PI),pa,0,1.0,0).scale.set(1.08,.75,.72);
+ for(const s of[-1,1])add(body,new THREE.SphereGeometry(.07,10,8),sh,s*.17,1.48,0);
+ add(body,new THREE.CylinderGeometry(.048,.055,.1,10),sk,0,1.61,0);
+ const head=new THREE.Group();head.position.set(0,1.73,0);body.add(head);
+ add(head,new THREE.SphereGeometry(.11,18,14),sk,0,0,0).scale.set(.88,1.1,.98);
+ add(head,new THREE.SphereGeometry(.06,10,8),sk,0,-.055,.035).scale.set(1,.8,1);
+ add(head,new THREE.ConeGeometry(.018,.045,6).rotateX(Math.PI/2),sk,0,-.005,.11);
+ for(const s of[-1,1])add(head,new THREE.SphereGeometry(.022,8,6),sk,s*.097,-.005,0).scale.set(.5,1,.8);
+ const long=fem&&R1()<.7;add(head,new THREE.SphereGeometry(.118,16,10,0,TAU,0,Math.PI*(long?.6:.5)),ha,0,.02,-.01);
+ if(long)add(head,new THREE.CapsuleGeometry(.075,.16,4,10),ha,0,-.11,-.06).scale.set(1.3,1,.6);
+ if(R1()<.2)add(head,new THREE.CylinderGeometry(.118,.118,.05,14),mat(pick(SHIRT)),0,.11,0);
  const legs=[],arms=[];
  for(const s of[-1,1]){
-  const lg=new THREE.Group();lg.position.set(s*.09,.95,0);body.add(lg);add(lg,new THREE.CapsuleGeometry(.065,.72,4,10),pa,0,-.42,0);add(lg,new THREE.BoxGeometry(.1,.07,.24),so,0,-.9,.04);legs.push(lg);
-  const ar=new THREE.Group();ar.position.set(s*.24,1.5,0);body.add(ar);add(ar,new THREE.CapsuleGeometry(.05,.5,4,8),R1()<.5?sh:sk,0,-.3,0);add(ar,new THREE.SphereGeometry(.05,8,6),sk,0,-.6,0);arms.push(ar);
+  const lg=new THREE.Group();lg.position.set(s*.085,.95,0);body.add(lg);
+  const thigh=add(lg,new THREE.CapsuleGeometry(.068,.34,4,10),pa,0,-.21,0);
+  const knee=new THREE.Group();knee.position.set(0,-.44,0);lg.add(knee);
+  const shin=add(knee,new THREE.CapsuleGeometry(.055,.36,4,10),pa,0,-.2,0);
+  const shoe=add(knee,new THREE.BoxGeometry(.095,.07,.25),so,0,-.47,.045);
+  lg.userData={thigh,shin,shoe,knee};legs.push(lg);
+  const ar=new THREE.Group();ar.position.set(s*.2,1.48,0);ar.rotation.z=s*.06;body.add(ar);const short=R1()<.6;
+  add(ar,new THREE.CapsuleGeometry(.047,.22,4,8),sh,0,-.14,0);
+  const el=new THREE.Group();el.position.set(0,-.29,0);el.rotation.x=-.25;ar.add(el);
+  add(el,new THREE.CapsuleGeometry(.04,.22,4,8),short?sk:sh,0,-.13,0);add(el,new THREE.SphereGeometry(.045,8,6),sk,0,-.28,.01).scale.set(.8,1.1,.6);
+  ar.userData.el=el;arms.push(ar);
  }
  const sc=(kid?.6:.92+R1()*.16);g.scale.setScalar(sc);
- return{g,body,legs,arms,ph:R1()*6,anim(speed,dt){this.ph+=dt*speed*5.2/sc;const s=Math.sin(this.ph)*Math.min(1,speed)*.55;this.legs[0].rotation.x=s;this.legs[1].rotation.x=-s;this.arms[0].rotation.x=-s*.8;this.arms[1].rotation.x=s*.8;this.body.position.y=Math.abs(Math.cos(this.ph))*.03*Math.min(1,speed)}};
+ return{g,body,legs,arms,ph:R1()*6,anim(speed,dt){this.ph+=dt*speed*5.2/sc;const v=Math.min(1,speed),s=Math.sin(this.ph)*v*.5;
+  this.legs[0].rotation.x=s;this.legs[1].rotation.x=-s;
+  // הברך מתכופפת בזמן שהרגל עוברת קדימה (שלב ההנפה)
+  this.legs[0].userData.knee.rotation.x=Math.max(0,-Math.cos(this.ph))*v*.9+.05;this.legs[1].userData.knee.rotation.x=Math.max(0,Math.cos(this.ph))*v*.9+.05;
+  this.arms[0].rotation.x=-s*.8;this.arms[1].rotation.x=s*.8;this.body.position.y=Math.abs(Math.cos(this.ph))*.03*v;
+  // עמידה: העברת משקל ונשימה עדינה, כדי שאנשים שעומדים לא ייראו כמו פסלים
+  this.it=(this.it||this.ph)+dt;const idle=1-v;this.body.rotation.z=Math.sin(this.it*.55)*.025*idle;this.body.rotation.x=Math.sin(this.it*1.7)*.008*idle;
+  if(idle>.5){this.arms[0].rotation.x+=Math.sin(this.it*.9)*.06;this.arms[1].rotation.x+=Math.sin(this.it*.9+1.3)*.06}}};
 }
 
 /* ---------- המפות ---------- */
@@ -1520,7 +1652,7 @@ MAPS.shafir={
    x.fillStyle='#283039';x.fillRect(0,2*m,w,3.2*m);x.fillStyle='rgba(120,150,170,.35)';x.fillRect(0,2*m,w,.6*m);x.fillStyle='#596570';for(let i=0;i<8;i++)x.fillRect(i*32,2*m,2,3.2*m);
    const cols=['#f08a24','#3aa34a','#1e8fc6','#f4c430','#e0453a','#22a6a0'];for(let i=0;i<14;i++){x.fillStyle=cols[i%cols.length];const X=i*20-10,W=24+((i*7)%3)*10;x.beginPath();x.moveTo(X,6.6*m);x.lineTo(X+W,6.6*m+((i%2)*1.2*m));x.lineTo(X+W-8,10.8*m);x.lineTo(X-6,10.8*m-((i%3)*.8*m));x.closePath();x.fill()}
    x.fillStyle='#2c3640';for(let i=0;i<4;i++)x.fillRect(i*64+18,8*m,28,2.8*m);x.fillStyle='#bdbab3';x.fillRect(0,11*m,w,m)});mallT.wrapS=mallT.wrapT=THREE.RepeatWrapping;mallT.repeat.set(1/24,1/12);mallT.offset.y=-1/12;
-  const wallM=new THREE.MeshStandardMaterial({map:mallT,roughness:.5,metalness:.1}),roofM=mat('#c9c6be',{roughness:.9}),bandM=mat('#f4f4f1',{roughness:.5});
+  const wallM=new THREE.MeshStandardMaterial({map:mallT,color:new THREE.Color(.62,.62,.62),roughness:.5,metalness:.1}),roofM=mat('#a6a39b',{roughness:.9}),bandM=mat('#bdbdb8',{roughness:.5});
   const prism=(poly,y0,top,mats,collide)=>{const sh=new THREE.Shape(poly.map(([x,z])=>new THREE.Vector2(x,z)));const geo=new THREE.ExtrudeGeometry(sh,{depth:top-y0,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,mats);m.position.y=top;m.castShadow=true;m.receiveShadow=true;sc.add(m);if(collide)OWP.push({poly,top});return m};
   const lowest=poly=>Math.min(...poly.map(([x,z])=>this.base(x,z)));
   const highest=poly=>Math.max(...poly.map(([x,z])=>this.base(x,z)));
@@ -1539,7 +1671,7 @@ MAPS.shafir={
   // ריצוף הרחבה: דוגמת "הסוואה" גלית בשני גווני אפור (לפי צילום האוויר של קבוצת שפיר)
   const tileT=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#cfcecb';x.fillRect(0,0,w,h);x.fillStyle='#8f9295';for(let k=0;k<9;k++){x.beginPath();const y0=k*60+Math.random()*20;x.moveTo(0,y0);for(let i=0;i<=8;i++){x.lineTo(i*64,y0+Math.sin(i*1.3+k)*22+(i%2?18:-6))}for(let i=8;i>=0;i--){x.lineTo(i*64,y0+26+Math.sin(i*1.1+k*2)*16)}x.closePath();x.fill()}
    x.fillStyle='rgba(0,0,0,.06)';for(let j=0;j<32;j++)x.fillRect(0,j*16,w,1);for(let i=0;i<32;i++)x.fillRect(i*16,0,1,h)});tileT.wrapS=tileT.wrapT=THREE.RepeatWrapping;tileT.repeat.set(2.2,2.2);
-  const pc=new THREE.Mesh(new THREE.CircleGeometry(18,72),new THREE.MeshStandardMaterial({map:tileT,roughness:.85,polygonOffset:true,polygonOffsetFactor:-1}));pc.rotation.x=-Math.PI/2;pc.position.set(0,.012,0);pc.receiveShadow=true;sc.add(pc);
+  const pc=new THREE.Mesh(new THREE.CircleGeometry(18,72),new THREE.MeshStandardMaterial({map:tileT,color:new THREE.Color(.74,.73,.71),roughness:.85,polygonOffset:true,polygonOffsetFactor:-1}));pc.rotation.x=-Math.PI/2;pc.position.set(0,.012,0);pc.receiveShadow=true;sc.add(pc);
   const ring=new THREE.Mesh(new THREE.RingGeometry(17.6,18,72),mat('#a89f8c'));ring.rotation.x=-Math.PI/2;ring.position.y=.02;sc.add(ring);
   const water=new THREE.MeshPhysicalMaterial({color:'#2f7fb3',roughness:.05,metalness:.1,transmission:0,clearcoat:1,transparent:true,opacity:.9}),edge=mat('#e2dccd',{roughness:.7});
   const jm=new THREE.MeshStandardMaterial({color:'#f2fbff',transparent:true,opacity:.8,emissive:'#9fd3ef',emissiveIntensity:.5,depthWrite:false});
@@ -1582,7 +1714,7 @@ MAPS.shafir={
   // לאורך יגאל אלון: עצים צעירים (כמו בתמונות של חזית הקניון), לא דקלים
   const palms=[],bush=[],ytrees=[];for(let b=-170;b<=170;b+=10){const[x,z]=onRoad(15.5,b);ytrees.push({x,y:this.base(x,z)-.1,z,sx:.32+R1()*.12,ry:R1()*TAU,c:new THREE.Color('#5d8f3a').multiplyScalar(.85+R1()*.3)})}
   for(let i=0;i<260;i++){const a=1+R1()*(SH_ST.len-2),b=(R1()<.6?-1:1)*(4+R1()*36),[x,z]=shXZ(a,b);if(this.surf(x,z)!=='grass')continue;if(OWP.some(p=>pip(p.poly,x,z)))continue;bush.push({x,y:this.base(x,z)-.08,z,sx:.45+R1()*.4,sy:.35+R1()*.25,ry:R1()*TAU,c:new THREE.Color(R1()<.12?'#7f7196':R1()<.5?'#4f7a33':'#62804a').multiplyScalar(.8+R1()*.3)})}
-  treesAt(sc,palms,ytrees,R1);sc.add(instanced(geos().bush,mat('#fff',{roughness:.85,flatShading:true}),bush,true));
+  treesAt(sc,palms,ytrees,R1);sc.add(instanced(geos().bush,leafMat(),bush,true));
   // ---- מגורים שרואים בתמונה: מדרום לזהרה אלפסיה, ממערב לקניון, ווילות מצפון ליגאל אלון
   if(!W.city)for(const [x,z,w,d,h] of [[-152,37,20,20,28],[-101,65,22,20,30],[-54,140,24,22,32],[2,150,24,22,30],[-176,102,22,22,26],[-167,-29,22,24,26]])tower(sc,x-w/2,x+w/2,z-d/2,z+d/2,h,'cream',this.base(x,z));
   if(!W.city)for(let i=0;i<7;i++){const[x,z]=onRoad(-38,40+i*16);building(sc,x-6,x+6,z-5,z+5,7,'villa',0)}
@@ -1605,7 +1737,7 @@ function makeArse(R1){
  const stripe=mat(ts==='#f2f2f2'?'#111':'#fff',{roughness:.6}),top=mat(ts,{roughness:.7}),bot=mat(tp,{roughness:.75}),shoe=mat('#fafafa',{roughness:.5});
  p.body.traverse(o=>{if(!o.isMesh)return;const y=o.position.y,par=o.parent;
   if(par===p.body&&Math.abs(y-1.3)<.01)o.material=top;if(par===p.body&&Math.abs(y-.98)<.01)o.material=bot});
- for(const lg of p.legs){lg.children[0].material=bot;lg.children[1].material=shoe;const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.7,.02),stripe);s.position.set(.066,-.42,0);lg.add(s)}
+ for(const lg of p.legs){lg.userData.thigh.material=bot;lg.userData.shin.material=bot;lg.userData.shoe.material=shoe;const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.7,.02),stripe);s.position.set(.066,-.42,0);lg.add(s)}
  for(const ar of p.arms){ar.children[0].material=top;const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.45,.02),stripe);s.position.set(.052,-.3,0);ar.add(s)}
  // כיפה סרוגה
  const kp=new THREE.Mesh(new THREE.SphereGeometry(.075,16,8,0,TAU,0,Math.PI*.22),mat(pick(['#1a1a1a','#f2f2f2','#2d6cdf','#c0392b','#e8c33a']),{roughness:.9}));kp.position.set(0,1.735,-.04);kp.rotation.x=-.35;p.body.add(kp);
@@ -1658,16 +1790,29 @@ MAPS.city={
    let area=0;for(let i=0,j=b.p.length-1;i<b.p.length;j=i++)area+=(b.p[j][0]+b.p[i][0])*(b.p[j][1]-b.p[i][1]);area=Math.abs(area/2);
    // סיווג לפי תצלומי לוויין (אורך צל), גבהים מ-OSM ותמונות מגולדה מאיר: ראש העין הוותיקה (מערב/צפון) = וילות עם גג רעפים אדום ושיכונים,
    // פסגות אפק = בניינים בינוניים 7–9 קומות לבנים עם מרפסות זכוכית, קוטג'ים מודרניים, ומגדלים (לפי OSM)
-   const old=cx<-1600||cz<-250;let kind,h=b.h;
-   if(h>=25)kind='tower';else if(area>1300)kind='public';else if(area<280)kind=old?'villa':'cottage';else kind=old?'shikun':'mid';
+   // סגנון לפי השכונה הקרובה (מרכזי שכונות מ-OSM, סגנון לפי לוויין 2026)
+   let st='new',bd=1e9;for(const[nx,nz,ns]of NBH){const d=(cx-nx)**2+(cz-nz)**2;if(d<bd){bd=d;st=ns}}
+   const old=st==='old';let kind,h=b.h;
+   if(st==='ind'){kind=area>150?'public':'cottage';if(!h)h=area>2500?12:9;if(kind==='public')b.ind=1}
+   else if(st==='towers'&&!h&&area>260){kind='tower';h=area>700?58.9:52.7;b.white=1}
+   else if(st==='villa'&&area<420&&(!h||h<11)){kind='villa'}
+   if(!kind){if(h>=25)kind='tower';else if(area>1300)kind='public';else if(area<280)kind=old||st==='villa'?'villa':'cottage';else kind=old?'shikun':'mid'}
    if(!h)h=kind==='villa'?6.4:kind==='cottage'?6.8:kind==='public'?10:kind==='shikun'?12.4:area>700?27.9:24.8;else if(kind==='mid'&&h<15)kind=old?'shikun':'cottage';
-   const o={p:b.p,bb:[x0,x1,z0,z1],h,kind,area,cx,cz};this.bl.push(o);put(x0,z0,x1,z1,{b:o})}
+   const o={p:b.p,bb:[x0,x1,z0,z1],h,kind,area,cx,cz,white:b.white||st==='towers',ind:b.ind};this.bl.push(o);put(x0,z0,x1,z1,{b:o})}
+  // רוחב לפי המקום האמיתי: ב-44 רחובות (בעיקר בעיר הוותיקה) פינת בניין מ-OSM נמצאת בתוך רוחב הכביש. מצרים את הכביש לפי המרווח לבניין הקרוב (מינימום 3.6 מ')
+  {const CW={residential:1,tertiary:1,tertiary_link:1,secondary:1,secondary_link:1,primary:1,unclassified:1,living_street:1,service:1,road:1},BC=new Map(),ck=(i,j)=>i*100003+j;
+   for(const b of this.bl){const[x0,x1,z0,z1]=b.bb;for(let i=Math.floor(x0/50);i<=Math.floor(x1/50);i++)for(let j=Math.floor(z0/50);j<=Math.floor(z1/50);j++){const k=ck(i,j);let L=BC.get(k);if(!L)BC.set(k,L=[]);L.push(b)}}
+   const sd=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(px-ax-dx*t,pz-az-dz*t)};
+   for(const r of C.roads){if(!CW[r.t])continue;let mn=1e9;const seen=new Set();
+    for(let s=0;s<r.p.length-1;s++){const[ax,az]=r.p[s],[bx,bz]=r.p[s+1];for(let i=Math.floor((Math.min(ax,bx)-8)/50);i<=Math.floor((Math.max(ax,bx)+8)/50);i++)for(let j=Math.floor((Math.min(az,bz)-8)/50);j<=Math.floor((Math.max(az,bz)+8)/50);j++)for(const b of BC.get(ck(i,j))||[]){if(seen.has(b))continue;seen.add(b);
+     for(let q=0;q<r.p.length-1;q++)for(const[x,z]of b.p){const d=sd(x,z,...r.p[q],...r.p[q+1]);if(d<mn)mn=d}}}
+    if(mn<r.w/2){const mw=/^(tertiary|secondary|primary)/.test(r.t)&&!r.ow?7:3.6;if(r.w>mw){r._wc=r.w;r.w=Math.max(mw,2*(mn-.3))}}}}
   // נתיב חניה: ברחובות מגורים דו-סטריים מוסיפים 2.2 מ' אספלט בכל צד (חניה לאורך המדרכה), והמדרכה זזה החוצה. רק איפה שיש מקום (אין בניין בטווח)
   {this.idx=idx;this.key=key;this.G=G;for(const r of C.roads){if(r.t!=='residential'||r.ow||r.pk)continue;let ok=true;
     for(let k=0;k<r.p.length-1&&ok;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/L,dz=(bz-az)/L;for(let d=0;d<=L&&ok;d+=4)for(const sd of[-1,1])for(const o of[r.w/2+1.5,r.w/2+4,r.w/2+7.1]){const x=ax+dx*d+dz*sd*o,z=az+dz*d-dx*sd*o;for(const c of this.cell(x,z))if(c.b&&pip(c.b.p,x,z)){ok=false;break}if(!ok)break}}
     if(!ok)continue;r.pk=2.2;r.w+=4.4;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],m=r.w/2+3;put(Math.min(ax,bx)-m,Math.min(az,bz)-m,Math.max(ax,bx)+m,Math.max(az,bz)+m,{r,k})}}}
   // מגרשי הבניינים בפסגות אפק (מלבן חוסם + 4 מ'): בפנים גינה מושקית
-  const LOTM={mid:8,shikun:6,cottage:5,villa:5};for(const b of this.bl){if(!LOTM[b.kind])continue;const p=b.p;let cx=0,cz=0;for(const[x,z]of p){cx+=x;cz+=z}cx/=p.length;cz/=p.length;let sxx=0,szz=0,sxz=0;for(const[x,z]of p){sxx+=(x-cx)**2;szz+=(z-cz)**2;sxz+=(x-cx)*(z-cz)}
+  const LOTM={mid:8,shikun:6,cottage:5,villa:5,tower:14};for(const b of this.bl){if(!LOTM[b.kind])continue;const p=b.p;let cx=0,cz=0;for(const[x,z]of p){cx+=x;cz+=z}cx/=p.length;cz/=p.length;let sxx=0,szz=0,sxz=0;for(const[x,z]of p){sxx+=(x-cx)**2;szz+=(z-cz)**2;sxz+=(x-cx)*(z-cz)}
    const a=.5*Math.atan2(2*sxz,sxx-szz),c=Math.cos(a),s=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const[x,z]of p){const u=(x-cx)*c+(z-cz)*s,v=-(x-cx)*s+(z-cz)*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
    const L={cx:cx+c*(u0+u1)/2-s*(v0+v1)/2,cz:cz+s*(u0+u1)/2+c*(v0+v1)/2,a,L:u1-u0+LOTM[b.kind],W:v1-v0+LOTM[b.kind]};b.lotR=L;const R=Math.hypot(L.L,L.W)/2;put(L.cx-R,L.cz-R,L.cx+R,L.cz+R,{lot:L})}
   // גבעות דשא בפארקים (גינון): 1 לכל ~2500 מ"ר, רחוק משבילים, מכבישים ומבניינים. אפשר לרכוב ולקפוץ עליהן
@@ -1707,6 +1852,9 @@ MAPS.city={
   return h;
  },
  // מדרכה מוגבהת: 15 ס"מ מעל הכביש בפס של 2.6 מ' בצד/צדי הכביש, עם הנמכה (רמפה) ליד מעברי חצייה. הכביש תמיד גובר.
+ // על אי תנועה (בצד sd של הכביש, בין שפת הכביש ל-e)? בשביל דשא תלת-ממדי
+ onMed(x,z){for(const c of this.cell(x,z)){const r=c.r;if(!r||!r._med||c.k===undefined)continue;const[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t),sd=(dx*(z-az)-dz*(x-ax))<0?1:-1;
+  if(sd===r._med.sd&&d>r.w/2+.35&&d<r._med.e-.35)return true}return false},
  curb(x,z){if(!this.curbOn)return 0;let best=0;for(const c of this.cell(x,z)){const r=c.r;if(!r||!CART[r.t])continue;const[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t);
    if(d<r.w/2-.02)return 0;const sd=(dx*(z-az)-dz*(x-ax))<0?1:-1;if(r._med&&sd===r._med.sd&&d<r.w/2+r._med.e-r.w/2&&best<.15){if(d<r._med.e-.02)best=Math.max(best,.15);continue}if(d>r.w/2+2.6||best>=.15)continue;if(r.ow&&!(r._sides||[1]).includes(sd))continue;
    let h=.15;if(r.xw)for(const q of r.xw){const e=Math.hypot(x-q[0],z-q[1]);if(e<4.4)h=Math.min(h,.15*ss(1.5,4.2,e))}best=Math.max(best,h)}
@@ -1722,35 +1870,44 @@ MAPS.city={
   const rd=this.roadAt(x,z);if(rd){if(rd.side)return'pave';const t=rd.r.t;return t==='steps'?'stairs':t==='footway'||t==='pedestrian'?(Math.hypot(x-TD.M[0],z-TD.M[1])<62?'tpave':'pave'):t==='cycleway'?'cycle':t==='path'||t==='track'?'dirt':'asphalt'}
   return this.surfNat(x,z);
  },
- surfNat(x,z){let f=null;for(const c of this.cell(x,z)){if(c.lot){const l=c.lot,dx=x-l.cx,dz=z-l.cz,cs=Math.cos(l.a),sn=Math.sin(l.a);if(Math.abs(dx*cs+dz*sn)<l.L/2&&Math.abs(-dx*sn+dz*cs)<l.W/2&&!f)f='grass'}if(c.a&&pip(c.a.p,x,z)){const t=c.a.t;if(t==='playground')return'rubber';if(!f)f=t==='pitch'?'pitch':t==='construction'?'dirt':t==='meadow'?'field':'grass'}}if(f)return f;
+ surfNat(x,z){let f=null;for(const c of this.cell(x,z)){if(c.lot){const l=c.lot,dx=x-l.cx,dz=z-l.cz,cs=Math.cos(l.a),sn=Math.sin(l.a);if(Math.abs(dx*cs+dz*sn)<l.L/2&&Math.abs(-dx*sn+dz*cs)<l.W/2&&!f)f='grass'}if(c.a&&pip(c.a.p,x,z)){const t=c.a.t;if(t==='playground')return'rubber';if(!f&&t!=='construction')f=t==='parking'?'asphalt':t==='pitch'?'pitch':t==='meadow'?'field':'grass'}}if(f)return f;
   // שטח לא מושקה (מחוץ לפארקים): עשב יבש צהבהב עם כתמי אדמה, כמו הגבעות ברקע תמונת רחוב איינשטיין
+  // גבעות טבעיות (כמו מתחם D בלוויין 2026): כתמי חורש ים-תיכוני כהה בין העשב היבש
+  if(vnoise(x*.013+5.3,z*.013-2.1)>.5)return'scrub';
   return vnoise(x*.02,z*.02)>.62?'dirt':'field'},
  blocked(x,z,h){for(const c of this.cell(x,z)){if(c.car&&pip(c.car,x,z))return c.top;if(c.b&&x>=c.b.bb[0]&&x<=c.b.bb[1]&&z>=c.b.bb[2]&&z<=c.b.bb[3]&&pip(c.b.p,x,z))return c.b.top}return null},
  build(sc,W,R1){
+  const __tt={},__T=(l)=>{const n=performance.now();if(__T.l)__tt[__T.l]=(__tt[__T.l]||0)+n-__T.t;__T.l=l;__T.t=n};window.__tt=__tt;
   W.city=true;const C=this.C;
+  __T('// ---- שפיר: בנוי במקומו (בלי הרחובות ו');
   // ---- שפיר: בנוי במקומו (בלי הרחובות והרקע שלו – אותם נותן OSM)
   const keep=MAP;MAP=MAPS.shafir;const shNpc=MAPS.shafir.build(sc,W,R1);MAP=keep;
   const shZones=W.zones,shLoops=W.loops,shScoot=W.scootLoops;
+  __T('// ---- רשתות שטח: גסה לכל האזור, עדינה ');
   // ---- רשתות שטח: גסה לכל האזור, עדינה לשפיר, עדינה לפאמפ
   const E=C.elev;this.grids=[[E.x0,E.x1,E.z0,E.z1,5,false,(x,z)=>(x>-210&&x<-145&&z>237&&z<335)?5:this.shW(x,z)>.98||pip(this.lotW,x,z)||(x>-185&&x<-55&&z>110&&z<240)?.35:0,(x,z)=>this.surfNat(x,z)],[-185,-55,110,240,1,false,(x,z)=>(x>-151&&x<-103&&z>162&&z<207)?.9:0,null],[-210,-145,237,335,.5,true,(x,z)=>{const q=tnSL(x,z),dep=tnDepth(q.s),a=Math.abs(q.l);return(dep>0&&a>=TN.hw&&a<TN.hw+.75)?dep:0}],[-151,-103,162,207,.3,true,(x,z)=>{const{u,v}=tdUV(x,z),q=srAL(u,v);return(q.a>TD_SR.u0-.6&&q.a<TD_SR.u0+TD_SR.n*TD_SR.tr+.5&&Math.abs(q.l)<TD_SR.hw+.4)?.3:0}],[-165,165,-95,150,1,false,(x,z)=>(x>-185&&x<-55&&z>110&&z<240)?.3:0,(x,z)=>this.shW(x,z)>.98?MAPS.shafir.surf(x,z):this.surfNat(x,z)]];
+  __T('// ---- כבישים ומדרכות כרצועות שעוקבות א');
   // ---- כבישים ומדרכות כרצועות שעוקבות אחרי השטח
   const strips={asph:[],side:[],foot:[],cyc:[],dirt:[]};
-  const ribbon=(pts,w,y,arr,uvLen,nc,yfn,faces)=>{const E2=[[],[]];const P=[];for(let k=0;k<pts.length-1;k++){const[ax,az]=pts[k],[bx,bz]=pts[k+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/(yfn?1.5:4)));for(let i=0;i<n;i++){const t=i/n;P.push([ax+(bx-ax)*t,az+(bz-az)*t])}}P.push(pts[pts.length-1]);
+  const ribbon=(pts,w,y,arr,uvLen,nc,yfn,faces)=>{const E2=[[],[]];const P=[];for(let k=0;k<pts.length-1;k++){const[ax,az]=pts[k],[bx,bz]=pts[k+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/(yfn?2:4)));for(let i=0;i<n;i++){const t=i/n;P.push([ax+(bx-ax)*t,az+(bz-az)*t])}}P.push(pts[pts.length-1]);
    const pos=[],uv=[],ix=[];let acc=0;for(let k=0;k<P.length;k++){const[x,z]=P[k],[px,pz]=P[Math.max(0,k-1)],[nx,nz]=P[Math.min(P.length-1,k+1)];let dx=nx-px,dz=nz-pz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;if(k)acc+=Math.hypot(x-P[k-1][0],z-P[k-1][1]);
-    const yy=yfn?yfn(x,z):0;for(const s of[-1,1]){const X=x-dz*s*w/2,Z=z+dx*s*w/2;if(Number.isNaN(yy)||(!nc&&this.shW(X,Z)>.995)||(!nc&&Math.hypot(X-TD.M[0],Z-TD.M[1])<56)||(!nc&&tnCut(X,Z)>.05)){pos.push(X,-50,Z);if(faces)E2[s<0?0:1].push(null)}else{const b=this.base(X,Z,nc);pos.push(X,b+y+yy,Z);if(faces)E2[s<0?0:1].push([X,Z,b,b+y+yy,yy])}uv.push(s<0?0:1,acc/uvLen)}
+    const yy=yfn?yfn(x,z):0;for(const s of[-1,1]){const X=x-dz*s*w/2,Z=z+dx*s*w/2;if(Number.isNaN(yy)||(!nc&&this.shW(X,Z)>.995)||(!nc&&Math.hypot(X-TD.M[0],Z-TD.M[1])<56)||(!nc&&tnCut(X,Z)>.05)){pos.push(X,this.dem(X,Z)-60,Z);if(faces)E2[s<0?0:1].push(null)}else{const b=this.base(X,Z,nc);pos.push(X,b+y+yy,Z);if(faces)E2[s<0?0:1].push([X,Z,b,b+y+yy,yy])}uv.push(s<0?0:1,acc/uvLen)}
     if(k){const a=(k-1)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();arr.push(g);
    // אבן השפה: פאה אנכית בשני צדי המדרכה (רק איפה שהיא מוגבהת)
    if(faces)for(const E of E2){const fp=[],fi=[],fu=[];let n=0;for(let k=0;k<E.length;k++){if(!E[k]){fp.push(0,-60,0,0,-60,0);fu.push(0,0,0,0);continue}const[X,Z,b,t,h]=E[k];fp.push(X,b-.02,Z,X,h>.01?t:b-.02,Z);fu.push(k*.5,0,k*.5,1);if(k&&E[k-1]){const a=(k-1)*2;fi.push(a,a+2,a+1,a+1,a+2,a+3)}}
     if(E.length>1){const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(fu,2));fg.setIndex(fi);fg.computeVertexNormals();faces.push(fg)}}};
-  // מעברי חצייה (שביל OSM × כביש) – כבר כאן, בשביל הרמפות במדרכה
+  __T('roads-xw');// מעברי חצייה (שביל OSM × כביש) – כבר כאן, בשביל הרמפות במדרכה
   {const sI=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s2=[d[0]-c[0],d[1]-c[1]],den=r[0]*s2[1]-r[1]*s2[0];if(Math.abs(den)<1e-6)return null;const t=((c[0]-a[0])*s2[1]-(c[1]-a[1])*s2[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null};
    for(const f of C.roads){if(f.t!=='footway'&&f.t!=='pedestrian'&&f.t!=='path')continue;for(let i=0;i<f.p.length-1;i++){const a=f.p[i],b=f.p[i+1];for(const c of this.cell((a[0]+b[0])/2,(a[1]+b[1])/2).concat(this.cell(a[0],a[1]),this.cell(b[0],b[1]))){if(!c.r||!CART[c.r.t])continue;const q=sI(a,b,c.r.p[c.k],c.r.p[c.k+1]);if(q){const L=c.r.xw||(c.r.xw=[]);if(!L.some(([x,z])=>Math.hypot(x-q[0],z-q[1])<3))L.push(q)}}}}}
   // מדרכה שהמרכז שלה נופל על אספלט של כביש אחר (בצמתים) לא מצוירת – אחרת היא מכסה את הכביש
   const curbY=(x,z)=>{for(const c of this.cell(x,z)){const r=c.r;if(!r||!CART[r.t])continue;const[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<r.w/2-.2)return NaN}return this.curb(x,z)};strips.curb=[];
-  const carT={secondary:1,secondary_link:1,tertiary:1,tertiary_link:1,residential:1,unclassified:1,living_street:1,road:1};
+  const carT={secondary:1,secondary_link:1,tertiary:1,tertiary_link:1,residential:1,unclassified:1,living_street:1,road:1,primary:1,primary_link:1,trunk:1,trunk_link:1,motorway:1,motorway_link:1};
+  const HWT={motorway:1,motorway_link:1,trunk:1,trunk_link:1};// כבישים בין-עירוניים: בלי מדרכות ובלי אבני שפה
   const sideW=[],medW=[];
-  for(const r of C.roads){if(carT[r.t]){if(r.ow){// מסלול חד-סטרי: מדרכה רק בצד החיצוני (בצד השני יש אי תנועה מגונן)
+  __T('roads-loop');for(const r of C.roads){if(HWT[r.t]){r._sides=[];ribbon(r.p,r.w,.06,strips.asph,10,true);continue}
+   if(r.t==='service'){ribbon(r.p,r.w,.055,strips.asph,10,true);continue}// דרך שירות: אספלט בלבד
+   if(carT[r.t]){if(r.ow){// מסלול חד-סטרי: מדרכה רק בצד החיצוני (בצד השני יש אי תנועה מגונן)
     const m=Math.floor((r.p.length-1)/2),[ax,az]=r.p[m],[bx,bz]=r.p[m+1],L=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/L,dz=(bz-az)/L,cx=(ax+bx)/2,cz=(az+bz)/2;const tw={};const probe=sd=>{for(let o=r.w/2+1;o<22;o+=1){const q=this.roadAt(cx+dz*o*sd,cz-dx*o*sd);if(q&&q.r!==r&&q.r.ow&&carT[q.r.t]){tw[sd]=q.r;return o}}return 0};
     // המדרכה בצד הרחוק מהמסלול התאום (אם יש כביש חד-סטרי בשני הצדדים – הקרוב יותר הוא התאום)
     const pl=probe(1),pr=probe(-1);let sides=pl&&!pr?[-1]:pr&&!pl?[1]:pl&&pr?[pl<pr?-1:1]:[1,-1];
@@ -1762,22 +1919,28 @@ MAPS.city={
     for(const sd of sides){const off=r.p.map((q,k)=>{const[px,pz]=r.p[Math.max(0,k-1)],[nx,nz]=r.p[Math.min(r.p.length-1,k+1)];let ddx=nx-px,ddz=nz-pz;const l=Math.hypot(ddx,ddz)||1;return[q[0]+ddz/l*sd*(r.w/2+1.3),q[1]-ddx/l*sd*(r.w/2+1.3)]});sideW.push(off)}
     ribbon(r.p,r.w,.06,strips.asph,10,true)}
    else{for(const sd of[-1,1])sideW.push(r.p.map((q,k)=>{const[px,pz]=r.p[Math.max(0,k-1)],[nx,nz]=r.p[Math.min(r.p.length-1,k+1)];let ddx=nx-px,ddz=nz-pz;const l=Math.hypot(ddx,ddz)||1;return[q[0]+ddz/l*sd*(r.w/2+1.3),q[1]-ddx/l*sd*(r.w/2+1.3)]}));ribbon(r.p,r.w,.06,strips.asph,10,true)}}else if(r.t==='footway'||r.t==='pedestrian')ribbon(r.p,r.w,.05,strips.foot,4);else if(r.t==='cycleway')ribbon(r.p,r.w,.055,strips.cyc,6,true);else if(r.t==='path'||r.t==='track')ribbon(r.p,r.w,.04,strips.dirt,4)}
-  this.curbOn=true;for(const off of sideW)ribbon(off,2.6,.03,strips.side,4,true,curbY,strips.curb);
+  // בעיר הוותיקה המדרכות מאבנים משתלבות אדומות-חומות (Street View, רח' מהריקה, 2012)
+  strips.sideO=[];this.curbOn=true;for(const off of sideW){const m=off[Math.floor(off.length/2)];ribbon(off,2.6,.03,nbhStyle(m[0],m[1])==='old'?strips.sideO:strips.side,4,true,curbY,strips.curb)}
   strips.med=[];for(const{r,sd,e}of medW){const w=e-r.w/2,c=r.w/2+w/2;const off=r.p.map((q,k)=>{const[px,pz]=r.p[Math.max(0,k-1)],[nx,nz]=r.p[Math.min(r.p.length-1,k+1)];let ddx=nx-px,ddz=nz-pz;const l=Math.hypot(ddx,ddz)||1;return[q[0]+ddz/l*sd*c,q[1]-ddx/l*sd*c]});ribbon(off,w,.04,strips.med,4,true,curbY,strips.curb)}
   const roadTx=canvasTex(128,256,(x,w,h)=>{x.fillStyle='#3a3c41';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.06})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.fillStyle='#eeeeee';x.fillRect(w/2-2,0,4,h*.45);x.fillStyle='rgba(255,255,255,.7)';x.fillRect(4,0,3,h);x.fillRect(w-7,0,3,h)});roadTx.wrapT=THREE.RepeatWrapping;
   const paveTx=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#c9c2b4';x.fillRect(0,0,w,h);for(let j=0;j<8;j++)for(let i=0;i<4;i++){x.fillStyle=`hsl(35,${10+Math.random()*8}%,${66+Math.random()*8}%)`;x.fillRect(i*32+(j%2?16:0)+1,j*16+1,30,14)}});paveTx.wrapS=paveTx.wrapT=THREE.RepeatWrapping;
-  const add=(arr,m)=>{if(!arr.length)return;const g=mergeGeo(arr);const me=new THREE.Mesh(g,m);me.receiveShadow=true;sc.add(me)};
-  add(strips.side,new THREE.MeshStandardMaterial({map:paveTx,roughness:.85,polygonOffset:true,polygonOffsetFactor:-1}));
+  __T('roads-merge');// איחוד לפי אריחים של 300 מ' (לפי מרכז כל רצועה), כדי שהמצלמה תדלג על מה שמחוץ לשדה הראייה
+  const add=(arr,m)=>{if(!arr.length)return;const T=new Map();for(const g of arr){const p=g.attributes.position;let sx=0,sz=0,n=0;for(let i=0;i<p.count;i+=7){const y=p.getY(i);if(y<-400)continue;sx+=p.getX(i);sz+=p.getZ(i);n++}const k=n?Math.floor(sx/n/300)+':'+Math.floor(sz/n/300):'x';if(!T.has(k))T.set(k,[]);T.get(k).push(g)}
+   for(const a of T.values()){const me=new THREE.Mesh(mergeGeo(a),m);me.geometry.computeBoundingSphere();me.receiveShadow=true;me.userData.dyn=1;sc.add(me)}};
+  {const redTx=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#7d4a38';x.fillRect(0,0,w,h);for(let j=0;j<8;j++)for(let i=0;i<4;i++){x.fillStyle=`hsl(${12+Math.random()*10},${30+Math.random()*12}%,${34+Math.random()*10}%)`;x.fillRect(i*32+(j%2?16:0)+1,j*16+1,30,14)}});redTx.wrapS=redTx.wrapT=THREE.RepeatWrapping;add(strips.sideO,new THREE.MeshStandardMaterial({map:redTx,roughness:.9,polygonOffset:true,polygonOffsetFactor:-1}))}
+  add(strips.side,new THREE.MeshStandardMaterial({map:paveTx,color:new THREE.Color(.72,.72,.72),roughness:.85,polygonOffset:true,polygonOffsetFactor:-1}));
   add(strips.curb,mat('#c9c7c0',{roughness:.8,side:THREE.DoubleSide}));
   add(strips.med,new THREE.MeshStandardMaterial({color:'#6d7f45',roughness:.95,polygonOffset:true,polygonOffsetFactor:-1}));
-  add(strips.asph,new THREE.MeshStandardMaterial({map:roadTx,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2}));
-  add(strips.foot,new THREE.MeshStandardMaterial({map:paveTx,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2}));
+  add(strips.asph,asphaltWear(new THREE.MeshStandardMaterial({map:roadTx,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2})));
+  add(strips.foot,new THREE.MeshStandardMaterial({map:paveTx,color:new THREE.Color(.72,.72,.72),roughness:.85,polygonOffset:true,polygonOffsetFactor:-2}));
   add(strips.cyc,mat('#a24b3c',{roughness:.85,polygonOffset:true,polygonOffsetFactor:-2}));
   add(strips.dirt,mat('#b48a62',{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));
+  __T('// ---- מדרגות מ-OSM');
   // ---- מדרגות מ-OSM
   const stepM=mat('#d2c8b6',{roughness:.85});
   for(const r of C.roads){if(r.t!=='steps')continue;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(2,Math.round(L/.4)),ha=this.base(ax,az),hb=this.base(bx,bz);
    for(let i=0;i<n;i++){const t=(i+.5)/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,top=Math.max(ha,hb)-Math.abs(hb-ha)*(ha>hb?(i+1)/n:1-i/n)+.02;const m=new THREE.Mesh(new THREE.BoxGeometry(L/n,1,r.w),stepM);m.position.set(x,top-.5,z);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.receiveShadow=true;sc.add(m)}}}
+  __T('// ---- בניינים: קירות עם חלונות לפי קומ');
   // ---- בניינים: קירות עם חלונות לפי קומות
   const facT=canvasTex(128,64,(x,w,h)=>{x.fillStyle='#e9dfcc';x.fillRect(0,0,w,h);x.fillStyle='#d6c8ad';x.fillRect(0,h-6,w,6);for(let i=0;i<2;i++){x.fillStyle='#3f4753';x.fillRect(14+i*64,12,36,32);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(14+i*64,12,36,8)}});facT.wrapS=facT.wrapT=THREE.RepeatWrapping;facT.repeat.set(1/8,1/3.1);
   const facW=canvasTex(128,64,(x,w,h)=>{x.fillStyle='#f1f1ee';x.fillRect(0,0,w,h);x.fillStyle='#dcdcd6';x.fillRect(0,h-7,w,7);for(let i=0;i<2;i++){x.fillStyle='#43536a';x.fillRect(8+i*64,8,48,40);x.fillStyle='rgba(255,255,255,.2)';x.fillRect(8+i*64,8,48,8)}});facW.wrapS=facW.wrapT=THREE.RepeatWrapping;facW.repeat.set(1/8,1/3.1);
@@ -1787,7 +1950,7 @@ MAPS.city={
    x.fillStyle='#d9ccb4';x.fillRect(166,0,74,h);x.fillStyle='rgba(120,100,70,.25)';x.fillRect(166,20,74,1);x.fillRect(166,42,74,1);x.fillStyle='#46525e';x.fillRect(188,14,30,26);x.fillStyle='#b9ab93';x.fillRect(240,0,16,h)});towT.wrapS=towT.wrapT=THREE.RepeatWrapping;towT.repeat.set(1/8.5,1/3.1);
   const midT=canvasTex(256,64,(x,w,h)=>{x.fillStyle='#efe9dc';x.fillRect(0,0,w,h);x.fillStyle='#45505c';x.fillRect(10,8,100,38);x.fillRect(150,10,40,30);x.fillStyle='rgba(185,205,215,.5)';x.fillRect(6,30,108,18);x.fillStyle='#fdfcf8';x.fillRect(4,48,112,8);x.fillStyle='#b3ab9b';x.fillRect(4,56,112,4);
    x.fillStyle='#ddd3bf';x.fillRect(200,0,56,h);x.fillStyle='#45505c';x.fillRect(214,12,26,26)});midT.wrapS=midT.wrapT=THREE.RepeatWrapping;midT.repeat.set(1/8,1/3.1);
-  const roofM=mat('#b9b5ac',{roughness:.95}),mech=mat('#cfccc4',{roughness:.8});
+  const roofM=mat('#8e8a82',{roughness:.95}),mech=mat('#9c9a93',{roughness:.8});
   const split=g=>{const out=[];for(const gr of g.groups){const ng=new THREE.BufferGeometry();for(const k of['position','normal','uv']){const a=g.attributes[k];ng.setAttribute(k,new THREE.Float32BufferAttribute(a.array.slice(gr.start*a.itemSize,(gr.start+gr.count)*a.itemSize),a.itemSize))}out[gr.materialIndex]=ng}g.dispose();return out};
   // פסגות אפק – בניין בינוני: טיח לבן, פאנלים אפורים, מרפסות עם מעקה זכוכית ומסגרות כהות (לפי תמונת גולדה מאיר 20)
   // סגנון שני בפסגות אפק – לפי תמונת גולדה מאיר 20 (טיח לבן, פאנלים אפורים, מרפסות זכוכית)
@@ -1812,34 +1975,48 @@ MAPS.city={
   // לובי בקומת הקרקע: חיפוי אבן וזכוכית
   const lobT=canvasTex(128,64,(x,w,h)=>{x.fillStyle='#cdbb9a';x.fillRect(0,0,w,h);for(let i=0;i<4;i++){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,i*16,w,1)}x.fillStyle='#2f3a44';x.fillRect(40,14,48,50);x.fillStyle='rgba(255,255,255,.15)';x.fillRect(40,14,48,6)});lobT.wrapS=lobT.wrapT=THREE.RepeatWrapping;lobT.repeat.set(1/6,1/4);
   const tileT=canvasTex(64,64,(x,w,h)=>{x.fillStyle='#b5523a';x.fillRect(0,0,w,h);for(let j=0;j<8;j++){x.fillStyle='rgba(60,15,5,.35)';x.fillRect(0,j*8+6,w,2);for(let i=0;i<8;i++){x.fillStyle=`rgba(255,200,170,${Math.random()*.12})`;x.fillRect(i*8+(j%2?4:0),j*8,7,6)}}});tileT.wrapS=tileT.wrapT=THREE.RepeatWrapping;
-  const K={tower:{},mid:{},mid2:{},shikun:{},villa:{},cottage:{},public:{},lobby:{}},roofs=[],hips=[],solar=[];
+  // מבנה תעשייה/משרדים (פארק התעשייה אפק, תצלום אוויר Bing): חיפוי פח גלי אפור-לבן, פס חלונות כהה, ודלת פריקה
+  const indT=canvasTex(256,64,(x,w,h)=>{x.fillStyle='#d4d6d6';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=4){x.fillStyle=i%8?'rgba(0,0,0,.06)':'rgba(255,255,255,.08)';x.fillRect(i,0,2,h)}
+   x.fillStyle='#3d4b58';x.fillRect(0,20,w,14);x.fillStyle='rgba(170,200,220,.35)';x.fillRect(0,20,w,5);for(let i=0;i<w;i+=32){x.fillStyle='#8d9499';x.fillRect(i,20,2,14)}
+   x.fillStyle='#9aa1a6';x.fillRect(170,38,46,26);for(let k=0;k<6;k++){x.fillStyle='rgba(0,0,0,.15)';x.fillRect(170,40+k*4,46,1)}x.fillStyle='#b8bcbe';x.fillRect(0,h-3,w,3)});indT.wrapS=indT.wrapT=THREE.RepeatWrapping;indT.repeat.set(1/12,1/4.2);
+  const K={ind:{},tower:{},mid:{},mid2:{},shikun:{},villa:{},cottage:{},public:{},lobby:{}},roofs=[],hips=[],solar=[];
   const obb=p=>{let cx=0,cz=0;for(const[x,z]of p){cx+=x;cz+=z}cx/=p.length;cz/=p.length;let sxx=0,szz=0,sxz=0;for(const[x,z]of p){sxx+=(x-cx)**2;szz+=(z-cz)**2;sxz+=(x-cx)*(z-cz)}const a=.5*Math.atan2(2*sxz,sxx-szz),c=Math.cos(a),s=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const[x,z]of p){const u=(x-cx)*c+(z-cz)*s,v=-(x-cx)*s+(z-cz)*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}return{cx:cx+c*(u0+u1)/2-s*(v0+v1)/2,cz:cz+s*(u0+u1)/2+c*(v0+v1)/2,a,L:u1-u0,W:v1-v0}};
   const R2=(()=>{let s=12345;return()=>(s=(s*16807)%2147483647)/2147483647})();
   for(const b of this.bl){let lo=1e9,hi=-1e9;for(const[x,z]of b.p){const h=this.base(x,z,true);lo=Math.min(lo,h);hi=Math.max(hi,h)}b.top=hi+b.h;
    const sh=new THREE.Shape(b.p.map(([x,z])=>new THREE.Vector2(x,z)));const geo=new THREE.ExtrudeGeometry(sh,{depth:b.top-(lo-1),bevelEnabled:false});geo.rotateX(Math.PI/2);geo.translate(0,b.top,0);
-   const[caps,sides]=split(geo);const tk=Math.floor(b.cx/300)+':'+Math.floor(b.cz/300),kk=b.kind==='mid'&&(((b.cx*12.9898+b.cz*78.233)%1+1)%1)<.4?'mid2':b.kind;(K[kk][tk]||(K[kk][tk]=[])).push(sides);
-   if(b.kind==='villa'){// גג רעפים ארבע-שיפועי על המלבן החוסם
-    const o=obb(b.p),rh=Math.min(o.L,o.W)*.32,g=new THREE.ConeGeometry(1,1,4,1);g.rotateY(Math.PI/4);g.scale(o.L*.74,rh,o.W*.74);g.translate(0,rh/2,0);const m=new THREE.Matrix4().makeRotationY(-o.a).setPosition(o.cx,b.top,o.cz);g.applyMatrix4(m);hips.push(g);if(caps)roofs.push(caps)}
+   const[caps,sides]=split(geo);{// הצללת מגע עם הקרקע: 2.4 מ' התחתונים של הקיר כהים יותר (עד 55%), לפי הגובה מעל הקרקע בכל קודקוד
+    const WT=(b.kind==='villa'||b.kind==='cottage')?[[1,1,1],[1,.93,.8],[.96,.88,.74],[1.02,.97,.9],[.9,.86,.8]][Math.abs(Math.floor(b.cx*5.31+b.cz*9.17))%5]:[1,1,1];// גוון קירות לבתים פרטיים: לבן, שמנת, בז', אבן
+    const P=sides.attributes.position,C=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const a=clamp((P.getY(i)-this.base(P.getX(i),P.getZ(i),true))/2.4,0,1),ao=.55+.45*a*a*(3-2*a);C[i*3]=ao*WT[0];C[i*3+1]=ao*WT[1];C[i*3+2]=ao*WT[2]}sides.setAttribute('color',new THREE.BufferAttribute(C,3))}
+   const tk=Math.floor(b.cx/300)+':'+Math.floor(b.cz/300),kk=b.ind?'ind':b.kind==='tower'&&b.white?'mid':b.kind==='mid'&&(((b.cx*12.9898+b.cz*78.233)%1+1)%1)<.4?'mid2':b.kind;(K[kk][tk]||(K[kk][tk]=[])).push(sides);
+   // בעיר הוותיקה כחצי מהבתים עם גג שטוח ודוד שמש (Street View מהריק"א + לוויין אביב)
+   const flatOld=b.kind==='villa'&&nbhStyle(b.cx,b.cz)==='old'&&(((b.cx*7.13+b.cz*3.71)%1+1)%1)<.5;
+   if(b.kind==='villa'&&!flatOld){// גג רעפים ארבע-שיפועי על המלבן החוסם
+    const o=obb(b.p),rh=Math.min(o.L,o.W)*.32,g=new THREE.ConeGeometry(1,1,4,1);g.rotateY(Math.PI/4);g.scale(o.L*.74,rh,o.W*.74);g.translate(0,rh/2,0);const m=new THREE.Matrix4().makeRotationY(-o.a).setPosition(o.cx,b.top,o.cz);g.applyMatrix4(m);{// גוון רעפים שונה לכל בית: מאדום-כתום עד חום, וחלק דהויים מהשמש
+     const RT=[[1,1,1],[.78,.68,.62],[1.12,1.08,1.02],[.95,.74,.66],[1.08,.96,.74],[.88,.84,.8]][(Math.abs(Math.floor(b.cx*7.13+b.cz*3.77))%6)],n=g.attributes.position.count,C=new Float32Array(n*3);for(let i=0;i<n;i++){C[i*3]=RT[0];C[i*3+1]=RT[1];C[i*3+2]=RT[2]}g.setAttribute('color',new THREE.BufferAttribute(C,3))}hips.push(g);if(caps)roofs.push(caps)}
    else{if(caps)roofs.push(caps);
     if(b.kind!=='tower'&&b.kind!=='public'){// דודי שמש וקולטים על הגג
      const n=Math.min(14,Math.max(1,Math.round(b.area/(b.kind==='mid'?70:45))));for(let i=0,t=0;i<n&&t<60;t++){const x=b.bb[0]+R2()*(b.bb[1]-b.bb[0]),z=b.bb[2]+R2()*(b.bb[3]-b.bb[2]);if(!pip(b.p,x,z)||dPoly(b.p,x,z)<1.2)continue;solar.push({x,y:b.top,z,sx:1,ry:Math.PI*(R2()<.5?0:1)+.2*(R2()-.5),c:WHITE});i++}}
     if(b.kind==='tower'){const w=(b.bb[1]-b.bb[0])*.32,d=(b.bb[3]-b.bb[2])*.32;roofs.push(new THREE.BoxGeometry(w,3.2,d).translate(b.cx,b.top+1.6,b.cz))}}
-   if(b.kind==='tower'){// לובי: רצועת אבן וזכוכית בגובה 4 מ' סביב הבסיס, מעט בולטת
+   if(b.kind==='tower'&&!b.white){// לובי: רצועת אבן וזכוכית בגובה 4 מ' סביב הבסיס, מעט בולטת
     const sh2=new THREE.Shape(b.p.map(([x,z])=>new THREE.Vector2(b.cx+(x-b.cx)*1.006,b.cz+(z-b.cz)*1.006)));const g2=new THREE.ExtrudeGeometry(sh2,{depth:hi+4-(lo-1),bevelEnabled:false});g2.rotateX(Math.PI/2);g2.translate(0,hi+4,0);const[c2,s2]=split(g2);const tk2=Math.floor(b.cx/300)+':'+Math.floor(b.cz/300);(K.lobby[tk2]||(K.lobby[tk2]=[])).push(s2);if(c2)c2.dispose()}}
   // מחולק לאריחים של 300 מ', כדי שהמצלמה תדלג על מה שמחוץ לשדה הראייה
-  for(const[k,t]of[['tower',towT],['mid',modT],['mid2',gmT],['shikun',shkT],['villa',vilT],['cottage',cotT],['public',pubT],['lobby',lobT]]){const mt=new THREE.MeshStandardMaterial({map:t,roughness:.78});for(const arr of Object.values(K[k])){if(!arr.length)continue;const m=new THREE.Mesh(mergeGeo(arr),mt);m.geometry.computeBoundingSphere();m.castShadow=true;m.receiveShadow=true;sc.add(m)}}
+  for(const[k,t]of[['tower',towT],['mid',modT],['mid2',gmT],['ind',indT],['shikun',shkT],['villa',vilT],['cottage',cotT],['public',pubT],['lobby',lobT]]){const gm=glassMaps(t),mt=new THREE.MeshStandardMaterial({map:t,roughness:1,metalness:1,roughnessMap:gm.roughnessMap,metalnessMap:gm.metalnessMap,envMapIntensity:1.1});weather(mt);const mtC=mt.clone();mtC.vertexColors=true;mtC.onBeforeCompile=mt.onBeforeCompile;mtC.customProgramCacheKey=mt.customProgramCacheKey;for(const arr of Object.values(K[k])){if(!arr.length)continue;const mg=mergeGeo(arr),m=new THREE.Mesh(mg,mg.attributes.color?mtC:mt);m.geometry.computeBoundingSphere();m.castShadow=true;m.receiveShadow=true;sc.add(m)}}
   {const m=new THREE.Mesh(mergeGeo(roofs),roofM);m.castShadow=true;m.receiveShadow=true;sc.add(m)}
-  if(hips.length){const m=new THREE.Mesh(mergeGeo(hips),new THREE.MeshStandardMaterial({map:tileT,roughness:.7,flatShading:true}));m.castShadow=true;m.receiveShadow=true;sc.add(m)}
+  if(hips.length){const m=new THREE.Mesh(mergeGeo(hips),new THREE.MeshStandardMaterial({map:tileT,color:new THREE.Color(.55,.55,.55),roughness:.7,flatShading:true,vertexColors:true}));m.castShadow=true;m.receiveShadow=true;sc.add(m)}
   // דוד שמש: קולט כהה משופע + מיכל לבן
   if(solar.length){// דוד שמש ישראלי: שני קולטים צמודים בשיפוע ~35°, הקצה הנמוך כמעט על הגג, מסגרת מאחור ומיכל אופקי מעליה
-  const pg=mergeGeo([new THREE.BoxGeometry(.95,.05,1.9).rotateX(.6).translate(-.5,.6,0),new THREE.BoxGeometry(.95,.05,1.9).rotateX(.6).translate(.5,.6,0),new THREE.BoxGeometry(.05,1.15,.05).translate(-.9,.58,-.78),new THREE.BoxGeometry(.05,1.15,.05).translate(.9,.58,-.78),new THREE.BoxGeometry(1.9,.05,.05).translate(0,1.12,-.8)]),tg=new THREE.CylinderGeometry(.27,.27,1.5,12).rotateZ(Math.PI/2).translate(0,1.42,-1.0);
-   sc.add(instanced(pg,new THREE.MeshStandardMaterial({color:'#2d3a4a',metalness:.3,roughness:.4}),solar,false),instanced(tg,mat('#f1f1ef',{roughness:.5}),solar,false))}
+  const pg=mergeGeo([new THREE.BoxGeometry(.95,.05,1.9).rotateX(.6).translate(-.5,.6,0),new THREE.BoxGeometry(.95,.05,1.9).rotateX(.6).translate(.5,.6,0),new THREE.BoxGeometry(.05,1.15,.05).translate(-.9,.58,-.78),new THREE.BoxGeometry(.05,1.15,.05).translate(.9,.58,-.78),new THREE.BoxGeometry(1.9,.05,.05).translate(0,1.12,-.8)]),tg=new THREE.CylinderGeometry(.27,.27,1.5,8).rotateZ(Math.PI/2).translate(0,1.42,-1.0);
+   {const pm=new THREE.MeshStandardMaterial({color:'#2d3a4a',metalness:.3,roughness:.4}),tm=mat('#f1f1ef',{roughness:.5}),T=new Map();for(const q of solar){const k=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(k))T.set(k,[]);T.get(k).push(q)}
+    for(const[k,a]of T){const g=new THREE.Group();g.add(instanced(pg,pm,a,false),instanced(tg,tm,a,false));sc.add(g);const[i,j]=k.split(':').map(Number);(W.cull||(W.cull=[])).push({g,x:i*400+200,z:j*400+200,r:520})}}}
+  __T('// ---- פסגות אפק: מרפסות וגדר מגרש (לפי');
   // ---- פסגות אפק: מרפסות וגדר מגרש (לפי תמונת רחוב איינשטיין: מרפסות שקועות עם מעקה שחור, וגדר אבן נמוכה עם משוכה סביב כל בניין)
-  {const bal=[],rails=[],glass=[],walls=[],caps=[],hedges=[],me=this,LW=[];
+  // נבנה לפי אריחים של 200 מ' ליד הרוכב (streamLots), כי לכל העיר זה כבד מדי
+  const LT=200;this.notchL=[];
+  const lotTile=(TK)=>{const sc=new THREE.Group(),owp0=OWP.length;const bal=[],rails=[],glass=[],walls=[],swalls=[],caps=[],hedges=[],me=this,LW=[];
    const nearRoad=(x,z,m)=>{for(const c of me.cell(x,z)){if(!c.r)continue;const r=c.r,[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<r.w/2+(r.w>=4.8&&r.t!=='cycleway'&&r.t!=='footway'&&r.t!=='pedestrian'?2.8:0)+m)return true}return false};
    const inBld=(x,z)=>{for(const c of me.cell(x,z))if(c.b&&pip(c.b.p,x,z))return true;return false};
    // מגרשים עם גדר: פסגות אפק (mid), וגם שיכונים, קוטג'ים ווילות בעיר הוותיקה (גדר טיח/אבן נמוכה)
-   const YM={mid:8,shikun:6,cottage:5,villa:5},mids=this.bl.filter(b=>YM[b.kind]&&this.shW(b.cx,b.cz)<.9&&Math.hypot(b.cx-TD.M[0],b.cz-TD.M[1])>90);
+   const YM={mid:8,shikun:6,cottage:5,villa:5,tower:14},mids=this.bl.filter(b=>YM[b.kind]&&(Math.floor(b.cx/LT)+':'+Math.floor(b.cz/LT))===TK&&this.shW(b.cx,b.cz)<.9&&Math.hypot(b.cx-TD.M[0],b.cz-TD.M[1])>90);
    for(const b of mids){const o=obb(b.p);b.o=o;b.lot={...o,L:o.L+YM[b.kind],W:o.W+YM[b.kind]}}
    const inLot=(x,z,self)=>{for(const cc of me.cell(x,z)){const l=cc.lot;if(!l||l===self.lotR)continue;const dx=x-l.cx,dz=z-l.cz;const c=Math.cos(l.a),s=Math.sin(l.a),u=dx*c+dz*s,v=-dx*s+dz*c;if(Math.abs(u)<l.L/2-.3&&Math.abs(v)<l.W/2-.3)return true}return false};
    for(const b of mids){const o=b.o,c=Math.cos(o.a),sn=Math.sin(o.a),U=[c,sn],V=[-sn,c],lo=b.top-b.h;
@@ -1860,12 +2037,12 @@ MAPS.city={
    // שער: בכל מגרש מסירים את קטע הגדר הקרוב ביותר לכביש (כניסה לבניין), כדי שאפשר יהיה לרכוב פנימה
    {const by=new Map();for(const w of LW){if(!by.has(w.b))by.set(w.b,[]);by.get(w.b).push(w)}
     for(const[b,arr]of by){let best=null,bd=1e9;for(const w of arr){let d=1e9;for(const c of me.cell(w.mx,w.mz)){if(!c.r||c.r.w<6)continue;const r=c.r,[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((w.mx-ax)*dx+(w.mz-az)*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.hypot(w.mx-ax-dx*t,w.mz-az-dz*t))}if(d<bd){bd=d;best=w}}if(best){best.gate=1;b.gate=[best.mx,best.mz];for(const w of arr)if(w!==best&&Math.hypot(w.mx-best.mx,w.mz-best.mz)<1.25)w.gate=1}}}
-   const PLS=new THREE.Color('#e3dccb'),PLC=new THREE.Color('#d2c9b6'),ST=new THREE.Color('#c2b392'),CP=new THREE.Color('#ddd3bd'),HG=new THREE.Color('#2f5226');
+   const PLS=new THREE.Color('#87837a'),PLC=new THREE.Color('#7d786d'),ST=new THREE.Color('#786e58'),CP=new THREE.Color('#878073'),HG=new THREE.Color('#2f5226');
    // מדרגות בשער: אם החצר גבוהה מהמדרכה, השער הופך לגרם מדרגות שעולה לחצר (חריץ בחצר)
    const notchSt=[],notchCap=[];for(const b of mids){const l=b.lotR;if(!l||!l.pad||!b.gate)continue;const[gx,gz]=b.gate,dx=gx-l.cx,dz=gz-l.cz,u=dx*l.ca+dz*l.sa,v=-dx*l.sa+dz*l.ca;
     let nx,nz;if(Math.abs(u)/l.L>Math.abs(v)/l.W){const sg=u>0?-1:1;nx=l.ca*sg;nz=l.sa*sg}else{const sg=v>0?-1:1;nx=-l.sa*sg;nz=l.ca*sg}
-    if(mids.some(o=>o!==b&&o.lotR&&o.lotR.notch&&Math.hypot(o.lotR.notch.x-gx,o.lotR.notch.z-gz)<8)){for(const w of LW)if(w.b===b)w.gate=0;continue} // שני מגרשים צמודים – גרם מדרגות אחד
-    const y0=me.base(gx-nx*.6,gz-nz*.6,true),n=Math.ceil((l.pad-y0)/.15);if(n<2)continue;l.notch={x:gx,z:gz,nx,nz,nx2:-nz,nz2:nx,y0,n};
+    if(me.notchL.some(q=>q!==l.notch&&Math.hypot(q.x-gx,q.z-gz)<8)){for(const w of LW)if(w.b===b)w.gate=0;continue} // שני מגרשים צמודים – גרם מדרגות אחד
+    const y0=me.base(gx-nx*.6,gz-nz*.6,true),n=Math.ceil((l.pad-y0)/.15);if(n<2)continue;if(!l.notch){l.notch={x:gx,z:gz,nx,nz,nx2:-nz,nz2:nx,y0,n};me.notchL.push(l.notch)}
     const R=[[gx-nz*1.3,gz+nx*1.3],[gx+nz*1.3,gz-nx*1.3],[gx+nz*1.3+nx*n*.32,gz-nx*1.3+nz*n*.32],[gx-nz*1.3+nx*n*.32,gz+nx*1.3+nz*n*.32]];{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of R){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}me.put(x0,z0,x1,z1,{st:R})}
     for(let k=1;k<=n;k++){const t=y0+k*.15,c=(k-.5)*.32;notchSt.push({x:gx+nx*c,y:(t+y0-.2)/2,z:gz+nz*c,sx:.33,sy:t-y0+.2,sz:2.6,ry:-Math.atan2(nz,nx),c:WHITE})}
     // קירות הצד של המדרגות: בגובה הגדר, עם נדבך עליון, צמודים לקצוות הגדר
@@ -1876,14 +2053,14 @@ MAPS.city={
     const dx0=w.b.cx-w.mx,dz0=w.b.cz-w.mz,dl0=Math.hypot(dx0,dz0)||1,yo=me.base(w.mx-dx0/dl0*.45,w.mz-dz0/dl0*.45,true),yi=me.base(w.mx+dx0/dl0*.45,w.mz+dz0/dl0*.45,true);KP.push({w,y:Math.max(yo,yi),bot:Math.min(yo,yi)-.1})}
    const runs=[];for(const k of KP){const r=runs[runs.length-1];if(r&&r.w.b===k.w.b&&r.w.e===k.w.e&&Math.hypot(r.bx-k.w.ax,r.bz-k.w.az)<.05&&Math.abs(r.y-k.y)<.12&&r.n<12){r.bx=k.w.bx;r.bz=k.w.bz;r.y=Math.max(r.y,k.y);r.bot=Math.min(r.bot,k.bot);r.n++}else runs.push({w:k.w,ax:k.w.ax,az:k.w.az,bx:k.w.bx,bz:k.w.bz,y:k.y,bot:k.bot,n:1})}
    for(const r of runs){const w=r.w,mx=(r.ax+r.bx)/2,mz=(r.az+r.bz)/2,len=Math.hypot(r.bx-r.ax,r.bz-r.az),y=r.y,bot=r.bot,tp=y+.95;
-    const pl=w.b.kind==='villa'||w.b.kind==='shikun';walls.push({x:mx,y:(bot+tp)/2,z:mz,sx:len+.02,sy:tp-bot,sz:.3,ry:w.ry,c:pl?PLS:ST});caps.push({x:mx,y:y+.92,z:mz,sx:len+.04,sy:.06,sz:.36,ry:w.ry,c:pl?PLC:CP});
+    const pl=w.b.kind==='villa'||w.b.kind==='shikun';(pl?walls:swalls).push({x:mx,y:(bot+tp)/2,z:mz,sx:len+.02,sy:tp-bot,sz:.3,ry:w.ry,c:pl?PLS:ST});caps.push({x:mx,y:y+.92,z:mz,sx:len+.04,sy:.06,sz:.36,ry:w.ry,c:pl?PLC:CP});
     // משוכה מאחורי הגדר (פנימה, לכיוון הבניין)
     const dx=w.b.cx-mx,dz=w.b.cz-mz,dl=Math.hypot(dx,dz)||1;if(!pl||((mx*.37+mz*.71)%3+3)%3<1)hedges.push({x:mx+dx/dl*.65,y:y+.6+(((mx*7.1+mz*3.3)%1+1)%1)*.15,z:mz+dz/dl*.65,sx:len*1.02,sy:1.2,sz:.8,ry:w.ry,c:HG});
     const nx=-Math.sin(-w.ry)*.17,nz=Math.cos(-w.ry)*.17;OWP.push({poly:[[r.ax-nx,r.az-nz],[r.bx-nx,r.bz-nz],[r.bx+nx,r.bz+nz],[r.ax+nx,r.az+nz]],top:tp,kind:'wall'})}
    const box=new THREE.BoxGeometry(1,1,1);
    sc.add(instanced(box,mat('#fff',{roughness:.85}),bal,true),instanced(box,mat('#111214',{roughness:.4,metalness:.5}),rails,false),
     instanced(box,new THREE.MeshStandardMaterial({color:'#1c2228',roughness:.15,metalness:.2,transparent:true,opacity:.55}),glass,false),
-    instanced(box,mat('#fff',{roughness:.9}),walls,true),instanced(box,mat('#fff',{roughness:.7}),caps,false),instanced(hedgeGeo(),mat('#fff',{roughness:.95,flatShading:true}),hedges,true));
+    instanced(box,mat('#fff',{roughness:.9}),walls,true),instanced(box,STONEM||(STONEM=stoneBlocks(mat('#fff',{roughness:.9}))),swalls,true),instanced(box,mat('#fff',{roughness:.7}),caps,false),instanced(hedgeGeo(),leafMat(),hedges,true));
    // ---- כניסה לבניין: רחבה מוגבהת, מדרגות אבן, גגון ושביל מרוצף עד השער
    const stp=[],cano=[],path=[],doors=[],dfr=[];let nE=0;
    for(const b of mids){if(!b.gate||!(b.kind==='mid'||b.kind==='shikun'))continue;let[gx,gz]=b.gate;let bq=null,bd=1e9;
@@ -1910,7 +2087,7 @@ MAPS.city={
    this.entN=nE;
    // משטחי החצרות (רשת של 2 מ', דשא) + קיר תמך מאבן לאורך ההיקף איפה שהחצר גבוהה מהשטח שבחוץ
    {const gs=[],cols=[],ret=[],c1=new THREE.Color('#3f7a30'),c2=new THREE.Color('#5f8f3a'),cc=new THREE.Color();
-    for(const b of this.bl){const l=b.lotR;if(!l||!l.pad)continue;const nu=Math.ceil(l.L/2),nv=Math.ceil(l.W/2),pos=[],ix=[];
+    for(const b of mids){const l=b.lotR;if(!l||!l.pad)continue;const nu=Math.ceil(l.L/2),nv=Math.ceil(l.W/2),pos=[],ix=[];
      for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=-l.L/2+l.L*i/nu,v=-l.W/2+l.W*j/nv,X=l.cx+l.ca*u-l.sa*v,Z=l.cz+l.sa*u+l.ca*v;pos.push(X,l.pad+.02,Z);cc.copy(c1).lerp(c2,fbm(X*.08,Z*.08));const k=.9+vnoise(X*1.3,Z*1.3)*.2;cols.push(cc.r*k,cc.g*k,cc.b*k)}
      const N=l.notch,inN=(x,z,m=1.6)=>N&&Math.abs((x-N.x)*N.nx2+(z-N.z)*N.nz2)<m&&(x-N.x)*N.nx+(z-N.z)*N.nz<N.n*.32+.3;
      for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,cx=(pos[a*3]+pos[(a+nu+2)*3])/2,cz=(pos[a*3+2]+pos[(a+nu+2)*3+2])/2;if(inN(cx,cz))continue;ix.push(a,a+nu+1,a+1,a+1,a+nu+1,a+nu+2)}
@@ -1921,7 +2098,13 @@ MAPS.city={
       if(l.pad-lo<.06)continue;const eu=(u1-u0)/el,ev=(v1-v0)/el,ex=l.ca*eu-l.sa*ev,ez=l.sa*eu+l.ca*ev;ret.push({x:X,y:(l.pad+lo-.15)/2,z:Z,sx:el/n+.05,sy:l.pad-lo+.15,sz:.28,ry:-Math.atan2(ez,ex),c:WHITE})}}}
     if(gs.length){const mg=mergeGeo(gs);mg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));const mm=new THREE.Mesh(mg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));mm.receiveShadow=true;sc.add(mm)}
     sc.add(instanced(box,mat('#c2b392',{roughness:.9}),ret,true),instanced(box,mat('#ddd6c6',{roughness:.75}),notchSt.filter(q=>!q.side),true),instanced(box,mat('#fff',{roughness:.9}),notchSt.filter(q=>q.side),true),instanced(box,mat('#fff',{roughness:.7}),notchCap,false))}
-   this.lotN=walls.length;this.balN=bal.length}
+   return{g:sc,owp:OWP.slice(owp0)}};
+  // מנהל האריחים: טוען אריחים עד ~300 מ' מהרוכב, ופורק (כולל ההתנגשויות) מעבר ל-500 מ'
+  this.lotTiles=new Map();this.lotTile=lotTile;
+  this.streamLots=(px,pz,scene,all)=>{const ti=Math.floor(px/LT),tj=Math.floor(pz/LT);let built=0;
+   for(let r=0;r<=1;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const k=(ti+a)+':'+(tj+b);if(this.lotTiles.has(k))continue;if(built&&!all)return;const res=lotTile(k);scene.add(res.g);this.lotTiles.set(k,res);built++}
+   for(const[k,res]of this.lotTiles){const[i,j]=k.split(':').map(Number);if(Math.max(Math.abs(i-ti),Math.abs(j-tj))>2){scene.remove(res.g);res.g.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose()});if(res.owp.length){const S=new Set(res.owp);const keep=OWP.filter(q=>!S.has(q));OWP.length=0;OWP.push(...keep)}this.lotTiles.delete(k)}}};
+  __T('// ---- גבעות: רשת קוטבית עדינה מעל השטח');
   // ---- גבעות: רשת קוטבית עדינה מעל השטח הגס
   if(this.mounds.length){const gs=[];for(const m of this.mounds){const R=10,S=28,pos=[],ix=[];pos.push(m.x,this.base(m.x,m.z,true)+.05,m.z);
     for(let i=1;i<=R;i++)for(let j=0;j<S;j++){const rr=m.r*1.08*i/R,an=j/S*TAU,x=m.x+Math.cos(an)*rr,z=m.z+Math.sin(an)*rr;pos.push(x,this.base(x,z,true)+.05-(i===R?.06:0),z)}
@@ -1929,10 +2112,37 @@ MAPS.city={
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex(ix);g.computeVertexNormals();
     {const cl=[],c1=new THREE.Color('#3f7a30'),c2=new THREE.Color('#5f8f3a'),cc=new THREE.Color();for(let i=0;i<pos.length;i+=3){const x=pos[i],z=pos[i+2];cc.copy(c1).lerp(c2,fbm(x*.08,z*.08));const v=.9+vnoise(x*1.3,z*1.3)*.2;cl.push(cc.r*v,cc.g*v,cc.b*v)}g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3))}gs.push(g)}
    const cols=[];for(const g of gs)for(const v of g.attributes.color.array)cols.push(v);const mg=mergeGeo(gs);mg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));const mm=new THREE.Mesh(mg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));mm.receiveShadow=true;sc.add(mm)}
+  __T('scrub');// ---- חורש: שיחים נמוכים וסלעים בשטחים הטבעיים (לא ליד כבישים, בניינים ומגרשים)
+  {const sh=[],rk=[],RS=(()=>{let s=31337;return()=>(s=(s*16807)%2147483647)/2147483647})(),E=this.E,B=this.C.bound;const inB=(x,z)=>!B||pip(B,x,z);
+   for(let z=E.z0;z<E.z1;z+=10)for(let x=E.x0;x<E.x1;x+=10){const X=x+RS()*7,Z=z+RS()*7;/* בדיקה זולה ראשונה (רעש), גבול העיר אחרון */if(vnoise(X*.013+5.3,Z*.013-2.1)<=.5)continue;if(this.surfNat(X,Z)!=='scrub'||this.shW(X,Z)>.3)continue;if(this.roadAt(X,Z)||this.blocked(X,Z)!==null)continue;let bad=false;for(const c of this.cell(X,Z))if(c.lot||c.mo){bad=true;break}if(bad||!inB(X,Z))continue;
+    /* גוש של שניים: החורש גדל בקבוצות, וכך יש פחות בדיקות בטעינה */for(let q=0;q<2;q++){const qx=X+(q?RS()*3-1.5:0),qz=Z+(q?RS()*3-1.5:0),y=this.base(qx,qz,true);if(RS()<.8)sh.push({x:qx,y:y-.1,z:qz,sx:.5+RS()*.9,sy:.35+RS()*.4,ry:RS()*TAU,c:new THREE.Color(RS()<.5?'#55603a':'#6b6d45').multiplyScalar(.8+RS()*.35)});else rk.push({x:qx,y:y-.05,z:qz,sx:.25+RS()*.45,sy:.15+RS()*.25,ry:RS()*TAU,c:new THREE.Color('#c9c1ad').multiplyScalar(.85+RS()*.2)})}}
+   const sg=new THREE.IcosahedronGeometry(1,0);sg.translate(0,.5,0);const rg=new THREE.DodecahedronGeometry(1,0);
+   // חלוקה לאריחים של 400 מ' כדי שהמצלמה תדלג על מה שמחוץ לשדה הראייה
+   const sm=(()=>{const m=leafMat().clone();m.color.setRGB(1.9,1.85,1.6);m.onBeforeCompile=leafMat().onBeforeCompile;m.customProgramCacheKey=()=>'leaf2';return m})(),rm=mat('#fff',{roughness:.9,flatShading:true}),tile=(arr,g,m)=>{const T=new Map();for(const q of arr){const k=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(k))T.set(k,[]);T.get(k).push(q)}for(const[k,a]of T){const im=instanced(g,m,a,false);sc.add(im);const[i,j]=k.split(':').map(Number);(W.cull||(W.cull=[])).push({g:im,x:i*400+200,z:j*400+200,r:550})}};
+   sg.userData.keep=rg.userData.keep=true;tile(sh,sg,sm);tile(rk,rg,rm);this.scrubN=sh.length+rk.length}
+  __T('oldpoles');// ---- העיר הוותיקה: עמודי חשמל עם כבלים עיליים ומכולות אשפה ירוקות (Street View 2012)
+  // עמוד לא על אספלט של כביש אחר (צמתים)
+  const onAsph=(x,z,self)=>{for(const c of this.cell(x,z)){const q=c.r;if(!q||q===self||c.k===undefined)continue;const[ax,az]=q.p[c.k],[bx,bz]=q.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<q.w/2+.6)return true}return false};
+  {const poles=[],arms=[],bins=[],wire=[],RP=(()=>{let s=555;return()=>(s=(s*16807)%2147483647)/2147483647})();
+   for(const r of this.C.roads){if(!(r.t==='residential'||r.t==='living_street'||r.t==='unclassified'||r.t==='tertiary'))continue;const m=r.p[Math.floor(r.p.length/2)];if(nbhStyle(m[0],m[1])!=='old')continue;
+    let acc=0,prev=null;const sd=r.ow?(r._sides&&r._sides[0]||1):1;
+    for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/L,dz=(bz-az)/L;
+     for(let d=(32-acc%32)%32;d<L;d+=32){const o=r.w/2+(r.ow?2.3:2.4),X=ax+dx*d+dz*sd*o,Z=az+dz*d-dx*sd*o;if(this.blocked(X,Z)!==null||this.shW(X,Z)>.5||onAsph(X,Z,r)){prev=null;continue}const y=this.base(X,Z,true)+this.curb(X,Z);
+      poles.push({x:X,y,z:Z,sx:1,c:WHITE});arms.push({x:X,y:y+7.6,z:Z,sx:1,ry:-Math.atan2(dz,dx)+Math.PI/2,c:WHITE});
+      if(prev){for(const off of[-.55,0,.55]){const p0=[prev[0]+prev[3]*off,prev[1]+7.6,prev[2]+prev[4]*off],p1=[X-dz*off*-1*0+(-dz)*0+dz*0+(dz*0),0,0];const a=[prev[0]-prev[4]*off,prev[1]+7.62,prev[2]+prev[3]*off],b=[X-dz*off,y+7.62,Z+dx*off],sag=.45,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2-sag,(a[2]+b[2])/2];wire.push(...a,...mid,...mid,...b)}}
+      prev=[X,y,Z,dx,dz];
+      if(RP()<.3){const bx2=X+dx*2.5,bz2=Z+dz*2.5;if(this.blocked(bx2,bz2)===null)bins.push({x:bx2,y:this.base(bx2,bz2,true)+this.curb(bx2,bz2),z:bz2,sx:1,ry:-Math.atan2(dz,dx),c:WHITE})}}
+     acc+=L}}
+   if(poles.length){const pg=new THREE.CylinderGeometry(.11,.16,8,7).translate(0,4,0),ag=new THREE.BoxGeometry(1.4,.08,.08),bg=mergeGeo([new THREE.BoxGeometry(1.4,1.15,1.05).translate(0,.75,0),new THREE.BoxGeometry(1.45,.08,1.1).translate(0,1.36,0)]);
+    sc.add(instanced(pg,mat('#a9a69e',{roughness:.85}),poles,true),instanced(ag,mat('#4b4f53',{roughness:.6,metalness:.4}),arms,false),instanced(bg,mat('#2f6b3a',{roughness:.6}),bins,true));
+    const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wire,3));sc.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:'#1d1f21'})));
+    for(const p of poles)OWB.push({x0:p.x-.18,x1:p.x+.18,z0:p.z-.18,z1:p.z+.18,top:p.y+8,kind:'pole'});for(const b of bins)OWB.push({x0:b.x-.7,x1:b.x+.7,z0:b.z-.7,z1:b.z+.7,top:b.y+1.4,kind:'bin'})}
+   this.poleN=poles.length;this.binN=bins.length}
+  __T('// ---- פארקים: דשא ועצים');
   // ---- פארקים: דשא ועצים
   const trees=[],palms=[];
   // עצים בוגרים בחצרות של הווילות בראש העין הוותיקה (לפי צילומי האוויר של נווה אפק / רחוב הבאייר: הרבה ירוק בין הבתים)
-  {const R4=(()=>{let s=4242;return()=>(s=(s*16807)%2147483647)/2147483647})();for(const b of this.bl){if(b.kind!=='villa')continue;let put=0;for(let t=0;t<14&&put<3;t++){const a=R4()*TAU,r=Math.max(b.bb[1]-b.bb[0],b.bb[3]-b.bb[2])/2+1.5+R4()*4,x=b.cx+Math.cos(a)*r,z=b.cz+Math.sin(a)*r;
+  {const R4=(()=>{let s=4242;return()=>(s=(s*16807)%2147483647)/2147483647})();for(const b of this.bl){const ns=nbhStyle(b.cx,b.cz),want=b.kind==='villa'?(ns==='old'||ns==='villa'?4:3):b.kind==='shikun'?5:0;if(!want)continue;let put=0;for(let t=0;t<18&&put<want;t++){/* בעיר הוותיקה ובגבעת טל הרבה עצים בחצרות ובין השיכונים (לוויין 2026) */const a=R4()*TAU,r=Math.max(b.bb[1]-b.bb[0],b.bb[3]-b.bb[2])/2+1.5+R4()*4,x=b.cx+Math.cos(a)*r,z=b.cz+Math.sin(a)*r;
    if(this.blocked(x,z)!==null||this.roadAt(x,z)||this.shW(x,z)>.9)continue;trees.push({x,y:this.base(x,z,true)-.1,z,sx:1.0+R4()*.6,ry:R4()*TAU,c:new THREE.Color(R4()<.6?'#4a7a2e':'#5f8a3a').multiplyScalar(.75+R4()*.35)});put++}}}
   for(const a of C.areas){if(a.t!=='park'&&a.t!=='garden')continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[x,z]of a.p){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}const n=Math.min(40,Math.round((x1-x0)*(z1-z0)/220));
    for(let i=0;i<n;i++){const x=x0+R1()*(x1-x0),z=z0+R1()*(z1-z0);if(!pip(a.p,x,z)||this.shW(x,z)>.9||Math.hypot(x-TD.M[0],z-TD.M[1])<64||this.roadAt(x,z)||this.blocked(x,z))continue;trees.push({x,y:this.base(x,z)-.1,z,sx:.45+R1()*.4,ry:R1()*TAU,c:new THREE.Color('#5d8a3a').multiplyScalar(.8+R1()*.4)})}}
@@ -1943,23 +2153,25 @@ MAPS.city={
      // בכביש חד-סטרי המדרכה רק בצד החיצוני (r._sides, באותה מוסכמת סימן כמו רצועת המדרכה)
      for(const sd of r.ow?(r._sides||[1]):[-1,1]){const X=x+dz*sd*(r.w/2+2.2),Z=z-dx*sd*(r.w/2+2.2);if(this.shW(X,Z)>.9||this.blocked(X,Z)!==null)continue;const rd=this.roadAt(X,Z);if(rd&&!rd.side)continue;
       // ראש העין הוותיקה: דקלים גבוהים לאורך הרחובות הראשיים (תמונת רחוב מקבוצת הפייסבוק 'ראש העין הוותיקה')
-      if((X<-1600||Z<-250)){if(d%18<9)palms.push({x:X,y:this.base(X,Z,true)+this.curb(X,Z)-.1,z:Z,sx:1.1+R1()*.35,ry:R1()*TAU,c:WHITE});continue}
+      if(nbhStyle(X,Z)==='old'){if(d%18<9)palms.push({x:X,y:this.base(X,Z,true)+this.curb(X,Z)-.1,z:Z,sx:1.1+R1()*.35,ry:R1()*TAU,c:WHITE});continue}
       // פסגות אפק: עץ בגומה מרובעת עם חיפוי כתום (תמונת רחוב איינשטיין)
       {const yy=this.base(X,Z,true)+this.curb(X,Z);trees.push({x:X,y:yy-.1,z:Z,sx:.5+R1()*.18,ry:R1()*TAU,c:new THREE.Color('#5d8f3a').multiplyScalar(.85+R1()*.3)});pits.push({x:X,y:yy+.035,z:Z,sx:1.2,sy:.03,sz:1.2,ry:-Math.atan2(dz,dx),c:WHITE})}}
      // אי תנועה: מחפשים את המסלול השני משמאל
      if(r.ow){let gap=0;for(let o=r.w/2+1;o<24;o+=.75){const X=x+dz*o,Z=z-dx*o,rd=this.roadAt(X,Z);if(rd&&rd.r!==r&&!rd.side&&rd.r.ow&&rd.r.w>=4.8&&rd.r.t!=='cycleway'){gap=o-rd.r.w/2;break}}
       if(gap>2.5&&gap<22){const mo=r.w/2+(gap-r.w/2)/2+.2,X=x+dz*mo,Z=z-dx*mo;if(this.shW(X,Z)<.9){const gw=Math.max(.8,(gap-r.w/2)*.45);for(let b=0;b<3;b++){const t=b*3-3,o=(R1()-.5)*gw;bush.push({x:X+dx*t+dz*o,y:(this.base(X,Z,true)+this.curb(X,Z)),z:Z+dz*t-dx*o,sx:.9+R1()*.5,sy:.55+R1()*.3,ry:R1()*TAU,c:new THREE.Color(R1()<.3?'#6b8f3a':'#4f7a33').multiplyScalar(.8+R1()*.4)})}if(d%18<9)trees.push({x:X+dx*2,y:(this.base(X,Z,true)+this.curb(X,Z))-.1,z:Z+dz*2,sx:.3+R1()*.12,ry:R1()*TAU,c:new THREE.Color('#5f9440').multiplyScalar(.85+R1()*.3)})}}}}}}
-   if(bush.length)sc.add(instanced(geos().bush,mat('#fff',{roughness:.85,flatShading:true}),bush,true));
+   if(bush.length)instancedT(sc,geos().bush,leafMat(),bush,false,450);
    if(pits.length)sc.add(instanced(new THREE.BoxGeometry(1,1,1),mat('#b4672f',{roughness:1}),pits,false))}
   // פנסי רחוב (לפי סרטון הרחפן של תדהר, שנייה 27, חיים הרצוג): עמוד אפור דק ~9 מ' עם זרוע מעל הכביש, כל ~30 מ' בצד המדרכה
   {const L=[];for(const r of C.roads){if(!(r.t==='secondary'||r.t==='tertiary'))continue;let acc=0;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],Lk=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/Lk,dz=(bz-az)/Lk;
     for(let d=(30-acc%30)%30;d<Lk;d+=30){const x=ax+dx*d,z=az+dz*d;const sides=r.ow?(r._sides||[1]):[(Math.floor((acc+d)/30)%2)?1:-1];
      for(const sd of sides){const o=r.w/2+(r.ow?2.3:2.5),X=x+dz*sd*o,Z=z-dx*sd*o;if(this.shW(X,Z)>.9||this.blocked(X,Z)!==null)continue;const rd=this.roadAt(X,Z);if(rd&&!rd.side)continue;L.push({x:X,y:this.base(X,Z,true)+this.curb(X,Z),z:Z,sx:1,ry:-Math.atan2(dz,dx)+(sd>0?-Math.PI/2:Math.PI/2),c:WHITE});OWB.push({x0:X-.12,x1:X+.12,z0:Z-.12,z1:Z+.12,top:this.base(X,Z,true)+9,kind:'pole'})}}acc+=Lk}}
    const pm=mat('#9aa0a4',{metalness:.6,roughness:.4});sc.add(instanced(mergeGeo([new THREE.CylinderGeometry(.07,.12,9,8).translate(0,4.5,0),new THREE.BoxGeometry(1.6,.07,.07).translate(.8,8.9,0)]),pm,L,true),instanced(new THREE.BoxGeometry(.55,.12,.24).translate(1.55,8.82,0),new THREE.MeshStandardMaterial({color:'#7f868a',emissive:'#fff1c8',emissiveIntensity:.2}),L,false));this.streetLamps=L.length}
-  treesAt(sc,palms,trees,R1);
+  treesAt(sc,palms,trees,R1,W);
+  __T('// ---- הפאמפ טרק: גדר, ספסלים וסככה (המ');
   // ---- הפאמפ טרק: גדר, ספסלים וסככה (המסלולים עצמם בשטח)
   {const PX=this.PX,PZ=this.PZ,L=this.lotW;fenceAlong(sc,offPoly(L,3.3),[],7);
    const can=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,6,24,1,true,0,Math.PI),mat('#f4f4f0',{side:THREE.DoubleSide}));can.rotation.z=Math.PI/2;can.position.set(PX+23.75,this.offP+2.6,PZ-17);sc.add(can)}
+  __T('// ---- תחנות אוטובוס');
   // ---- תחנות אוטובוס
   const shelM=mat('#d9dde2',{metalness:.5,roughness:.4}),glassM=new THREE.MeshStandardMaterial({color:'#bcd4e0',transparent:true,opacity:.35,depthWrite:false}),signT=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#1d5fa8';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 40px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('🚌',w/2,h/2-12);x.font='bold 26px Arial';x.direction='rtl';x.fillText('תחנה',w/2,h/2+34)});
   this.stops=[];
@@ -1980,10 +2192,12 @@ MAPS.city={
    g.traverse(o=>{if(o.isMesh)o.castShadow=true});(W.cull||(W.cull=[])).push({g,x:X,z:Z,r:260});
    const c2=Math.cos(g.rotation.y),s2=Math.sin(g.rotation.y);OWB.push({x0:X-1.9,x1:X+1.9,z0:Z-1.9,z1:Z+1.9,top:y+2.6,kind:'stop'});
    this.stops.push({x:rd.qx+nx*(rd.w*.25),z:rd.qz+nz*(rd.w*.25),n:st.n})}
+  __T('// ---- כיכרות (מ-OSM: junction=roundabo');
   // ---- כיכרות (מ-OSM: junction=roundabout): אי דשא עם אבן שפה, במרכז וברדיוס האמיתיים
   {const curb=mat('#bdb8ae',{roughness:.8}),grassM=mat('#4d7434',{roughness:.95});for(const[x,z,r]of(C.rb||[])){const ri=Math.max(2.5,r-4.6);let y=this.base(x,z,true);for(let k=0;k<16;k++){const t=k/16*TAU;for(const f of[1.1,.66,.33])y=Math.max(y,this.base(x+Math.cos(t)*ri*f,z+Math.sin(t)*ri*f,true))}
    const isl=new THREE.Mesh(new THREE.CylinderGeometry(ri,ri,4,40),[curb,grassM,curb]); // הצד: אבן שפה, למעלה: גינהisl.position.set(x,y+.2-2,z);isl.receiveShadow=true;sc.add(isl);const cb=new THREE.Mesh(new THREE.TorusGeometry(ri,.13,6,48),curb);cb.rotation.x=Math.PI/2;cb.position.set(x,y+.2,z);sc.add(cb);
    OWC.push({x,z,r:ri,top:y+.2})}}
+  __T('// ---- מעברי חצייה: רק איפה ששביל הולכי');
   // ---- מעברי חצייה: רק איפה ששביל הולכי רגל ב-OSM חוצה כביש
   {const zebT=canvasTex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='rgba(245,245,240,.95)';for(let i=0;i<4;i++)x.fillRect(i*16+2,0,9,h)});zebT.wrapS=zebT.wrapT=THREE.RepeatWrapping;
    const zm=new THREE.MeshStandardMaterial({map:zebT,transparent:true,roughness:.7,polygonOffset:true,polygonOffsetFactor:-4}),seen=[],cr=[];
@@ -1992,6 +2206,7 @@ MAPS.city={
      const[rx,rz]=r.p[c.k],[sx,sz]=r.p[c.k+1],ang=Math.atan2(sz-rz,sx-rx);cr.push({q,ang,w:r.w})}}}
    const geos=[];for(const{q,ang,w}of cr){const g=new THREE.PlaneGeometry(3,w,1,1);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*w/1.6);g.rotateX(-Math.PI/2);g.rotateY(-ang);g.translate(q[0],this.base(q[0],q[1],true)+.075,q[1]);geos.push(g)}
    if(geos.length){const m=new THREE.Mesh(mergeGeo(geos),zm);m.receiveShadow=true;sc.add(m)}this.crossings=cr.length}
+  __T('// ---- רכבים חונים ברחובות המגורים (כמו');
   // ---- רכבים חונים ברחובות המגורים (כמו בתצלומים)
   {const cars=[],R3=(()=>{let s=777;return()=>(s=(s*16807)%2147483647)/2147483647})(),G=this.G,key=this.key;
    // גם ברחובות המאספים של פסגות אפק יש חניה לאורך המדרכה (תמונת רחוב איינשטיין)
@@ -2000,7 +2215,13 @@ MAPS.city={
      cars.push({x,y:this.base(x,z,true)+this.curb(x,z),z,sx:1,ry:-Math.atan2(dz,dx)+(R3()<.5?Math.PI:0),c:new THREE.Color(CARPAL[R3()*CARPAL.length|0])});
      const q=[[x-dx*2.1+dz*.9,z-dz*2.1-dx*.9],[x+dx*2.1+dz*.9,z+dz*2.1-dx*.9],[x+dx*2.1-dz*.9,z+dz*2.1+dx*.9],[x-dx*2.1-dz*.9,z-dz*2.1+dx*.9]],it={car:q,top:this.base(x,z,true)+1.4};
      for(let i=Math.floor((x-2.5)/G);i<=Math.floor((x+2.5)/G);i++)for(let j=Math.floor((z-2.5)/G);j<=Math.floor((z+2.5)/G);j++){const kk=key(i,j);if(!this.idx.has(kk))this.idx.set(kk,[]);this.idx.get(kk).push(it)}}}}}
+   // חניונים (amenity=parking): שורות של רכבים בכיוון החניון, כ-65% תפוסה (כמו בתצלום האוויר של פארק התעשייה)
+   for(const a of this.C.areas){if(a.t!=='parking')continue;const p=a.p;let cx=0,cz=0;for(const[x,z]of p){cx+=x;cz+=z}cx/=p.length;cz/=p.length;let sxx=0,szz=0,sxz=0;for(const[x,z]of p){sxx+=(x-cx)**2;szz+=(z-cz)**2;sxz+=(x-cx)*(z-cz)}
+    const an=.5*Math.atan2(2*sxz,sxx-szz),ca=Math.cos(an),sa=Math.sin(an);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const[x,z]of p){const u=(x-cx)*ca+(z-cz)*sa,v=-(x-cx)*sa+(z-cz)*ca;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+    for(let v=v0+3;v<v1-2.5;v+=(Math.round((v-v0)/5.5)%2?5.5:7))for(let u=u0+2;u<u1-1.5;u+=2.6){if(R3()>.65)continue;const x=cx+ca*u-sa*v,z=cz+sa*u+ca*v;if(!pip(p,x,z)||this.blocked(x,z)!==null||this.roadAt(x,z))continue;
+     cars.push({x,y:this.base(x,z,true),z,sx:1,ry:-an-Math.PI/2+(R3()<.5?Math.PI:0),c:new THREE.Color(CARPAL[R3()*CARPAL.length|0])})}}
    carsAt(sc,cars);this.parked=cars.length}
+  __T('// ---- תנועה: גרף כבישים');
   // ---- תנועה: גרף כבישים
   const graph=new Map();this.carRoads=C.roads.filter(r=>carT[r.t]&&r.ids&&r.p.length>1);
   this.carRoads.forEach((r,ri)=>{for(const end of[0,r.ids.length-1]){const id=r.ids[end];if(!graph.has(id))graph.set(id,[]);graph.get(id).push({ri,end})}});
@@ -2008,6 +2229,7 @@ MAPS.city={
   const types=[['car',.62],['moto',.1],['scoot',.1],['truck',.08],['bus',.1]],pickT=()=>{let v=R1();for(const[t,p]of types){if((v-=p)<0)return t}return'car'};
   W.vehicles=[];for(let i=0;i<90;i++){const ri=R1()*this.carRoads.length|0,r=this.carRoads[ri];const t=pickT();const v=makeVehicle(t,R1);sc.add(v.g);
    const dir=r.ow?1:(R1()<.5?1:-1),k=R1()*(r.p.length-1)|0;W.vehicles.push({...v,t,ri,k,u:R1(),dir,spd:0,vmax:{car:11+R1()*3,moto:13+R1()*3,scoot:8+R1()*2,truck:8,bus:9}[t],wait:0,lastStop:-1})}
+  __T('// ---- הולכי רגל על המדרכות והשבילים, ו');
   // ---- הולכי רגל על המדרכות והשבילים, והחבר'ה של שפיר
   W.zones=Object.assign({},shZones);W.loops=Object.assign({},shLoops);W.scootLoops=shScoot;
   const fw2=C.roads.filter(r=>(r.t==='footway'||r.t==='pedestrian'||carT[r.t])&&r.p.length>1);const people=[];
@@ -2032,7 +2254,7 @@ function tnDepth(s){return s<TN.s0||s>TN.s3?0:s<TN.s1?TN.D*(s-TN.s0)/(TN.s1-TN.s
 function tnCut(x,z){const{s,l}=tnSL(x,z);return Math.abs(l)<TN.hw?tnDepth(s):0}
 const tnCovered=s=>s>TN.c0&&s<TN.c1;
 function tunnelBuild(sc){
- const sand=mat('#cdb48f',{roughness:.85}),sandCap=mat('#e5d7bc',{roughness:.7}),terr=mat('#b5604a',{roughness:.8}),rail=mat('#2b2f33',{metalness:.6,roughness:.4}),unit=new THREE.BoxGeometry(1,1,1);
+ const sand=stoneBlocks(mat('#a8977a',{roughness:.85})),sandCap=mat('#a89c88',{roughness:.7}),terr=mat('#b5604a',{roughness:.8}),rail=mat('#2b2f33',{metalness:.6,roughness:.4}),unit=new THREE.BoxGeometry(1,1,1);
  const ang=-Math.atan2(TN.d[1],TN.d[0]),W=[],C=[],S=[],P=[];
  for(let s=TN.s0;s<=TN.s3;s+=1){const dep=tnDepth(s+.5);if(dep<.05)continue;
   for(const sd of[-1,1]){const[x,z]=tnXZ(s+.5,sd*(TN.hw+.4)),g=this.base(x,z,true),fl=g-dep;
@@ -2244,7 +2466,7 @@ function tdUfoLamps(sc,pts){const lp=pts.map(([x,z])=>({x,y:MAP.base(x,z),z,sx:1
  for(const[x,z]of pts)OWB.push({x0:x-.1,x1:x+.1,z0:z-.1,z1:z+.1,top:MAP.base(x,z)+4.7,kind:'pole'})}
 // מרפסות-בסיס (פודיום) סביב מגדלי תדהר (לפי הסרטון, שנייה 49): טרסה מוגבהת עם קיר אבן בז' של ~1.4 מ' ומעקה שחור, גינות של דירות הגן, ומדרגות צרות עם מעקה מהשביל
 function tdPodiums(sc){
- const sand=mat('#d3bf9c',{roughness:.85}),cap=mat('#e6dcc8',{roughness:.7}),rail=mat('#1f2326',{metalness:.6,roughness:.4}),grass=mat('#5e8f3e',{roughness:.95}),hedge=mat('#3f6b2c',{roughness:.9}),stepM=mat('#c9c2b4',{roughness:.85});
+ const sand=stoneBlocks(mat('#a8977a',{roughness:.85})),cap=mat('#a69d8c',{roughness:.7}),rail=mat('#1f2326',{metalness:.6,roughness:.4}),grass=mat('#5e8f3e',{roughness:.95}),hedge=mat('#3f6b2c',{roughness:.9}),stepM=mat('#c9c2b4',{roughness:.85});
  for(const b of this.bl){if(b.kind!=='tower'||b.h<60||Math.hypot(b.cx-TD.M[0],b.cz-TD.M[1])>140)continue;
   // מלבן חוסם מסובב
   let cx=0,cz=0;for(const[x,z]of b.p){cx+=x;cz+=z}cx/=b.p.length;cz/=b.p.length;let sxx=0,szz=0,sxz=0;for(const[x,z]of b.p){sxx+=(x-cx)**2;szz+=(z-cz)**2;sxz+=(x-cx)*(z-cz)}
@@ -2280,7 +2502,7 @@ function tidharBuild(sc,W,R1){
  const conc=mat('#d4cdbf',{roughness:.85}),cap=mat('#e7e1d3',{roughness:.7}),salmon=mat('#d68b78',{roughness:.75}),rail=mat('#5b6066',{metalness:.7,roughness:.35});
  const rotV=-Math.atan2(TD.v[1],TD.v[0]);
  const box=(u,v,lu,lv,y0,y1,m)=>{const[x,z]=tdXZ(u,v);const o=new THREE.Mesh(new THREE.BoxGeometry(lv,y1-y0,lu),m);o.position.set(x,(y0+y1)/2,z);o.rotation.y=rotV;o.castShadow=o.receiveShadow=true;sc.add(o);return o};
- const terra=mat('#cdb48f',{roughness:.85}),terraCap=mat('#e5d7bc',{roughness:.7}),terrS=mat('#b5604a',{roughness:.8}),stripes=[],stepM=mat('#aeaca6',{roughness:.85}),nose=mat('#dcdad3',{roughness:.7});
+ const terra=stoneBlocks(mat('#a8977a',{roughness:.85})),terraCap=mat('#a89c88',{roughness:.7}),terrS=mat('#b5604a',{roughness:.8}),stripes=[],stepM=mat('#aeaca6',{roughness:.85}),nose=mat('#dcdad3',{roughness:.7});
  const unit=new THREE.BoxGeometry(1,1,1),wallS=[],capS=[];
  const seg=(x,z,ang,len,thick,lo,hi)=>{wallS.push({x,y:(lo-.4+hi)/2,z,sx:len,sy:hi-lo+.4,sz:thick,ry:-ang,c:WHITE});capS.push({x,y:hi+.03,z,sx:len,sy:.08,sz:thick+.12,ry:-ang,c:WHITE})};
  const wAng=(du,dv)=>{const wx=TD.u[0]*du+TD.v[0]*dv,wz=TD.u[1]*du+TD.v[1]*dv;return Math.atan2(wz,wx)};
@@ -2341,31 +2563,56 @@ function tidharBuild(sc,W,R1){
 }
 // ---- רכבים
 function makeVehicle(t,R1){
- const g=new THREE.Group(),C=['#c0392b','#ecf0f1','#2c3e50','#7f8c8d','#2980b9','#bdc3c7','#111','#d35400','#f5f5f5','#16a085'][R1()*10|0];
+ const g=new THREE.Group(),C=['#a83226','#b9bdbe','#2c3e50','#6f7a7b','#2470a3','#979c9f','#111','#b84a00','#c2c2c2','#138a73'][R1()*10|0];
  const paint=new THREE.MeshPhysicalMaterial({color:C,roughness:.3,clearcoat:1,metalness:.4}),dark=mat('#15171a',{roughness:.3,metalness:.5}),tire=mat('#111',{roughness:.9});
- const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b};
+ const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b},gAdd=o=>g.add(o);
  const wheel=(x,z,r=.34,w=.24)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,14).rotateX(Math.PI/2),tire);c.position.set(x,r,z);g.add(c)};
  let len=4.3,wid=1.8;
- if(t==='car'){box(4.2,.7,1.8,paint,0,.62,0);box(2.3,.6,1.6,dark,-.2,1.25,0);for(const[x,z]of[[-1.3,-.85],[-1.3,.85],[1.3,-.85],[1.3,.85]])wheel(x,z)}
- else if(t==='truck'){len=7.5;wid=2.4;box(1.9,2.2,2.3,paint,2.7,1.5,0);box(5.4,2.7,2.4,mat('#e8e8e4',{roughness:.6}),-.9,1.85,0);box(.05,.9,2,dark,3.66,1.9,0);for(const[x,z]of[[-2.8,-1.05],[-2.8,1.05],[-1.6,-1.05],[-1.6,1.05],[2.7,-1.05],[2.7,1.05]])wheel(x,z,.45,.3)}
- else if(t==='bus'){len=12;wid=2.5;const bt=canvasTex(256,64,(x,w,h)=>{x.fillStyle='#f4f4f2';x.fillRect(0,0,w,h);x.fillStyle='#22384f';for(let i=0;i<9;i++)x.fillRect(8+i*27,12,22,24);x.fillStyle=['#2e8b57','#1d5fa8','#e07a1f'][R1()*3|0];x.fillRect(0,44,w,8)});box(12,2.9,2.5,new THREE.MeshStandardMaterial({map:bt,roughness:.5}),0,1.75,0);for(const[x,z]of[[-4,-1.1],[-4,1.1],[3.8,-1.1],[3.8,1.1]])wheel(x,z,.5,.3)}
+ if(t==='car'){const cg=carGeo(),b=new THREE.Mesh(cg.b,paint),d=new THREE.Mesh(cg.t,dark);b.castShadow=d.castShadow=true;g.add(b,d)}
+ else if(t==='truck'){len=7.5;wid=2.4;
+  {// תא נהג: פרופיל צד עם שמשה משופעת ופינות מעוגלות; חלונות, גריל ופגוש; ארגז עם צלעות אנכיות
+   const S=new THREE.Shape();S.moveTo(1.8,.55);S.lineTo(3.55,.55);S.lineTo(3.65,1.55);S.lineTo(3.4,2.5);S.quadraticCurveTo(3.32,2.65,3.15,2.65);S.lineTo(1.95,2.65);S.quadraticCurveTo(1.8,2.65,1.8,2.5);S.lineTo(1.8,.55);
+   const cg=new THREE.ExtrudeGeometry(S,{depth:2.1,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:2,curveSegments:4});cg.translate(0,0,-1.05);const cab=new THREE.Mesh(cg,paint);cab.castShadow=true;g.add(cab);
+   const glass=new THREE.MeshStandardMaterial({color:'#1c2a36',roughness:.1,metalness:.6});
+   const ws=new THREE.Mesh(new THREE.PlaneGeometry(1.95,.85),glass);ws.position.set(3.56,2.05,0);ws.rotation.set(0,Math.PI/2,0);ws.rotateX(-.25);g.add(ws);
+   for(const sd of[-1,1]){const sw=new THREE.Mesh(new THREE.PlaneGeometry(.9,.7),glass);sw.position.set(2.85,2.05,sd*1.165);if(sd<0)sw.rotation.y=Math.PI;g.add(sw)}
+   box(.06,.55,1.7,dark,3.77,1.05,0);box(.25,.22,2.35,mat('#3a3d42',{roughness:.6}),3.72,.55,0);
+   const cargoM=mat('#bdbdb9',{roughness:.6});box(5.4,2.7,2.4,cargoM,-.9,1.95,0);for(let i=0;i<9;i++)for(const sd of[-1,1])box(.06,2.6,.04,cargoM,-3.5+i*.65,1.95,sd*1.21);
+   box(6.8,.22,1.1,dark,0,.6,0)}for(const[x,z]of[[-2.8,-1.05],[-2.8,1.05],[-1.6,-1.05],[-1.6,1.05],[2.7,-1.05],[2.7,1.05]])wheel(x,z,.45,.3)}
+ else if(t==='bus'){len=12;wid=2.5;const bt=canvasTex(256,64,(x,w,h)=>{x.fillStyle='#f4f4f2';x.fillRect(0,0,w,h);x.fillStyle='#22384f';for(let i=0;i<9;i++)x.fillRect(8+i*27,12,22,24);x.fillStyle=['#2e8b57','#1d5fa8','#e07a1f'][R1()*3|0];x.fillRect(0,44,w,8)});{// אוטובוס: פרופיל צד עם פינות מעוגלות ושמשה קדמית מעט משופעת, אקסטרוזיה לרוחב עם שוליים מעוגלים. הטקסטורה ממופה לפי x,y בעולם
+  const S=new THREE.Shape(),R=.35;S.moveTo(-6+R,.3);S.lineTo(6-R,.3);S.quadraticCurveTo(6,.3,6,.3+R);S.lineTo(6,2.4);S.lineTo(5.85,3.2-R);S.quadraticCurveTo(5.8,3.2,5.8-R,3.2);S.lineTo(-6+R,3.2);S.quadraticCurveTo(-6,3.2,-6,3.2-R);S.lineTo(-6,.3+R);S.quadraticCurveTo(-6,.3,-6+R,.3);
+  const g=new THREE.ExtrudeGeometry(S,{depth:2.3,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:2,curveSegments:5});g.translate(0,0,-1.15);bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;bt.repeat.set(1/12,1/2.9);bt.offset.set(.5,-.3/2.9);
+  const b=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:bt,color:new THREE.Color(.72,.72,.72),roughness:.45}));b.castShadow=true;g.computeBoundingSphere();gAdd(b);
+  const ws=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.3),new THREE.MeshStandardMaterial({color:'#1c2a36',roughness:.1,metalness:.6}));ws.position.set(6.08,2.45,0);ws.rotation.y=Math.PI/2;ws.rotation.x=0;gAdd(ws)}for(const[x,z]of[[-4,-1.1],[-4,1.1],[3.8,-1.1],[3.8,1.1]])wheel(x,z,.5,.3)}
  else{ // אופנוע / קטנוע עם רוכב
-  len=2;wid=.7;const moto=t==='moto';box(moto?1.4:1.3,moto?.35:.5,.3,paint,0,moto?.62:.52,0);if(!moto)box(.5,.1,.35,dark,-.2,.82,0);box(.06,.7,.06,dark,.6,.95,0);box(.06,.06,.6,dark,.62,1.28,0);wheel(-.62,0,moto?.32:.25,.12);wheel(.62,0,moto?.32:.25,.12);
-  const p=makePerson(R1,false);p.g.scale.setScalar(.92);p.g.rotation.y=Math.PI/2;p.g.position.set(-.15,.1,0);p.legs.forEach(l=>{l.rotation.x=-1.25});p.arms.forEach(a=>{a.rotation.x=-1.05});p.body.position.y=-.32;g.add(p.g);
+  len=2;wid=.7;const moto=t==='moto',chrome=new THREE.MeshStandardMaterial({color:'#c9cdd2',metalness:1,roughness:.25}),seat=mat('#1b1b1e',{roughness:.8}),
+   part=(geo,m,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o};
+  if(moto){// אופנוע: מיכל דלק מעוגל, מושב, בלוק מנוע, אגזוז, מזלג משופע
+   part(new THREE.CapsuleGeometry(.17,.36,6,12),paint,.18,.95,0,0,0,Math.PI/2+.12,1,1,.85);part(new THREE.CapsuleGeometry(.12,.5,4,10),seat,-.32,.93,0,0,0,Math.PI/2-.05,1,.7,1);
+   part(new THREE.BoxGeometry(.42,.32,.28),dark,0,.58,0);part(new THREE.CylinderGeometry(.045,.055,.8,10),chrome,-.42,.5,.17,0,0,Math.PI/2+.12);
+   part(new THREE.CylinderGeometry(.03,.03,.72,8),chrome,.55,.72,.07,0,0,-.38);part(new THREE.CylinderGeometry(.03,.03,.72,8),chrome,.55,.72,-.07,0,0,-.38);part(new THREE.CylinderGeometry(.025,.025,.62,8),dark,.66,1.12,0,Math.PI/2)}
+  else{// קטנוע: מגן רגליים קדמי, רצפה, גוף אחורי מעוגל, מושב
+   part(new THREE.CapsuleGeometry(.2,.45,6,12),paint,-.35,.62,0,0,0,Math.PI/2,1,1,.9);part(new THREE.BoxGeometry(.55,.07,.34),dark,.12,.36,0);
+   part(new THREE.CapsuleGeometry(.07,.55,4,10),paint,.5,.72,0,0,0,-.3,1,1,3.2);part(new THREE.CapsuleGeometry(.11,.45,4,10),seat,-.3,.88,0,0,0,Math.PI/2,1,.65,1.2);
+   part(new THREE.CylinderGeometry(.03,.03,.5,8),dark,.6,1.05,0,0,0,-.3);part(new THREE.CylinderGeometry(.025,.025,.6,8),dark,.68,1.28,0,Math.PI/2)}
+  part(new THREE.SphereGeometry(.07,10,8),new THREE.MeshStandardMaterial({color:'#fff8e0',emissive:'#fff0c0',emissiveIntensity:.6}),moto?.74:.72,moto?1.0:1.1,0);
+  part(new THREE.BoxGeometry(.04,.05,.14),new THREE.MeshStandardMaterial({color:'#b00',emissive:'#700'}),moto?-.6:-.62,moto?.92:.8,0);
+  wheel(-.62,0,moto?.32:.25,.12);wheel(.62,0,moto?.32:.25,.12);
+  const p=makePerson(R1,false);p.g.scale.setScalar(.92);p.g.rotation.y=Math.PI/2;p.g.position.set(-.15,.1,0);p.legs.forEach(l=>{l.rotation.x=-1.25;l.userData.knee.rotation.x=1.3});p.arms.forEach(a=>{a.rotation.x=-1.05});p.body.position.y=-.32;g.add(p.g);
   const helm=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),mat(['#111','#c0392b','#f5f5f5'][R1()*3|0],{roughness:.3}));helm.position.set(-.13,1.47,0);g.add(helm)}
  return{g,len,wid};
 }
 
 function buildOW(r,mapId){
- OWB.length=0;OWC.length=0;OWR.length=0;OWP.length=0;MAP=MAPS[mapId];MAP.init();
+ const __b={},__m=(k)=>{const n=performance.now();if(__m.k)__b[__m.k]=Math.round(n-__m.t);__m.k=k;__m.t=n};window.__bt=__b;__m('init');OWB.length=0;OWC.length=0;OWR.length=0;OWP.length=0;MAP=MAPS[mapId];MAP.init();__m('pre');
  const sc=new THREE.Scene(),th=THEMES[0];
  const fogC=new THREE.Color(th.sky[1]).lerp(new THREE.Color(th.sky[0]),.18);sc.fog=new THREE.Fog(fogC,120,650);
  sc.environment=envFor(r,0);
  const W={scene:sc,t3:{night:0},people:[],riders:[],jets:[],coins:[],cps:[],lamps:[],lights:[],map:MAP};
  const R1=rng(mapId==='pump'?77:2024);
- const npc=MAP.build(sc,W,R1);
+ __m('build');G0W=W;W.cull=W.cull||[];const npc=MAP.build(sc,W,R1);__m('post-build');
  // ---- שטח
- const cc=new THREE.Color(),col=(s,x,z)=>{switch(s){case'pump':return cc.set('#7e8b97');case'pitch':return cc.set('#3f8f4a');case'cycle':return cc.set('#a24b3c');case'pump2':return cc.set('#2f5d46');case'rock':return cc.set('#c8b48e');case'border':return cc.set('#d6bd85');case'asphalt':return cc.set('#3b3d42');case'dirt':return cc.set('#b48a62');case'dry':return cc.set('#b9a066');case'field':{const n=fbm(x*.11,z*.11);return cc.set('#b9a873').lerp(new THREE.Color('#9c9659'),n*.8)}case'pave':return cc.set('#cfc8ba');case'path':return cc.set('#8f949a');case'stairs':return cc.set('#d2c8b6');case'rubber':return cc.set('#2f6b45');case'splash':return cc.set('#55595c');case'turf':return cc.set('#4f9a3c');case'rubberR':return cc.set('#b0483a');case'tpave':return cc.set('#a9a8a3');case'tsand':return cc.set('#d6c4a0');case'tstep':return cc.set('#aeaca6');case'water':return cc.set('#5fa8d3');default:return null}};
+ const cc=new THREE.Color(),col=(s,x,z)=>{switch(s){case'pump':return cc.set('#6f7276');case'pitch':return cc.set('#3f8f4a');case'cycle':return cc.set('#a24b3c');case'pump2':return cc.set('#2f5d46');case'rock':return cc.set('#c8b48e');case'border':return cc.set('#b09a6c');case'asphalt':return cc.set('#3b3d42');case'dirt':return cc.set('#b48a62');case'dry':return cc.set('#b9a066');case'scrub':{const n=fbm(x*.09,z*.09);return cc.set('#7a7650').lerp(new THREE.Color('#5d6440'),n)}case'field':{const n=fbm(x*.11,z*.11);return cc.set('#b9a873').lerp(new THREE.Color('#9c9659'),n*.8)}case'pave':return cc.set('#aca699');case'path':return cc.set('#8f949a');case'stairs':return cc.set('#b3aa9a');case'rubber':return cc.set('#2f6b45');case'splash':return cc.set('#55595c');case'turf':return cc.set('#4f9a3c');case'rubberR':return cc.set('#b0483a');case'tpave':return cc.set('#a9a8a3');case'tsand':return cc.set('#d6c4a0');case'tstep':return cc.set('#aeaca6');case'water':return cc.set('#5fa8d3');default:return null}};
  const grassC=(x,z)=>{const n=fbm(x*.08,z*.08);return cc.set('#6f8d3f').lerp(new THREE.Color('#a7a456'),n)};
  const F=MAP.fine;
  const grid=(x0,x1,z0,z1,st,fine,sink,sf)=>{const nx=Math.round((x1-x0)/st)+1,nz=Math.round((z1-z0)/st)+1,pos=new Float32Array(nx*nz*3),cl=new Float32Array(nx*nz*3),uv=new Float32Array(nx*nz*2),idx=[];
@@ -2375,10 +2622,17 @@ function buildOW(r,mapId){
    pos[k*3]=x;pos[k*3+1]=h;pos[k*3+2]=z;const c=col(s,x,z)||grassC(x,z);const v=.9+vnoise(x*1.3,z*1.3)*.2;cl[k*3]=c.r*v;cl[k*3+1]=c.g*v;cl[k*3+2]=c.b*v;uv[k*2]=x*.3;uv[k*2+1]=z*.3}
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx.push(a,c,b,b,c,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:grainTex(),roughness:.95}));m.receiveShadow=true;m.castShadow=fine;sc.add(m)};
- MAP.noMo=true;if(MAP.grids)for(const gd of MAP.grids)grid(...gd);else grid(-140,140,-130,130,1,false);MAP.noMo=false;if(F)grid(F[0],F[1],F[2],F[3],MAP.id==='city'?.26:.2,true);
- const far=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),mat('#a99a6e',{roughness:1}));far.rotation.x=-Math.PI/2;far.position.y=MAP.id==='city'?-60:-4.5;sc.add(far);
- // ---- תאורה ושמיים
+  const m=new THREE.Mesh(g,GRM||(GRM=groundMat()));m.userData.dyn=1;g.computeBoundingSphere();m.receiveShadow=true;m.castShadow=fine;sc.add(m)};
+ __m('grids');let GRM=null;MAP.noMo=true;
+ // רשתות שטח: מה שקרוב לנקודת ההתחלה (1.1 ק"מ) נבנה עכשיו; השאר (אריחים רחוקים של הרשת הגסה ורשתות עדינות רחוקות, כמו הפאמפ) נבנה ברקע 30ms בכל פעם, הקרובים קודם
+ {const SPL=typeof MAP.spawns==='function'?MAP.spawns():MAP.spawns,sp=SPL?((SPL.list||SPL)[OW_SI||0]||(SPL.list||SPL)[0]):null,Q=[];
+  const add=(a,noMo)=>{const d=sp?Math.hypot((a[0]+a[1])/2-sp.x,(a[2]+a[3])/2-sp.z)-Math.hypot(a[1]-a[0],a[3]-a[2])/2:0;if(!sp||d<1100){const nm=MAP.noMo;MAP.noMo=noMo;grid(...a);MAP.noMo=nm}else Q.push([d,a,noMo])};
+  if(MAP.grids)for(const gd of MAP.grids){const[x0,x1,z0,z1,st]=gd;
+   if(x1-x0>1200||z1-z0>1200){const S=st*100;for(let ax=x0;ax<x1-1e-6;ax+=S)for(let az=z0;az<z1-1e-6;az+=S)add([ax,Math.min(x1,ax+S),az,Math.min(z1,az+S),st,gd[5],gd[6],gd[7]],true)}else add(gd,true)}else grid(-140,140,-130,130,1,false);
+  MAP.noMo=false;if(F)add([F[0],F[1],F[2],F[3],MAP.id==='city'?.26:.2,true],false);
+  if(Q.length){Q.sort((a,b)=>a[0]-b[0]);W.gridQ=Q;const pump=()=>{if(!Q.length||G.W!==W)return;const t=performance.now(),nm=MAP.noMo;while(Q.length&&performance.now()-t<30){const[,a,noMo]=Q.shift();MAP.noMo=noMo;grid(...a)}MAP.noMo=nm;setTimeout(pump,0)};setTimeout(pump,0)}}
+ const far=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),mat('#a99a6e',{roughness:1}));far.rotation.x=-Math.PI/2;far.position.y=MAP.id==='city'?MAP.H.reduce((m,v)=>Math.min(m,v),0)-12:-4.5;sc.add(far);
+ __m('light+people+merge');// ---- תאורה ושמיים
  const t3=T3[0];sc.add(new THREE.HemisphereLight(t3.hemiS,t3.hemiG,t3.hemiI));
  const sun=new THREE.DirectionalLight(th.sun,t3.sunI);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sh=sun.shadow.camera;sh.left=sh.bottom=-30;sh.right=sh.top=30;sh.near=1;sh.far=260;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
  sc.add(sun,sun.target);W.sun=sun;W.sunDir=V3(.45,.75,.35).normalize();
@@ -2399,7 +2653,7 @@ function buildOW(r,mapId){
    const key=o.material.uuid+'|'+Math.floor(c.x/300)+':'+Math.floor(c.z/300)+'|'+(o.castShadow?1:0);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(o)}
   let merged=0;for(const[key,list]of groups){if(list.length<3)continue;const geos=[];for(const o of list){let g=o.geometry.clone();if(g.index===null&&false)g=g;if(!g.attributes.normal)g.computeVertexNormals();g.applyMatrix4(o.matrixWorld);geos.push(g);rm.push(o)}
    const m=new THREE.Mesh(mergeGeo(geos),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list.some(o=>o.receiveShadow);m.geometry.computeBoundingSphere();sc.add(m);merged+=list.length}
-  for(const o of rm)sc.remove(o);W.mergedStatic=merged}
+  for(const o of rm)sc.remove(o);W.mergedStatic=merged;__m('end')}
  // ---- מיני-מפה
  if(MAP.id==='city'){const C=MAP.C,E=C.elev,S=2.5,mm=document.createElement('canvas');mm.width=Math.ceil((E.x1-E.x0)/S);mm.height=Math.ceil((E.z1-E.z0)/S);const x=mm.getContext('2d'),P=([a,b])=>[(a-E.x0)/S,(b-E.z0)/S];
   x.fillStyle='#8a8f5a';x.fillRect(0,0,mm.width,mm.height);const poly=(pts,f)=>{x.beginPath();pts.forEach((q,i)=>{const[a,b]=P(q);i?x.lineTo(a,b):x.moveTo(a,b)});x.closePath();x.fillStyle=f;x.fill()};
@@ -2414,27 +2668,69 @@ function buildOW(r,mapId){
 }
 
 /* ---------- מצב עולם פתוח ---------- */
-async function startOW(mapId='pump',si=0){
+let OW_SI=0;async function startOW(mapId='pump',si=0){OW_SI=si;const __s={},__t0=performance.now();window.__st=__s;
  MODE='ow';show('play');$('#load').classList.add('on');
- if(mapId==='city'){try{await loadCity()}catch(e){$('#load').textContent='לא הצלחתי לטעון את המפה ('+e.message+')';return}}
+ if(mapId==='city'){try{await loadCity();__s.load=Math.round(performance.now()-__t0)}catch(e){$('#load').textContent='לא הצלחתי לטעון את המפה ('+e.message+')';return}}
  ['ovPause','ovEnd','ovStart'].forEach(id=>$('#'+id).classList.remove('on'));playing=false;
  setTimeout(()=>{
-  ensureGL();if(G&&G.W)disposeWorld(G.W);
-  const B=curBike(),W=buildOW(R,mapId);R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));cam.far=mapId==='city'?1100:4000;cam.updateProjectionMatrix();
+  __s.gap=Math.round(performance.now()-__t0);ensureGL();if(G&&G.W)disposeWorld(G.W);
+  const B=curBike(),W=buildOW(R,mapId);R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));cam.far=mapId==='city'?720:4000;cam.updateProjectionMatrix();if(mapId==='city'&&W.sky)W.sky.scale.setScalar(.68); // הערפל מלא מ-650 מ', אין טעם לצייר רחוק יותר
   const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B)),rd=GAME_RIDER||(GAME_RIDER=makeRider(MP.col||undefined));
   G={ow:true,W,B,C:curCond(),bm,rd,x:0,y:0,z:0,psi:0,v:0,vy:0,vh:0,a:0,w:0,wa:0,waV:0,slope:0,ground:true,airT:0,airRot:0,yawB:0,trick:null,combo:[],comboPts:0,pts:0,crashes:0,t:0,dead:false,deadT:0,land:null,landFx:0,shake:0,crank:0,aCam:0,leanV:0,leanS:0,steerV:0,rollV:0,vx:0,spin:[0,0],wt:[1,1],wheT:0,noseT:0,done:false,hard:0,T:{zones:[]},u:0,cp:0,li:-1,L:{theme:mapId==='pump'?0:2,name:MAP.name}};
-  owSpawn(W.spawns[si]||W.spawns[0]);
-  resetRig(bm,rd);W.rig=new THREE.Group();W.rig.add(bm.group,rd.group);W.scene.add(W.rig);
+  __s.built=Math.round(performance.now()-__t0);owSpawn(W.spawns[si]||W.spawns[0]);__s.spawned=Math.round(performance.now()-__t0);
+  resetRig(bm,rd);W.rig=new THREE.Group();W.rig.add(bm.group,rd.group);W.scene.add(W.rig);freezeStatic(W);W.fcull=buildFC(W);
   for(const k in ctrl)ctrl[k]=0;
   $('#hudName').textContent=MAP.name+' · עולם פתוח';$('#prog').style.display='none';$('#mini').style.display='block';
   $('#tt').innerHTML=TRICKS.filter(t=>t.key).map(t=>`<button data-k="${t.key}" ${lvlOf(S.xp)<t.lvl?'disabled':''}>${t.key} ${esc(t.name)}</button>`).join('');
   $('#stName').textContent='עולם פתוח: '+MAP.name;$('#stDesc').textContent=MAP.desc+` (אופניים: ${B.name})`;
   $('#owTp').innerHTML=W.spawns.map((s,i)=>`<button data-sp="${i}">⟵ ${esc(s.n)}</button>`).join('');$('#owTp').style.display='flex';
-  $('#ovStart').classList.add('on');$('#load').classList.remove('on');
+  $('#ovStart').classList.add('on');$('#load').classList.remove('on');__s.ready=Math.round(performance.now()-__t0);requestAnimationFrame(()=>requestAnimationFrame(()=>{__s.firstFrames=Math.round(performance.now()-__t0)}));
   resize();owRender(0);
  },30);
 }
-function owSpawn(sp){const o=G;crashEnd(o,o.W);o.x=sp.x;o.z=sp.z;o.psi=sp.psi;o.y=owH(o.x,o.z);o.v=0;o.vy=0;o.vh=0;o.a=0;o.w=0;o.wa=0;o.waV=0;o.ground=true;o.airT=0;o.airRot=0;o.yawB=0;o.dead=false;o.trick=null;o.combo=[];o.comboPts=0;o.land=null;o.aCam=0;o.leanS=0;o.wheT=o.noseT=0;o.safe={x:o.x,z:o.z,psi:o.psi}}
+// דשא אמיתי סביב הרוכב: קבוצות עלי דשא (שני מישורים מוצלבים עם alpha) רק על משטחי דשא/שדה, ברדיוס 26 מ', נבנה מחדש כל 6 מ' תנועה
+let GRASSG=null;const WIND={value:0};function owGrass(o){const W=o.W;if(!W||!W.scene)return;WIND.value=o.t;
+ if(!GRASSG){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<46;i++){const bx=8+r()*112,h=50+r()*75,lean=(r()-.5)*26;x.fillStyle=`hsl(${68+r()*25},${25+r()*20}%,${28+r()*26}%)`;x.beginPath();x.moveTo(bx-2.5,128);x.quadraticCurveTo(bx+lean*.3,128-h*.6,bx+lean,128-h);x.lineTo(bx+2.5,128);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const g=mergeGeo([0,1,2].map(k=>new THREE.PlaneGeometry(.55,.38).translate(0,.19,0).rotateY(k*Math.PI/3)));
+  GRASSG={g,m:new THREE.MeshStandardMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide,roughness:.9})};const lo=leafMat().onBeforeCompile;GRASSG.m.onBeforeCompile=sh=>{lo(sh);sh.uniforms.uWind=WIND;
+   // רוח: רק החלק העליון של העלים זז, בפאזה שונה לכל גוש (לפי מיקום המופע)
+   sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   {vec3 ip=vec3(instanceMatrix[3][0],0.,instanceMatrix[3][2]);float k=clamp(position.y/.38,0.,1.);k*=k;float ph=uWind*1.7+ip.x*.35+ip.z*.27;transformed.x+=sin(ph)*.07*k;transformed.z+=cos(ph*.8+1.3)*.05*k;}`)};GRASSG.m.customProgramCacheKey=()=>'grassW'}
+ const N=5200;if(!W.grass||W.grass.parent!==W.scene){W.grass=new THREE.InstancedMesh(GRASSG.g,GRASSG.m,N);W.grass.userData.dyn=1;W.grass.frustumCulled=false;W.grass.receiveShadow=true;W.grass.count=0;W.scene.add(W.grass);W.grass.userData.cx=1e9;W.grass.userData.cz=1e9}
+ const gm=W.grass,ud=gm.userData;
+ if(!ud.job&&Math.hypot(o.x-ud.cx,o.z-ud.cz)>=6){const st=.75,R=26,x0=Math.floor((o.x-R)/st)*st,z0=Math.floor((o.z-R)/st)*st;ud.job={ox:o.x,oz:o.z,x0,z0,st,R,nx:Math.ceil(2*R/st),nz:Math.ceil(2*R/st),i:0,n:0}}
+ const J=ud.job;if(!J)return;
+ // נבנה בהדרגה (900 תאים לפריים) כדי שלא יהיה גמגום בתנועה
+ const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),col=new THREE.Color();const end=Math.min(J.nx*J.nz,J.i+900);
+ for(;J.i<end&&J.n<N;J.i++){const gx=J.x0+(J.i%J.nx)*J.st,gz=J.z0+Math.floor(J.i/J.nx)*J.st;const hsh=Math.sin(gx*12.99+gz*78.23)*43758.55,f=hsh-Math.floor(hsh);const x=gx+f*J.st*.9,z=gz+((f*7.3)%1)*J.st*.9;if(Math.hypot(x-J.ox,z-J.oz)>J.R)continue;
+  const med=MAP.onMed&&MAP.onMed(x,z)&&MAP.curb(x,z)>.1;const s=med?'grass':MAP.surf(x,z);const dry=s==='scrub'||s==='field';if(!dry&&s!=='grass'&&s!=='meadow'&&s!=='pitch')continue;if(MAP.blocked&&MAP.blocked(x,z)!==null)continue;const cb=MAP.curb?MAP.curb(x,z):0;if(cb!==cb)continue;if(dry&&(cb>.04||(MAP.roadAt&&MAP.roadAt(x,z))))continue;
+  const y=MAP.base(x,z)+cb,sc=.7+f*.7;P.set(x,y,z);Q.setFromAxisAngle(UP,f*6.28);S.set(sc,sc*(dry?1.2:s==='pitch'?.5:1),sc);M.compose(P,Q,S);gm.setMatrixAt(J.n,M);
+  if(dry)col.setRGB(.95+f*.12,.9+f*.1,.66);else col.setRGB(.85+f*.3,.9+f*.2,.8);gm.setColorAt(J.n,col);J.n++}
+ gm.count=Math.max(gm.count,J.n);gm.instanceMatrix.needsUpdate=true;if(gm.instanceColor)gm.instanceColor.needsUpdate=true;
+ if(J.i>=J.nx*J.nz||J.n>=N){gm.count=J.n;ud.cx=J.ox;ud.cz=J.oz;ud.job=null}}
+// שלטי רחוב (בסגנון העירוני: לוחית לבנה עם מסגרת כחולה וטקסט בעברית על עמוד אפור) בקצוות של רחובות עם שם. נבנים רק ליד הרוכב (110 מ'), עם מטמון של טקסטורות לפי שם
+let SIGNC=null,SIGNT=new Map(),SIGNM=new Map();function streetSignTex(name){let t=SIGNT.get(name);if(t)return t;const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#f4f4f0';x.fillRect(0,0,512,128);x.strokeStyle='#1f4e9a';x.lineWidth=10;x.strokeRect(6,6,500,116);x.fillStyle='#1b2f63';x.font='bold 64px Rubik, Heebo, Arial';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+ let f=64;while(x.measureText(name).width>470&&f>30){f-=4;x.font=`bold ${f}px Rubik, Heebo, Arial`}x.fillText(name,256,68);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;SIGNT.set(name,t);return t}
+function owSigns(o){const W=o.W;if(!W||MAP.id!=='city'||!MAP.C)return;
+ if(!SIGNC){SIGNC=[];const CW=/^(residential|tertiary|secondary|primary|living_street|unclassified)/;for(const r of MAP.C.roads){if(!r.n||!CW.test(r.t)||r.p.length<2)continue;for(const end of[0,1]){const P=end?r.p[r.p.length-1]:r.p[0],Q=end?r.p[r.p.length-2]:r.p[1],dx=Q[0]-P[0],dz=Q[1]-P[1],l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l,off=r.w/2+1.4;
+   SIGNC.push({P,ux,uz,w:r.w,x:P[0],z:P[1],n:r.n,ry:Math.atan2(ux,uz)})}}}
+ const ud=W.signs||(W.signs={g:new THREE.Group(),cx:1e9,cz:1e9});if(ud.g.parent!==W.scene){ud.g.userData.dyn=1;W.scene.add(ud.g)}
+ if(Math.hypot(o.x-ud.cx,o.z-ud.cz)<40)return;ud.cx=o.x;ud.cz=o.z;
+ for(const c of [...ud.g.children])ud.g.remove(c);if(ud.owc){const S=new Set(ud.owc);for(let i=OWC.length-1;i>=0;i--)if(S.has(OWC[i]))OWC.splice(i,1)}ud.owc=[];/* עמודי השלטים חוסמים (עיגול קטן) */const pole=ud.pm||(ud.pm=mat('#8a8f94',{roughness:.5,metalness:.6})),pg=ud.pg||(ud.pg=new THREE.CylinderGeometry(.04,.04,2.7,8).translate(0,1.35,0)),plg=ud.plg||(ud.plg=new THREE.PlaneGeometry(1.1,.28));
+ const near=SIGNC.filter(c=>Math.abs(c.x-o.x)<110&&Math.abs(c.z-o.z)<110).sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z)).slice(0,40);
+ for(const c of near){// מקום על המדרכה: כמה מרחקים לאורך הכביש ולצדו, עד שנמצאת מדרכה מוגבהת שאינה בתוך בניין
+  if(c.px===undefined){c.px=null;outer:for(const a of[4,6.5,9,12])for(const sd of[1,-1])for(const lat of[c.w/2+1.2,c.w/2+1.8]){const x=c.P[0]+c.ux*a+c.uz*lat*sd,z=c.P[1]+c.uz*a-c.ux*lat*sd,cb=MAP.curb?MAP.curb(x,z):0;if(cb>.1&&cb===cb&&!(MAP.blocked&&MAP.blocked(x,z)!==null)){c.px=x;c.pz=z;break outer}}}
+  if(c.px===null)continue;const y=MAP.base(c.px,c.pz)+(MAP.curb(c.px,c.pz)||0),g=new THREE.Group();g.position.set(c.px,y,c.pz);g.rotation.y=c.ry;
+  const p=new THREE.Mesh(pg,pole);p.castShadow=true;g.add(p);const m=SIGNM.get(c.n)||(SIGNM.set(c.n,new THREE.MeshStandardMaterial({map:streetSignTex(c.n),roughness:.6,color:new THREE.Color(.7,.7,.7),side:THREE.DoubleSide})),SIGNM.get(c.n));const pl=new THREE.Mesh(plg,m);pl.position.set(0,2.55,0);pl.rotation.y=Math.PI/2;g.add(pl);ud.g.add(g);const cc={x:c.px,z:c.pz,r:.12,top:y+2.7};OWC.push(cc);ud.owc.push(cc)}}
+// ציפורים: 3 להקות של 8 שחוגות מעל הרוכב בגובה 35–65 מ', עם נפנוף כנפיים (שני משולשים לכל ציפור)
+let BIRDG=null;function owBirds(o,dt){const W=o.W;if(!W||!W.scene)return;
+ if(!W.birds){if(!BIRDG){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.12,-.55,.05,0,0,0,-.1, 0,0,.12,.55,.05,0,0,0,-.1],3));g.computeVertexNormals();BIRDG={g,m:new THREE.MeshBasicMaterial({color:'#2b2b2e',side:THREE.DoubleSide,fog:true})}}
+  const grp=new THREE.Group();grp.userData.dyn=1;const B=[];for(let f=0;f<3;f++)for(let i=0;i<8;i++){const m=new THREE.Mesh(BIRDG.g,BIRDG.m);m.userData={f,i,ph:Math.random()*6,r:20+f*14+Math.random()*6,h:35+f*12+Math.random()*6,sp:.18+f*.05,off:i*.22+Math.random()*.1};grp.add(m);B.push(m)}W.scene.add(grp);W.birds={grp,B,cx:o.x,cz:o.z}}
+ const bd=W.birds;bd.cx+=(o.x-bd.cx)*Math.min(1,dt*.15);bd.cz+=(o.z-bd.cz)*Math.min(1,dt*.15);const t=o.t,gy=MAP.base?MAP.base(bd.cx,bd.cz):0;
+ for(const m of bd.B){const u=m.userData,a=t*u.sp+u.f*2.1+u.off,x=bd.cx+Math.cos(a)*u.r+Math.sin(u.f*3+t*.05)*30,z=bd.cz+Math.sin(a)*u.r;m.position.set(x,gy+u.h+Math.sin(t*.7+u.ph)*1.5,z);m.rotation.set(0,-a,0);const fl=Math.sin(t*9+u.ph);m.scale.set(1,1+fl*1.6,1)}}
+function owSpawn(sp){const o=G;crashEnd(o,o.W);if(MAP.streamLots&&o.W)MAP.streamLots(sp.x,sp.z,o.W.scene,true);o.x=sp.x;o.z=sp.z;o.psi=sp.psi;o.y=owH(o.x,o.z);o.v=0;o.vy=0;o.vh=0;o.a=0;o.w=0;o.wa=0;o.waV=0;o.ground=true;o.airT=0;o.airRot=0;o.yawB=0;o.dead=false;o.trick=null;o.combo=[];o.comboPts=0;o.land=null;o.aCam=0;o.leanS=0;o.wheT=o.noseT=0;o.safe={x:o.x,z:o.z,psi:o.psi}}
 // בודק שנקודה בטוחה לחזרה: קרקע ישרה, בלי קיר מקדימה, לא מדרגות/מים, ואין רכבים, אנשים או רוכבים קרובים
 function owSafe(p){const o=G,W=o.W,h=owH(p.x,p.z);
  for(let i=0;i<8;i++){const a=i/8*TAU;if(Math.abs(owH(p.x+Math.cos(a)*1.2,p.z+Math.sin(a)*1.2)-h)>.3)return false}
@@ -2492,7 +2788,7 @@ function owSub(h,M,st){
     if(dec>flip&&o.v>4&&o.wa<=0)o.waV-=(dec-flip)*2.2*h}else if(o.v>-1.6)acc-=2.2}else o.skid=0;
   acc-=OWG*Math.sin(th)*.9;
   if(o.leanS>.25&&th<-.03&&Math.abs(o.wa)<.1)acc+=OWG*.55*Math.abs(Math.sin(th))*o.leanS;
-  const drag={grass:.5,field:.42,dirt:.3,dry:.45,water:2.6,pump:.025}[surf]||.05;acc-=o.v*drag+Math.sign(o.v)*((surf==='pump'||surf==='pump2')?.05:.1);
+  const drag={grass:.5,field:.42,scrub:.6,dirt:.3,dry:.45,water:2.6,pump:.025}[surf]||.05;acc-=o.v*drag+Math.sign(o.v)*((surf==='pump'||surf==='pump2')?.05:.1);
   if(surf==='water'&&Math.abs(o.v)>1&&Math.random()<.3)o.W.splash.spawn(V3(o.x,o.y+.1,o.z),V3(0,1.5,0),2,1.6);
   o.v+=acc*h;
   const pumping=((surf==='pump'||surf==='pump2')||th<-.05)&&o.leanS>0;const lb=pumping?0:-o.leanS;let tq=0;
@@ -2525,12 +2821,15 @@ function owSub(h,M,st){
 
 /* ---------- בולמים (קפיץ-בולם לכל צד, לפי מהלך אמיתי של הדגם במ"מ: [מזלג, אחורי]) ---------- */
 const SUSP={kaktus:[100,0],talon:[100,0],fox:[140,130],spark:[120,120],dj:[100,0],trance:[150,135],capra:[170,170],meta:[170,165],beast:[170,170],process:[160,153],spectral:[160,150],carbon:[170,165],nomad:[170,170],demo:[200,200]};
-const CART={secondary:1,secondary_link:1,tertiary:1,tertiary_link:1,residential:1,unclassified:1,living_street:1,road:1};
+// שכונות ראש העין (מרכז מ-OSM place=suburb/neighbourhood) וסגנון הבנייה לפי תצלומי לוויין 2026
+const NBH=[[-2599,-1109,'old','אביב'],[-3552,-1526,'old','רמב"ם'],[-2198,-666,'old','הרקפות'],[-2101,-64,'villa','מצפה אפק'],[-3061,-2240,'towers','חורשים'],[-3365,-2694,'ind','נופרים'],[-1592,-1115,'villa','גבעת טל'],[-756,-172,'new','פרס נובל'],[-289,217,'new','פסגות אפק'],[-2513,-2628,'ind','אזה"ת לב הארץ'],[-1032,-2389,'ind','פארק התעשייה אפק']];
+const nbhStyle=(x,z)=>{let st='new',bd=1e9;for(const[nx,nz,ns]of NBH){const d=(x-nx)**2+(z-nz)**2;if(d<bd){bd=d;st=ns}}return st};
+const CART={primary:1,primary_link:1,secondary:1,secondary_link:1,tertiary:1,tertiary_link:1,residential:1,unclassified:1,living_street:1,road:1};
 // משוכה גזומה: קופסה מחולקת עם בליטות קטנות ופינות עליונות מעוגלות (לא קופסה חלקה)
 let _hg=null;const hedgeGeo=()=>{if(_hg)return _hg;const g=new THREE.BoxGeometry(1,1,1,8,3,2),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y>-.49){const n=Math.sin(x*23.1+z*7.7)*.5+Math.sin(x*11.3-y*13.9)*.5;const r=1+n*.06;z*=r;y=y+(y>.4?-Math.abs(z)*.35:0)+n*.04}p.setXYZ(i,x,y,z)}g.computeVertexNormals();g.userData.keep=true;return _hg=g};
 let _pv2=null;const paveTx2=()=>_pv2||(_pv2=canvasTex(64,64,(x,w,h)=>{x.fillStyle='#bdb6a8';x.fillRect(0,0,w,h);for(let j=0;j<4;j++)for(let i=0;i<2;i++){x.fillStyle=`hsl(35,${8+Math.random()*8}%,${64+Math.random()*8}%)`;x.fillRect(i*32+(j%2?16:0)+1,j*16+1,30,14)}}));
-const TMU={asphalt:.95,pave:.85,tpave:.85,stairs:.8,tstep:.8,rubber:.9,rubberR:.9,pitch:.6,grass:.5,field:.48,dirt:.55,dry:.52,sand:.38,tsand:.38,rock:.65,pump:.8,pump2:.8,path:.75,water:.3,splash:.55,turf:.7};
-const ROUGH={grass:.012,field:.014,dirt:.008,dry:.01,sand:.006,tsand:.006,pump:.002,pump2:.002};
+const TMU={scrub:.5,asphalt:.95,pave:.85,tpave:.85,stairs:.8,tstep:.8,rubber:.9,rubberR:.9,pitch:.6,grass:.5,field:.48,dirt:.55,dry:.52,sand:.38,tsand:.38,rock:.65,pump:.8,pump2:.8,path:.75,water:.3,splash:.55,turf:.7};
+const ROUGH={grass:.012,field:.014,scrub:.022,dirt:.008,dry:.01,sand:.006,tsand:.006,pump:.002,pump2:.002};
 function susInit(o){const t=SUSP[o.B.id]||[120,0],mk=(mm,sag,rig)=>({T:rig?.022:mm/1000,sag:rig?.006:mm/1000*sag,z:rig?.12:.32,rig,s:0,v:0,yb:null,vb:0,hp:null,d:0});
  o.sus={F:mk(t[0],.22,!t[0]),R:mk(t[1],.28,!t[1]),pv:0,ps:o.psi};}
 function susNoise(x,z){return Math.sin(x*7.3+z*2.1)*.5+Math.sin(x*3.1-z*8.7)*.35+Math.sin(x*13.7+z*11.3)*.15}
@@ -2575,6 +2874,8 @@ function owStep(dt){
  if(o.dead){o.deadT-=dt;if(o.deadT<=0)owRespawn(false)}
  else if(o.ground){const d=Math.abs(o.v)*dt/K;o.C.chain=Math.max(0,o.C.chain-d/5000);o.C.tire=Math.max(0,o.C.tire-d/15000);if(ctrl.brake&&o.v>1)o.C.brakes=Math.max(0,o.C.brakes-.35*dt)}
  if(o.curbT>0)o.curbT-=dt;
+ if(MAP.streamLots){o.stT=(o.stT||0)+dt;if(o.stT>.35){o.stT=0;MAP.streamLots(o.x,o.z,o.W.scene)}}
+ owGrass(o);owSigns(o);owBirds(o,dt);
  if(o.hopP>0){o.hopP-=dt;if(o.hopP<=0){o.hopP=0;if(o.ground&&!o.dead)owHopGo(o)}}
  o.pumpK=o.ground&&!o.dead&&o.leanS>.2&&o.slope<-.03?9*o.leanS:0; // פאמפינג: הרוכב דוחף את האופניים למטה בירידה של הרולר
  susStep(o,dt);
@@ -2643,7 +2944,7 @@ function owNPC(dt){
 const _OSND={vx:0,ground:true,dead:false,done:false,C:null,T:{zones:[]},x:0,u:0};
 function owRender(dt){
  const o=G,W=o&&o.W;if(!W||!o.ow)return;
- if(W.cull&&((W._cf=(W._cf||0)+1)%12===0))for(const c of W.cull)c.g.visible=Math.abs(c.x-o.x)+Math.abs(c.z-o.z)<c.r;
+ if(W.cull&&((W._cf=(W._cf||0)+1)%12===0))for(const c of W.cull){c.dv=Math.abs(c.x-o.x)+Math.abs(c.z-o.z)<c.r;c.g.visible=c.dv}
  const head=o.psi+o.yawB,psi=Math.PI/2-head,f=fw(o.psi);
  _f.set(f.x,0,f.z);
  const p=o.ground?o.slope+o.wa:o.a;
@@ -2690,6 +2991,7 @@ function owRender(dt){
   Object.assign(_OSND,{vx:o.v/K,ground:o.ground,dead:o.dead,C:o.C,u:dirty?2:0});sndUpdate(_OSND,dt);
   if(SND){const F=MAP.fount,fd=F?Math.hypot(o.x-F.x,o.z-F.z):99;SND.lvl=.018+.06*clamp(1-fd/22,0,1);SND.ambF.frequency.value=fd<22?2600:1400}
  }
+ if(W.fcull)fcullRun(W,cam);
  R.render(W.scene,cam);
 }
 function g_rigPlace(o,p,head){
@@ -2725,7 +3027,27 @@ function mpRelay(){const id=Math.random().toString(36).slice(2,10),room='world',
  setInterval(()=>{if(!me.m)pub();const n=R.peers().filter(p=>p.presence&&p.presence.m).length;MP.n=n;const el=document.getElementById('mpOn');if(el)el.textContent=n?`${n} חברים רוכבים עכשיו`:''},1000);
  addEventListener('beforeunload',()=>{try{cli&&cli.publish(`${base}/p/${id}`,'',{qos:0});cli&&cli.end(true)}catch(e){}});
  conn(0);return R}
-(function mpStart(){if(window.mqtt){MP.room=mpRelay();return}let n=0;const t=setInterval(()=>{if(window.mqtt){clearInterval(t);MP.room=mpRelay()}else if(++n>40)clearInterval(t)},250)})();
+// שרת Colyseus (סמכותי): חדרים עם קוד הזמנה, אימות בשרת, ושליחה רק של רוכבים קרובים. אותו ממשק כמו הממסר (presence/peers)
+const MP_Q=new URLSearchParams(location.search),MP_CODE=(MP_Q.get('room')||'world').replace(/[^a-z0-9]/gi,'').slice(0,12)||'world';
+const MP_URL=MP_Q.get('mp')||window.DROP_MP_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'ws://localhost:2567':'');
+function mpColy(){return new Promise((resolve,reject)=>{const cli=new window.Colyseus.Client(MP_URL);let room=null,snap=[],me={},sent={},last=0,dirty=false,closed=false;
+ const prof=()=>({name:MP.name||'רוכב',color:MP.col,bike:me.b||'kaktus'});
+ const wire=r=>{room=r;snap=[];sent={};r.onMessage('snap',s=>{if(Array.isArray(s))snap=s});
+  r.onLeave(async code=>{if(closed||code===4000)return;room=null;// ניתוק לא צפוי: חיבור מחדש עם אותו מושב, ואם לא – הצטרפות מחדש
+   for(let i=0;i<6;i++){await new Promise(q=>setTimeout(q,1000*(i+1)));try{wire(await cli.reconnect(r.reconnectionToken));return}catch(e){}try{wire(await cli.joinOrCreate('world',{code:MP_CODE,...prof()}));return}catch(e){}}})};
+ const send=()=>{if(!room)return;const p=prof();if(p.name!==sent.name||p.color!==sent.color||p.bike!==sent.bike){room.send('profile',p);sent=p}
+  if(me.m)room.send('pose',{m:me.m,x:me.x,y:me.y,z:me.z,rx:me.rx,ry:me.ry,rz:me.rz,s:me.s,c:me.c,l:me.l,d:me.d})};
+ const R={room:MP_CODE,kind:'colyseus',presence(p){Object.assign(me,p);for(const k in p)if(p[k]===null)delete me[k];const now=performance.now();if(now-last>100){last=now;send()}else dirty=true;return Promise.resolve()},
+  peers(){if(!room)return[];const pl=room.state&&room.state.players;return snap.map(a=>{const info=pl&&pl.get(a[0]);return{peer:a[0],sameTab:false,presence:{m:a[11],nm:info?info.name:'רוכב',cl:info?info.color:'#f2c230',b:info?info.bike:'kaktus',x:a[1],y:a[2],z:a[3],rx:a[4],ry:a[5],rz:a[6],s:a[7],c:a[8],l:a[9],d:a[10]}}})}};
+ setInterval(()=>{if(dirty){dirty=false;last=performance.now();send()}},150);
+ setInterval(()=>{const n=room&&room.state&&room.state.players?Math.max(0,room.state.players.size-1):0;MP.n=n;const el=document.getElementById('mpOn');if(el)el.textContent=n?`${n} חברים מחוברים`:''},1000);
+ addEventListener('beforeunload',()=>{closed=true;try{room&&room.leave(true)}catch(e){}});
+ cli.joinOrCreate('world',{code:MP_CODE,...prof()}).then(r=>{wire(r);resolve(R)}).catch(reject)})}
+function mpUI(){const row=document.getElementById('mpRoomRow');if(!row)return;row.style.display='';document.getElementById('mpRoomCode').textContent=MP_CODE==='world'?'ציבורי':MP_CODE;
+ document.getElementById('mpPriv').onclick=()=>{const c=Math.random().toString(36).slice(2,8);const u=new URL(location.href);u.searchParams.set('room',c);location.href=u.toString()};
+ document.getElementById('mpCopy').onclick=()=>{const u=new URL(location.href);if(MP_CODE!=='world')u.searchParams.set('room',MP_CODE);else u.searchParams.delete('room');navigator.clipboard&&navigator.clipboard.writeText(u.toString());document.getElementById('mpCopy').textContent='הועתק!'}}
+(function mpStart(){const relay=()=>{let n=0;const t=setInterval(()=>{if(window.mqtt){clearInterval(t);MP.room=mpRelay()}else if(++n>40)clearInterval(t)},250)};
+ if(!MP_URL)return relay();let n=0;const t=setInterval(()=>{if(window.Colyseus){clearInterval(t);mpColy().then(R=>{MP.room=R;mpUI()}).catch(e=>{console.warn('[mp] Colyseus לא זמין, עובר לממסר',e&&e.message);relay()})}else if(++n>40){clearInterval(t);relay()}},250)})();
 function mpTag(text,col){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(10,20,16,.72)';x.beginPath();x.roundRect(8,10,240,44,20);x.fill();x.fillStyle=col;x.beginPath();x.arc(36,32,9,0,7);x.fill();x.fillStyle='#fff';x.font='700 26px Heebo, Rubik, sans-serif';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillText(text,140,33);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(1.6,.4,1);sp.renderOrder=999;return sp}
 function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o.W;
@@ -2746,6 +3068,50 @@ function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o
   const fin=v=>Number.isFinite(v)?v:0;P={...P,s:fin(P.s),c:fin(P.c),l:clamp(fin(P.l),-1,1)};gh.bm.update({spin:[P.s,P.s],crank:P.c,whip:0,C:{},brake:0});gh.rd.set(riderPose('',0,P.c||0,P.l||0))}
  for(const[k,gh]of MP.ghosts)if(!seen.has(k)){W.scene.remove(gh.g);MP.ghosts.delete(k)}
  const el=document.getElementById('hudMp');if(el){el.style.display=n?'':'none';el.textContent=`${n} חברים במפה`}}
+
+/* ---------- מפה גדולה: M או לחיצה על המיני-מפה. גרירה, זום, שמות רחובות, שכונות ומקומות ---------- */
+const BM={open:false,cx:0,cz:0,s:.6,drag:null};
+function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
+function bmOpen(on){if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);
+ if(BM.open){BM.cx=G.x;BM.cz=G.z;BM.s=MAP.id==='city'?.7:3;for(const k in ctrl)ctrl[k]=0;sndSet&&sndSet(0,false);
+  const box=$('#bmPois');box.textContent='';for(const[n,x,z]of[...bmPois(),...(MAP.id==='city'?NBH.map(q=>[q[3],q[0],q[1]]):[])]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{BM.cx=x;BM.cz=z;BM.s=Math.max(BM.s,.9);bmDraw()};box.appendChild(b)}
+  bmDraw()}}
+function bmDraw(){if(!BM.open)return;const cv=$('#bmCv'),dpr=Math.min(2,devicePixelRatio||1),Wd=cv.clientWidth,Hd=cv.clientHeight;if(cv.width!==Math.round(Wd*dpr)||cv.height!==Math.round(Hd*dpr)){cv.width=Math.round(Wd*dpr);cv.height=Math.round(Hd*dpr)}
+ const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);const s=BM.s,X=v=>Wd/2+(v-BM.cx)*s,Z=v=>Hd/2+(v-BM.cz)*s;
+ const vis=(x0,x1,z0,z1)=>X(x1)>-20&&X(x0)<Wd+20&&Z(z1)>-20&&Z(z0)<Hd+20;
+ const poly=(p)=>{x.beginPath();p.forEach((q,i)=>i?x.lineTo(X(q[0]),Z(q[1])):x.moveTo(X(q[0]),Z(q[1])));x.closePath()};
+ x.fillStyle='#bfb48c';x.fillRect(0,0,Wd,Hd);const C=MAP.C;
+ if(C){if(C.bound){poly(C.bound);x.fillStyle='#d8cfac';x.fill();x.strokeStyle='rgba(120,90,40,.5)';x.lineWidth=2;x.setLineDash([8,6]);x.stroke();x.setLineDash([])}
+  const AC={park:'#a6c98a',playground:'#e8bb74',pitch:'#86b874',meadow:'#c9c79a',construction:'#c9b28d',sports_centre:'#9fc48f',forest:'#7fa96a',dog_park:'#b9d39e'};
+  for(const a of C.areas){x.fillStyle=AC[a.t]||'#b5cf98';poly(a.p);x.fill()}
+  if(s>.18){x.fillStyle='#a9a294';for(const b of MAP.bl||[]){if(!vis(b.bb[0],b.bb[1],b.bb[2],b.bb[3]))continue;poly(b.p);x.fill()}}
+  const RW=r=>Math.max(r.w>=6?2.4:1,r.w*s);
+  const draw=(f,col,w)=>{for(const r of C.roads){if(!f(r))continue;x.beginPath();r.p.forEach((q,i)=>i?x.lineTo(X(q[0]),Z(q[1])):x.moveTo(X(q[0]),Z(q[1])));x.strokeStyle=col(r);x.lineWidth=w(r);x.lineCap='round';x.lineJoin='round';x.stroke()}};
+  draw(r=>r.t==='footway'||r.t==='path'||r.t==='pedestrian'||r.t==='steps',()=>'#f6f1e4',r=>Math.max(1,r.w*s));
+  draw(r=>r.t==='cycleway',()=>'#c96a55',r=>Math.max(1.2,r.w*s));
+  draw(r=>r.w>=4.5&&r.t!=='cycleway'&&r.t!=='footway',()=>'#7c776b',r=>RW(r)+2);
+  draw(r=>r.w>=4.5&&r.t!=='cycleway'&&r.t!=='footway',r=>r.t.startsWith('secondary')||r.t.startsWith('primary')?'#f4d679':'#ffffff',RW);
+  // שמות רחובות לאורך הקטע הארוך ביותר
+  if(s>.3){x.font='600 12px Heebo, sans-serif';x.textAlign='center';x.textBaseline='middle';const used=[],done=new Set();
+   for(const r of C.roads){if(!r.n||r.w<4.5||done.has(r.n))continue;let bi=-1,bl=0;for(let i=0;i<r.p.length-1;i++){const L=Math.hypot(r.p[i+1][0]-r.p[i][0],r.p[i+1][1]-r.p[i][1]);if(L>bl){bl=L;bi=i}}
+    const tw=x.measureText(r.n).width;if(bl*s<tw+10)continue;const a=r.p[bi],b=r.p[bi+1],mx=X((a[0]+b[0])/2),mz=Z((a[1]+b[1])/2);if(mx<0||mx>Wd||mz<0||mz>Hd)continue;if(used.some(u=>Math.abs(u[0]-mx)<tw*.6+30&&Math.abs(u[1]-mz)<18))continue;used.push([mx,mz]);done.add(r.n);
+    let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;x.save();x.translate(mx,mz);x.rotate(ang);x.lineWidth=3;x.strokeStyle='rgba(255,255,255,.9)';x.strokeText(r.n,0,0);x.fillStyle='#3a352c';x.fillText(r.n,0,0);x.restore()}}
+  // שכונות
+  x.textAlign='center';x.textBaseline='middle';for(const[nx,nz,,nm]of NBH){const px=X(nx),pz=Z(nz);if(px<-80||px>Wd+80||pz<-40||pz>Hd+40)continue;x.font=`800 ${s<.5?18:15}px Rubik, sans-serif`;x.lineWidth=4;x.strokeStyle='rgba(255,255,255,.75)';x.strokeText(nm,px,pz);x.fillStyle='#5b4a2c';x.fillText(nm,px,pz)}}
+ // מקומות
+ for(const[n,px0,pz0]of bmPois()){const px=X(px0),pz=Z(pz0);x.fillStyle='#e2732a';x.beginPath();x.arc(px,pz,7,0,TAU);x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.font='700 13px Heebo, sans-serif';x.lineWidth=3;x.strokeStyle='rgba(255,255,255,.95)';x.strokeText(n,px,pz-15);x.fillStyle='#7a3510';x.fillText(n,px,pz-15)}
+ // חברים
+ if(MP&&MP.ghosts)for(const gh of MP.ghosts.values()){const px=X(gh.x),pz=Z(gh.z);x.fillStyle=gh.cl||'#2f8de4';x.beginPath();x.arc(px,pz,6,0,TAU);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();x.font='700 12px Heebo';x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=3;x.strokeText(gh.nm,px,pz-13);x.fillText(gh.nm,px,pz-13)}
+ // אני: חץ בכיוון הנסיעה
+ {const f=fw(G.psi),px=X(G.x),pz=Z(G.z);x.save();x.translate(px,pz);x.rotate(Math.atan2(f.z,f.x)+Math.PI/2);x.beginPath();x.moveTo(0,-11);x.lineTo(8,9);x.lineTo(0,4);x.lineTo(-8,9);x.closePath();x.fillStyle='#e2242b';x.fill();x.lineWidth=2;x.strokeStyle='#fff';x.stroke();x.restore()}
+ // קנה מידה
+ {const m=[10,20,50,100,200,500,1000].find(v=>v*s>70)||1000;x.fillStyle='rgba(14,24,19,.8)';x.fillRect(12,Hd-96,m*s+20,26);x.fillStyle='#fff';x.fillRect(22,Hd-80,m*s,3);x.font='600 12px Heebo';x.textAlign='left';x.fillText(m>=1000?m/1000+' ק"מ':m+' מ\'',24,Hd-88)}}
+{const cv=$('#bmCv');cv.addEventListener('pointerdown',e=>{BM.drag={x:e.clientX,y:e.clientY,cx:BM.cx,cz:BM.cz};cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!BM.drag)return;BM.cx=BM.drag.cx-(e.clientX-BM.drag.x)/BM.s;BM.cz=BM.drag.cz-(e.clientY-BM.drag.y)/BM.s;bmDraw()});
+ ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{BM.drag=null}));
+ cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,mz=e.clientY-r.top-r.height/2,wx=BM.cx+mx/BM.s,wz=BM.cz+mz/BM.s;BM.s=clamp(BM.s*Math.pow(1.0015,-e.deltaY),.08,6);BM.cx=wx-mx/BM.s;BM.cz=wz-mz/BM.s;bmDraw()},{passive:false});
+ document.querySelectorAll('.bmBar button').forEach(b=>b.onclick=()=>{if(b.dataset.z){BM.s=clamp(BM.s*(b.dataset.z==='1'?1.5:1/1.5),.08,6);bmDraw()}else if(b.hasAttribute('data-me')){BM.cx=G.x;BM.cz=G.z;bmDraw()}else bmOpen(false)});
+ $('#mini').addEventListener('click',()=>bmOpen(true));addEventListener('resize',()=>bmDraw())}
 function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textContent=S.money;$('#spdN').textContent=Math.round(Math.abs(o.v)*3.6);$('#spdT').textContent=o.wheT>.3?`${o.wheG?'וילי':'מנואל'} ${o.wheT.toFixed(1)}`:o.noseT>.3?`נוז מנואל ${o.noseT.toFixed(1)}`:'';
  const c=$('#mini'),x=c.getContext('2d'),W=o.W,T=W.miniT||{x0:-110,z0:-110,s:1},Z=MAP.id==='pump'?2.6:MAP.id==='city'?1.1:1.4;x.clearRect(0,0,c.width,c.height);x.save();x.beginPath();x.arc(80,80,78,0,TAU);x.clip();
  x.translate(80,80);x.drawImage(W.mini,-(o.x-T.x0)/T.s*Z,-(o.z-T.z0)/T.s*Z,W.mini.width*Z,W.mini.height*Z);const Zm=Z/T.s;
@@ -2759,6 +3125,8 @@ const KM={KeyW:'gas',KeyS:'brake',ShiftLeft:'brake',ArrowUp:'fwd',ArrowDown:'bac
 addEventListener('keydown',e=>{
  if(!$('#play').classList.contains('on'))return;
  if($('#ovStart').classList.contains('on')&&(e.code==='Enter'||e.code==='Space'||KM[e.code])){e.preventDefault();begin();return}
+ if(e.code==='KeyM'&&MODE==='ow'){e.preventDefault();bmOpen();return}
+ if(BM.open){if(e.code==='Escape'){e.preventDefault();bmOpen(false)}return}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)hop();return}
  if(KM[e.code]){ctrl[KM[e.code]]=1;e.preventDefault()}
  else if(/^Digit[1-5]$/.test(e.code)||/^Numpad[1-5]$/.test(e.code))tryTrick(e.code.slice(-1));
@@ -2940,7 +3308,7 @@ const TIPS=['לנחיתה רכה: תנחת כשהאופניים מקבילים �
 function tip(){$('#panel').innerHTML='';back(TIPS[Math.floor(Math.random()*TIPS.length)])}
 
 renderHub();
-window.__drop={blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:m=>startOW(m),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
+window.__drop={blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
 </script>
 </body>
 </html>

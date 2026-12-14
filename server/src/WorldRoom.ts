@@ -1,0 +1,135 @@
+import { Room, Client } from "colyseus";
+import { Schema, MapSchema, type } from "@colyseus/schema";
+
+// Public roster: names/colours/bikes only. Positions are NOT in the synced state;
+// they are sent per-client as "snap" messages filtered by distance (interest management).
+export class PlayerInfo extends Schema {
+  @type("string") name = "רוכב";
+  @type("string") color = "#f2c230";
+  @type("string") bike = "kaktus";
+}
+
+export class WorldState extends Schema {
+  @type("string") code = "";
+  @type({ map: PlayerInfo }) players = new MapSchema<PlayerInfo>();
+}
+
+type Pose = {
+  m: string; x: number; y: number; z: number; rx: number; ry: number; rz: number;
+  s: number; c: number; l: number; d: number; t: number;
+};
+
+const VIEW_RADIUS = 400;        // metres: players farther than this are not sent to you
+const MAX_SPEED = 45;           // m/s – generous (downhill + teleport between spawn points handled separately)
+const TELEPORT_MIN = 60;        // a jump larger than this is treated as a respawn/teleport, rate-limited
+const BOUND = 6000;             // |x|,|z| limit in metres (the whole city fits in ~4.5 km)
+const SNAP_HZ = 10;
+const NAME_RE = /^[\p{L}\p{N} _\-'".]{1,16}$/u;
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+const BIKE_RE = /^[a-z0-9_\-]{1,24}$/i;
+
+const num = (v: unknown, lo: number, hi: number): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
+
+export class WorldRoom extends Room<WorldState> {
+  maxClients = 30;
+  private poses = new Map<string, Pose>();
+  private lastTeleport = new Map<string, number>();
+  private msgCount = new Map<string, number>();
+
+  onCreate(options: { code?: string }) {
+    this.setState(new WorldState());
+    this.state.code = String(options.code || "world").slice(0, 12);
+    this.setPatchRate(1000 / 4); // roster changes rarely
+    this.autoDispose = this.state.code !== "world"; // the public world room stays alive
+
+    this.onMessage("pose", (client, raw: any) => this.onPose(client, raw));
+    this.onMessage("profile", (client, raw: any) => this.onProfile(client, raw));
+
+    // per-second message budget (anti-flood): 30 msgs/s per client
+    this.clock.setInterval(() => this.msgCount.clear(), 1000);
+    // interest-managed snapshots
+    this.clock.setInterval(() => this.sendSnaps(), 1000 / SNAP_HZ);
+  }
+
+  onJoin(client: Client, options: any) {
+    const p = new PlayerInfo();
+    this.applyProfile(p, options || {});
+    this.state.players.set(client.sessionId, p);
+  }
+
+  async onLeave(client: Client, consented: boolean) {
+    // keep the slot for 20 s so a flaky connection can reconnect without losing its rider
+    if (!consented) {
+      try { await this.allowReconnection(client, 20); return; } catch { /* timed out */ }
+    }
+    this.state.players.delete(client.sessionId);
+    this.poses.delete(client.sessionId);
+    this.lastTeleport.delete(client.sessionId);
+  }
+
+  private budget(client: Client): boolean {
+    const n = (this.msgCount.get(client.sessionId) || 0) + 1;
+    this.msgCount.set(client.sessionId, n);
+    return n <= 30;
+  }
+
+  private applyProfile(p: PlayerInfo, o: any) {
+    const name = typeof o.name === "string" ? o.name.trim().slice(0, 16) : "";
+    if (name && NAME_RE.test(name)) p.name = name;
+    if (typeof o.color === "string" && COLOR_RE.test(o.color)) p.color = o.color;
+    if (typeof o.bike === "string" && BIKE_RE.test(o.bike)) p.bike = o.bike;
+  }
+
+  private onProfile(client: Client, raw: any) {
+    if (!this.budget(client)) return;
+    const p = this.state.players.get(client.sessionId);
+    if (p && raw && typeof raw === "object") this.applyProfile(p, raw);
+  }
+
+  // Authoritative validation of client-simulated movement
+  private onPose(client: Client, raw: any) {
+    if (!this.budget(client) || !raw || typeof raw !== "object") return;
+    const x = num(raw.x, -BOUND, BOUND), y = num(raw.y, -500, 1500), z = num(raw.z, -BOUND, BOUND);
+    const rx = num(raw.rx, -10, 10), ry = num(raw.ry, -100, 100), rz = num(raw.rz, -10, 10);
+    if (x === null || y === null || z === null || rx === null || ry === null || rz === null) return;
+    const m = typeof raw.m === "string" ? raw.m.slice(0, 12) : "city";
+    const now = Date.now();
+    const prev = this.poses.get(client.sessionId);
+    if (prev && prev.m === m) {
+      const dt = Math.max(0.05, (now - prev.t) / 1000);
+      const dist = Math.hypot(x - prev.x, z - prev.z);
+      if (dist > TELEPORT_MIN) {
+        // respawn / teleport between spawn points: allowed at most once per 2 s
+        const lt = this.lastTeleport.get(client.sessionId) || 0;
+        if (now - lt < 2000) return;
+        this.lastTeleport.set(client.sessionId, now);
+      } else if (dist / dt > MAX_SPEED) {
+        return; // impossible speed: reject the update (client keeps simulating; others keep last valid pose)
+      }
+    }
+    this.poses.set(client.sessionId, {
+      m, x, y, z, rx, ry, rz,
+      s: num(raw.s, -1000, 1000) ?? 0,
+      c: num(raw.c, -1000, 1000) ?? 0,
+      l: num(raw.l, -1, 1) ?? 0,
+      d: raw.d ? 1 : 0,
+      t: now,
+    });
+  }
+
+  // Interest management: each client only receives riders within VIEW_RADIUS on the same map
+  private sendSnaps() {
+    const now = Date.now();
+    for (const client of this.clients) {
+      const me = this.poses.get(client.sessionId);
+      const out: any[] = [];
+      for (const [id, p] of this.poses) {
+        if (id === client.sessionId || now - p.t > 5000) continue;
+        if (me && (p.m !== me.m || Math.hypot(p.x - me.x, p.z - me.z) > VIEW_RADIUS)) continue;
+        out.push([id, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.s, p.c, p.l, p.d, p.m]);
+      }
+      client.send("snap", out);
+    }
+  }
+}

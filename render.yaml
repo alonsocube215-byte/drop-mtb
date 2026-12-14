@@ -1,0 +1,16 @@
+# Render Blueprint: the multiplayer server (free web service, auto-deploys on every push to GitHub)
+services:
+  - type: web
+    name: drop-mtb-mp
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://alonsocube215-byte.github.io
+      - key: NODE_VERSION
+        value: "22"
