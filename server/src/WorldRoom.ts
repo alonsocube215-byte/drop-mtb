@@ -48,8 +48,9 @@ export class WorldRoom extends Room<WorldState> {
 
     // per-second message budget (anti-flood): 30 msgs/s per client
     this.clock.setInterval(() => this.msgCount.clear(), 1000);
-    // interest-managed snapshots
-    this.clock.setInterval(() => this.sendSnaps(), 1000 / SNAP_HZ);
+    // interest-managed snapshots. NOTE: room.clock only ticks with the simulation interval
+    // (or the patch rate, 4 Hz here), so the 10 Hz snapshot loop must BE the simulation interval.
+    this.setSimulationInterval(() => this.sendSnaps(), 1000 / SNAP_HZ);
   }
 
   onJoin(client: Client, options: any) {
