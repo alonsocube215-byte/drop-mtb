@@ -415,14 +415,24 @@ function sfxLand(p,full){if(!SND)return;const t=AC.currentTime;p=Math.min(1.6,p)
  for(let i=0;i<2+p*3;i++)clink(t+.01+Math.random()*.12,.025*p)}
 function sfxCrash(){if(!SND)return;const t=AC.currentTime;tone(t,80,30,.45,.4,'sine');noiseShot(t,.35,'lowpass',900,150,.7,.45,NB.brown);noiseShot(t+.05,.8,'bandpass',1400,250,1.2,.22);for(let i=0;i<7;i++)clink(t+Math.random()*.7,.03+Math.random()*.03);tone(t+.1,180,120,.25,.05,'triangle')}
 function sfxChime(){try{ac();const t=AC.currentTime;[659,880,1319].forEach((f,i)=>{tone(t+i*.07,f,f,.35,.05,'triangle');tone(t+i*.07,f*2,f*2,.2,.012,'sine')})}catch(e){}}
-/* "אני מסוגלת": מתנגן כשמתחילים לרדת את סט המדרגות בגינת תדהר. אפשר לכבות במסך ההפסקה */
-const CAT={on:true,buf:null,p:null,src:null,arm:false};try{CAT.on=localStorage.getItem('drop-cat')!=='0'}catch(e){}
-function catLoad(){if(CAT.p)return;CAT.p=(async()=>{try{const r=await fetch('masugelet.mp3');if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();CAT.buf=await ac().decodeAudioData(b)}catch(e){console.warn('[sound] masugelet',e);setTimeout(()=>{CAT.p=null},8000)}})()}
-function catStop(){if(CAT.src){try{CAT.src.stop()}catch(e){}CAT.src=null}}
-function catPlay(){if(!CAT.on||!CAT.buf)return false;try{ac();catStop();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=CAT.buf;g.gain.value=1.1;s.connect(g).connect(MASTER);s.onended=()=>{if(CAT.src===s)CAT.src=null};s.start();CAT.src=s;CAT.n=(CAT.n||0)+1;return true}catch(e){return false}}
-function catSet(on){CAT.on=on;try{localStorage.setItem('drop-cat',on?'1':'0')}catch(e){}if(!on)catStop();const b=document.getElementById('bCat');if(b){b.textContent='אני מסוגלת: '+(on?'פועל':'כבוי');b.classList.toggle('pri',on);b.setAttribute('aria-checked',on)}}
-/* a = מרחק לאורך המדרגות (גדול = למעלה). נדרך כשהגלגל הקדמי נמצא מעל המדרגה העליונה, ומופעל כשהוא עובר את הקצה שלה כלפי מטה */
-function catStairs(o){if(MAP.id!=='city'||!CAT.on)return;const f=fw(o.psi),x=o.x+f.x*.6,z=o.z+f.z*.6,{u,v}=tdUV(x,z);if(u*u+v*v>3600)return;catLoad();const q=srAL(u,v),top=TD_SR.u0+(TD_SR.n-1)*TD_SR.tr;if(Math.abs(q.l)>TD_SR.hw+.2||o.dead){CAT.arm=false;return}if(q.a>=top){CAT.arm=q.a<top+7;return}if(CAT.arm){CAT.arm=false;if(q.a>top-2&&(o.ground?o.v:o.vh)>.1)catPlay()}}
+/* "אני מסוגלת": סט המדרגות בגינת תדהר. פתיחה ("אוקי אני מסוגלת") כשמתחילים לרדת, צרחות כל עוד על המדרגות, ו"הצלחתי" כשהגלגל האחורי יורד מהמדרגה האחרונה.
+   הכול בקובץ אחד: SP = [התחלה, אורך] בשניות. i0/i1/i2 = הפתיחה בקצב רגיל/מהיר/מהיר מאוד, s = שפריץ וצרחות (מ-loop והלאה חוזר בלי תפר), e = הסיום */
+const CAT={on:true,buf:null,p:null,run:null,arm:false,log:[],SP:{i0:[.15,1.72],i1:[2.02,1.323],i2:[3.493,1.042],s:[4.6855,5.5],e:[10.3355,.63],loop:[1.52,3.73]}};try{CAT.on=localStorage.getItem('drop-cat')!=='0'}catch(e){}
+function catLoad(){if(CAT.p)return;CAT.p=(async()=>{try{const r=await fetch('masugelet2.mp3');if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();CAT.buf=await ac().decodeAudioData(b)}catch(e){console.warn('[sound] masugelet',e);setTimeout(()=>{CAT.p=null},8000)}})()}
+function catPart(t,off,len,gain,loop){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=CAT.buf;g.gain.setValueAtTime(gain,t);s.connect(g).connect(MASTER);if(loop){s.loop=true;s.loopStart=loop[0];s.loopEnd=loop[1];s.start(t,off)}else s.start(t,off,len);return{s,g}}
+const catLog=(k,t)=>{CAT.log.push([k,+t.toFixed(3)]);if(CAT.log.length>40)CAT.log.shift()};
+/* T = הערכה לכמה זמן תימשך הירידה. בירידה מהירה הפתיחה נאמרת מהר יותר, כדי שיישאר זמן לצרחה */
+function catStart(T){if(!CAT.on||!CAT.buf)return;try{ac();catStop();const P=CAT.SP,t=AC.currentTime+.01,k=T>=2.5?'i0':T>=1.7?'i1':'i2',I=P[k],t1=t+I[1]-.05,i=catPart(t,I[0],I[1],{i0:1,i1:1.22,i2:1.35}[k]),S=P.s[0],L=P.loop,sc=catPart(t1,S+(T-I[1]>1.8?0:L[0]+.58),0,1,[S+L[0]+.03,S+L[0]+.03+L[1]]);CAT.run={i,sc,t1,still:0,mute:false,n:(CAT.n=(CAT.n||0)+1)};catLog(k,t);catLog('s',t1)}catch(e){CAT.run=null}}
+function catStop(f=.04){const R=CAT.run;CAT.run=null;for(const q of[R&&R.i,R&&R.sc,CAT.end])if(q)try{const t=AC.currentTime;q.g.gain.cancelScheduledValues(t);q.g.gain.setTargetAtTime(0,t,f/3);q.s.stop(t+f+.02)}catch(e){}CAT.end=null}
+/* סוף המדרגות: הצרחה נקטעת ו"הצלחתי" נכנס. אם הירידה הייתה קצרה מהפתיחה, קודם נגמרת הפתיחה ונשמעת צרחה קצרה */
+function catEnd(){const R=CAT.run;if(!R)return;CAT.run=null;try{const t=Math.max(AC.currentTime+.01,R.t1+.42),g=R.sc.g.gain,e=CAT.SP.e;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.018);R.sc.s.stop(t+.12);CAT.end=catPart(t+.03,e[0],e[1],1.55);catLog('e',t+.03)}catch(x){}}
+function catSet(on){CAT.on=on;try{localStorage.setItem('drop-cat',on?'1':'0')}catch(e){}if(!on&&AC)catStop();const b=document.getElementById('bCat');if(b){b.textContent='אני מסוגלת: '+(on?'פועל':'כבוי');b.classList.toggle('pri',on);b.setAttribute('aria-checked',on)}}
+/* a = מרחק לאורך המדרגות (גדול = למעלה). נדרך כשהגלגל הקדמי מעל המדרגה העליונה, ומתחיל כשהוא עובר את הקצה שלה כלפי מטה */
+function catStairs(o,dt){if(MAP.id!=='city'||!CAT.on){if(CAT.run)catStop();return}const R=CAT.run,f=fw(o.psi),at=d=>{const{u,v}=tdUV(o.x+f.x*d,o.z+f.z*d);return srAL(u,v)},q=at(.6),top=TD_SR.u0+(TD_SR.n-1)*TD_SR.tr,sp=o.ground?o.v:o.vh;if(Math.hypot(q.a-top,q.l)>60){if(R)catStop();return}catLoad();
+ if(R){const r=at(-.6);/* התרסקות, יציאה הצידה או חזרה למעלה: בלי "הצלחתי" */if(o.dead||Math.abs(r.l)>TD_SR.hw+1.2&&r.a>TD_SR.u0||q.a>top+1.5||q.a<TD_SR.u0-14){catStop(.15);catLog('x',AC.currentTime);return}
+  if(r.a<TD_SR.u0&&o.ground){catEnd();return}
+  /* עצרת באמצע המדרגות: אחרי שנייה וחצי החתולה נרגעת, וממשיכה לצרוח כשממשיכים */R.still=Math.abs(sp)<.25?R.still+dt:0;const m=R.still>1.5;if(m!==R.mute&&AC.currentTime>R.t1){R.mute=m;R.sc.g.gain.setTargetAtTime(m?0:1,AC.currentTime,m?.12:.04)}return}
+ if(Math.abs(q.l)>TD_SR.hw+.2||o.dead){CAT.arm=false;return}if(q.a>=top){CAT.arm=q.a<top+7;return}if(CAT.arm){CAT.arm=false;if(q.a>top-2&&sp>.1)catStart((top-TD_SR.u0+1.2)/Math.max(sp,.8))}}
 function sfxBell(){try{ac();const t=AC.currentTime;[988,1319].forEach((f,i)=>{tone(t+i*.12,f,f,1.2,.05,'sine');tone(t+i*.12,f*2.4,f*2.4,.5,.012,'sine')})}catch(e){}}
 function sfxWrench(){try{ac();const t=AC.currentTime;for(let i=0;i<9;i++)noiseShot(t+i*.055,.025,'highpass',3500,3500,1,.12);for(let i=0;i<3;i++)clink(t+.55+i*.12,.05);noiseShot(t+.95,.5,'highpass',2000,4000,.5,.06)}catch(e){}}
 function sfxRegister(){try{ac();const t=AC.currentTime;noiseShot(t,.15,'bandpass',3000,3000,1,.08);tone(t+.12,2093,2093,.9,.06,'sine');tone(t+.12,2637,2637,.9,.05,'sine');for(let i=0;i<4;i++)clink(t+.3+i*.05,.02)}catch(e){}}
@@ -1803,7 +1813,7 @@ function finish(){
  const nb=$('#eNext');if(nb)nb.onclick=()=>startLevel(g.li+1);
  $('#eAgain').onclick=()=>startLevel(g.li);$('#eShop').onclick=openShop;$('#eHub').onclick=goHub;
 }
-function pause(on){if(!G||G.done||!G.W)return;if(on===undefined)on=!$('#ovPause').classList.contains('on');$('#ovPause').classList.toggle('on',on);if(on){playing=false;sndSet(0,false);catStop()}else if(!$('#ovStart').classList.contains('on')){playing=true;last=performance.now();requestAnimationFrame(loop)}}
+function pause(on){if(!G||G.done||!G.W)return;if(on===undefined)on=!$('#ovPause').classList.contains('on');$('#ovPause').classList.toggle('on',on);if(on){playing=false;sndSet(0,false);if(AC)catStop()}else if(!$('#ovStart').classList.contains('on')){playing=true;last=performance.now();requestAnimationFrame(loop)}}
 function quitPlay(){playing=false;sndSet(0,false);save();goHub()}
 function toggleCam(){camMode=1-camMode;if(G&&G.W&&!playing)(MODE==='ow'?owRender:render3D)(0)}
 
@@ -3725,7 +3735,7 @@ function owStep(dt){
  else if(o.ground){const d=Math.abs(o.v)*dt/K;o.C.chain=Math.max(0,o.C.chain-d/5000);o.C.tire=Math.max(0,o.C.tire-d/15000);if(ctrl.brake&&o.v>1)o.C.brakes=Math.max(0,o.C.brakes-.35*dt)}
  if(o.curbT>0)o.curbT-=dt;
  if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);
- catStairs(o);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);
+ catStairs(o,dt);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);
  if(o.hopP>0){o.hopP-=dt;if(o.hopP<=0){o.hopP=0;if(o.ground&&!o.dead)owHopGo(o)}}
  o.pumpK=o.ground&&!o.dead&&o.leanS>.2&&o.slope<-.03?9*o.leanS:0; // פאמפינג: הרוכב דוחף את האופניים למטה בירידה של הרולר
  susStep(o,dt);
