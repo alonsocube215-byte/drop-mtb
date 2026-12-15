@@ -21,7 +21,7 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
-app.get("/health", (_req, res) => res.json({ ok: true, t: Date.now(), db: dbEnabled() }));
+app.get("/health", (_req, res) => res.json({ ok: true, t: Date.now(), db: dbEnabled(), up: Math.round(process.uptime()) }));
 // small public listing: how many riders are in each room (used by the menu)
 app.get("/rooms", async (_req, res) => {
   const rooms = await matchMaker.query({ name: "world" });

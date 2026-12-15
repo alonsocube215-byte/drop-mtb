@@ -15,6 +15,9 @@ Colyseus 0.16 (Node.js + TypeScript). One room type, `world`, split by invitatio
 ## Environment variables
 - `PORT` – set by the host (default 2567)
 - `ALLOWED_ORIGINS` – comma-separated web origins allowed to connect, e.g. `https://alonsocube215-byte.github.io` (empty = allow all, dev only)
+- `DATABASE_URL` – PostgreSQL connection string for player progress. Secret: set it only in the host's dashboard, never in the repo. Unset = in-memory (dev).
+
+`/health` returns `db: true` once the database has answered, and `up` = seconds since the server started.
 
 ## Deploy
 `render.yaml` at the repo root defines the service for Render (free plan, auto-deploy on push).
