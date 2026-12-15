@@ -3,6 +3,7 @@ import express from "express";
 import { Server, matchMaker } from "colyseus";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { WorldRoom } from "./WorldRoom";
+import { initDb, dbEnabled } from "./profiles";
 
 const PORT = Number(process.env.PORT || 2567);
 // Comma-separated list of allowed web origins (e.g. https://alonsocube215-byte.github.io). Empty = allow all (dev).
@@ -20,7 +21,7 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
-app.get("/health", (_req, res) => res.json({ ok: true, t: Date.now() }));
+app.get("/health", (_req, res) => res.json({ ok: true, t: Date.now(), db: dbEnabled() }));
 // small public listing: how many riders are in each room (used by the menu)
 app.get("/rooms", async (_req, res) => {
   const rooms = await matchMaker.query({ name: "world" });
@@ -41,6 +42,7 @@ const gameServer = new Server({
 // One room type; rooms are separated by an invitation code ("world" = the public room)
 gameServer.define("world", WorldRoom).filterBy(["code"]);
 
+initDb().catch(e => console.error("[profiles] init failed", e));
 gameServer.listen(PORT).then(() => {
   console.log(`[drop-mtb] multiplayer server on :${PORT} (origins: ${ORIGINS.join(", ") || "any"})`);
 });

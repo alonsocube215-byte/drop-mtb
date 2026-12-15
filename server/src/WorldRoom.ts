@@ -1,5 +1,6 @@
 import { Room, Client } from "colyseus";
 import { Schema, MapSchema, type } from "@colyseus/schema";
+import { hashId, loadProfile, storeProfile, validateSave, Profile } from "./profiles";
 
 // Public roster: names/colours/bikes only. Positions are NOT in the synced state;
 // they are sent per-client as "snap" messages filtered by distance (interest management).
@@ -36,6 +37,9 @@ export class WorldRoom extends Room<WorldState> {
   private poses = new Map<string, Pose>();
   private lastTeleport = new Map<string, number>();
   private msgCount = new Map<string, number>();
+  private pids = new Map<string, string>();          // sessionId -> hashed player id
+  private profiles = new Map<string, Profile | null>();
+  private lastSave = new Map<string, number>();
 
   onCreate(options: { code?: string }) {
     this.setState(new WorldState());
@@ -45,6 +49,7 @@ export class WorldRoom extends Room<WorldState> {
 
     this.onMessage("pose", (client, raw: any) => this.onPose(client, raw));
     this.onMessage("profile", (client, raw: any) => this.onProfile(client, raw));
+    this.onMessage("save", (client, raw: any) => this.onSave(client, raw));
 
     // per-second message budget (anti-flood): 30 msgs/s per client
     this.clock.setInterval(() => this.msgCount.clear(), 1000);
@@ -53,10 +58,34 @@ export class WorldRoom extends Room<WorldState> {
     this.setSimulationInterval(() => this.sendSnaps(), 1000 / SNAP_HZ);
   }
 
-  onJoin(client: Client, options: any) {
+  async onJoin(client: Client, options: any) {
     const p = new PlayerInfo();
     this.applyProfile(p, options || {});
     this.state.players.set(client.sessionId, p);
+    // persistent progress: load by hashed secret key and send it back to this player only
+    const id = hashId(options?.pid);
+    if (id) {
+      try {
+        const prof = await loadProfile(id);
+        this.pids.set(client.sessionId, id); // saving is enabled only after a successful load, so a DB hiccup can't overwrite progress
+        this.profiles.set(client.sessionId, prof);
+        client.send("progress", prof ? { data: prof.data, updatedAt: prof.updatedAt } : { data: null });
+      } catch (e) { console.error("[profiles] load failed", e); client.send("progress", { data: null, error: true }); }
+    }
+  }
+
+  private async onSave(client: Client, raw: any) {
+    const id = this.pids.get(client.sessionId);
+    if (!id || !this.budget(client)) return;
+    const now = Date.now();
+    if (now - (this.lastSave.get(client.sessionId) || 0) < 4000) return; // at most one save per 4 s
+    this.lastSave.set(client.sessionId, now);
+    const prev = this.profiles.get(client.sessionId) || null;
+    const data = validateSave(raw, prev, now);
+    if (!data) { client.send("saveRejected", {}); return; }
+    const prof: Profile = { name: this.state.players.get(client.sessionId)?.name || "רוכב", data, updatedAt: now };
+    try { await storeProfile(id, prof); this.profiles.set(client.sessionId, prof); client.send("saved", { at: now }); }
+    catch (e) { console.error("[profiles] store failed", e); client.send("saveRejected", {}); } // the client will retry
   }
 
   async onLeave(client: Client, consented: boolean) {
@@ -66,6 +95,7 @@ export class WorldRoom extends Room<WorldState> {
     }
     this.state.players.delete(client.sessionId);
     this.poses.delete(client.sessionId);
+    this.pids.delete(client.sessionId); this.profiles.delete(client.sessionId); this.lastSave.delete(client.sessionId);
     this.lastTeleport.delete(client.sessionId);
   }
 

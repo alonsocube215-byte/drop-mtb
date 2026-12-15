@@ -3029,20 +3029,26 @@ function mpRelay(){const id=Math.random().toString(36).slice(2,10),room='world',
  conn(0);return R}
 // שרת Colyseus (סמכותי): חדרים עם קוד הזמנה, אימות בשרת, ושליחה רק של רוכבים קרובים. אותו ממשק כמו הממסר (presence/peers)
 const MP_Q=new URLSearchParams(location.search),MP_CODE=(MP_Q.get('room')||'world').replace(/[^a-z0-9]/gi,'').slice(0,12)||'world';
-const MP_URL=MP_Q.get('mp')||window.DROP_MP_SERVER||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'ws://localhost:2567':'');
-function mpColy(){return new Promise((resolve,reject)=>{const cli=new window.Colyseus.Client(MP_URL);let room=null,snap=[],me={},sent={},last=0,dirty=false,closed=false;
+const MP_URL=MP_Q.get('mp')||(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'ws://localhost:2567':window.DROP_MP_SERVER||'');
+// מפתח שחקן סודי ואקראי (נשמר רק בדפדפן; בשרת נשמר רק ה-hash שלו) – מזהה את ההתקדמות בלי חשבון
+const MP_PID=(()=>{let k='';try{k=localStorage.getItem('drop-pid')||''}catch(e){}if(!/^[a-f0-9]{32}$/.test(k)){const a=new Uint8Array(16);crypto.getRandomValues(a);k=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('drop-pid',k)}catch(e){}}return k})();
+function mpColy(){return new Promise((resolve,reject)=>{const cli=new window.Colyseus.Client(MP_URL);let room=null,snap=[],me={},sent={},last=0,dirty=false,closed=false,progReady=false,lastSaved='';
  const prof=()=>({name:MP.name||'רוכב',color:MP.col,bike:me.b||'kaktus'});
- const wire=r=>{room=r;snap=[];sent={};r.onMessage('snap',s=>{if(Array.isArray(s))snap=s});
+ // התקדמות: השרת שומר (PostgreSQL). אם בשרת יש יותר התקדמות – לוקחים אותה, אחרת שולחים את המקומית
+ const pushSave=()=>{if(!room||!progReady)return;const j=JSON.stringify(S);if(j===lastSaved)return;room.send('save',S);lastSaved=j};
+ const onProgress=d=>{if(d&&d.error)return;progReady=true;if(d&&d.data&&typeof d.data.xp==='number'&&d.data.xp>S.xp&&Array.isArray(d.data.owned)){S=Object.assign(fresh(),d.data);save();lastSaved=JSON.stringify(S);try{renderHub()}catch(e){}const el=document.getElementById('hudMoney');if(el)el.textContent=S.money}else{lastSaved='';pushSave()}};
+ const wire=r=>{room=r;snap=[];sent={};r.onMessage('snap',s=>{if(Array.isArray(s))snap=s});r.onMessage('progress',onProgress);r.onMessage('saved',()=>{});r.onMessage('saveRejected',()=>{lastSaved='';console.warn('[mp] השמירה נדחתה בשרת')});
   r.onLeave(async code=>{if(closed||code===4000)return;room=null;// ניתוק לא צפוי: חיבור מחדש עם אותו מושב, ואם לא – הצטרפות מחדש
-   for(let i=0;i<6;i++){await new Promise(q=>setTimeout(q,1000*(i+1)));try{wire(await cli.reconnect(r.reconnectionToken));return}catch(e){}try{wire(await cli.joinOrCreate('world',{code:MP_CODE,...prof()}));return}catch(e){}}})};
+   for(let i=0;i<6;i++){await new Promise(q=>setTimeout(q,1000*(i+1)));try{wire(await cli.reconnect(r.reconnectionToken));return}catch(e){}try{wire(await cli.joinOrCreate('world',{code:MP_CODE,pid:MP_PID,...prof()}));return}catch(e){}}})};
  const send=()=>{if(!room)return;const p=prof();if(p.name!==sent.name||p.color!==sent.color||p.bike!==sent.bike){room.send('profile',p);sent=p}
   if(me.m)room.send('pose',{m:me.m,x:me.x,y:me.y,z:me.z,rx:me.rx,ry:me.ry,rz:me.rz,s:me.s,c:me.c,l:me.l,d:me.d})};
  const R={room:MP_CODE,kind:'colyseus',presence(p){Object.assign(me,p);for(const k in p)if(p[k]===null)delete me[k];const now=performance.now();if(now-last>100){last=now;send()}else dirty=true;return Promise.resolve()},
   peers(){if(!room)return[];const pl=room.state&&room.state.players;return snap.map(a=>{const info=pl&&pl.get(a[0]);return{peer:a[0],sameTab:false,presence:{m:a[11],nm:info?info.name:'רוכב',cl:info?info.color:'#f2c230',b:info?info.bike:'kaktus',x:a[1],y:a[2],z:a[3],rx:a[4],ry:a[5],rz:a[6],s:a[7],c:a[8],l:a[9],d:a[10]}}})}};
  setInterval(()=>{if(dirty){dirty=false;last=performance.now();send()}},150);
+ setInterval(pushSave,15000);
  setInterval(()=>{const n=room&&room.state&&room.state.players?Math.max(0,room.state.players.size-1):0;MP.n=n;const el=document.getElementById('mpOn');if(el)el.textContent=n?`${n} חברים מחוברים`:''},1000);
- addEventListener('beforeunload',()=>{closed=true;try{room&&room.leave(true)}catch(e){}});
- cli.joinOrCreate('world',{code:MP_CODE,...prof()}).then(r=>{wire(r);resolve(R)}).catch(reject)})}
+ addEventListener('beforeunload',()=>{closed=true;try{pushSave();room&&room.leave(true)}catch(e){}});
+ cli.joinOrCreate('world',{code:MP_CODE,pid:MP_PID,...prof()}).then(r=>{wire(r);resolve(R)}).catch(reject)})}
 function mpUI(){const row=document.getElementById('mpRoomRow');if(!row)return;row.style.display='';document.getElementById('mpRoomCode').textContent=MP_CODE==='world'?'ציבורי':MP_CODE;
  document.getElementById('mpPriv').onclick=()=>{const c=Math.random().toString(36).slice(2,8);const u=new URL(location.href);u.searchParams.set('room',c);location.href=u.toString()};
  document.getElementById('mpCopy').onclick=()=>{const u=new URL(location.href);if(MP_CODE!=='world')u.searchParams.set('room',MP_CODE);else u.searchParams.delete('room');navigator.clipboard&&navigator.clipboard.writeText(u.toString());document.getElementById('mpCopy').textContent='הועתק!'}}
