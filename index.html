@@ -247,7 +247,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 <div id="tt"></div>
 <div id="tc"><div><button data-c="left" aria-label="פנייה שמאלה">◀</button><button data-c="right" aria-label="פנייה ימינה">▶</button></div><div><button data-c="back" aria-label="הישענות אחורה / וילי">↶</button><button data-c="fwd" aria-label="הישענות קדימה">↷</button><button id="bHop" aria-label="הופ">⤒</button><button data-c="brake" aria-label="ברקס">■</button><button data-c="gas" aria-label="גז">▲</button></div></div>
 <div class="ov" id="ovStart"><div class="card"><h2 id="stName"></h2><p id="stDesc" style="margin:0"></p><p class="help" style="color:var(--ink)"><b>W</b> גז · <b>רווח</b> הופ · <b>S</b> ברקס · <b>↑ ↓</b> הישענות (<b>↓</b> על הקרקע = וילי) · <b>← →</b> פניות, באוויר 360 · <b>1–5</b> טריקים · <b>C</b> מצלמה. טריק חייב להיגמר לפני הנחיתה!</p><div class="btns"><button class="pri" id="bStart">יאללה!</button></div></div></div>
-<div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div class="btns" id="gfxQ"><span style="opacity:.75">גרפיקה:</span><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
+<div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div class="btns" id="gfxQ"><span style="opacity:.75">גרפיקה:</span><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><div class="btns" id="catQ"><span style="opacity:.75">סאונד:</span><button id="bCat" role="switch" aria-checked="true" title="הסאונד שמתנגן כשיורדים את סט המדרגות בגינת תדהר">אני מסוגלת: פועל</button></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
 <div class="ov" id="ovEnd"><div class="card" id="endCard"></div></div>
 <div id="load">בונה את השביל…</div>
 </section>
@@ -415,6 +415,14 @@ function sfxLand(p,full){if(!SND)return;const t=AC.currentTime;p=Math.min(1.6,p)
  for(let i=0;i<2+p*3;i++)clink(t+.01+Math.random()*.12,.025*p)}
 function sfxCrash(){if(!SND)return;const t=AC.currentTime;tone(t,80,30,.45,.4,'sine');noiseShot(t,.35,'lowpass',900,150,.7,.45,NB.brown);noiseShot(t+.05,.8,'bandpass',1400,250,1.2,.22);for(let i=0;i<7;i++)clink(t+Math.random()*.7,.03+Math.random()*.03);tone(t+.1,180,120,.25,.05,'triangle')}
 function sfxChime(){try{ac();const t=AC.currentTime;[659,880,1319].forEach((f,i)=>{tone(t+i*.07,f,f,.35,.05,'triangle');tone(t+i*.07,f*2,f*2,.2,.012,'sine')})}catch(e){}}
+/* "אני מסוגלת": מתנגן כשמתחילים לרדת את סט המדרגות בגינת תדהר. אפשר לכבות במסך ההפסקה */
+const CAT={on:true,buf:null,p:null,src:null,arm:false};try{CAT.on=localStorage.getItem('drop-cat')!=='0'}catch(e){}
+function catLoad(){if(CAT.p)return;CAT.p=(async()=>{try{const r=await fetch('masugelet.mp3');if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();CAT.buf=await ac().decodeAudioData(b)}catch(e){console.warn('[sound] masugelet',e);setTimeout(()=>{CAT.p=null},8000)}})()}
+function catStop(){if(CAT.src){try{CAT.src.stop()}catch(e){}CAT.src=null}}
+function catPlay(){if(!CAT.on||!CAT.buf)return false;try{ac();catStop();const s=AC.createBufferSource(),g=AC.createGain();s.buffer=CAT.buf;g.gain.value=1.1;s.connect(g).connect(MASTER);s.onended=()=>{if(CAT.src===s)CAT.src=null};s.start();CAT.src=s;CAT.n=(CAT.n||0)+1;return true}catch(e){return false}}
+function catSet(on){CAT.on=on;try{localStorage.setItem('drop-cat',on?'1':'0')}catch(e){}if(!on)catStop();const b=document.getElementById('bCat');if(b){b.textContent='אני מסוגלת: '+(on?'פועל':'כבוי');b.classList.toggle('pri',on);b.setAttribute('aria-checked',on)}}
+/* a = מרחק לאורך המדרגות (גדול = למעלה). נדרך כשהגלגל הקדמי נמצא מעל המדרגה העליונה, ומופעל כשהוא עובר את הקצה שלה כלפי מטה */
+function catStairs(o){if(MAP.id!=='city'||!CAT.on)return;const f=fw(o.psi),x=o.x+f.x*.6,z=o.z+f.z*.6,{u,v}=tdUV(x,z);if(u*u+v*v>3600)return;catLoad();const q=srAL(u,v),top=TD_SR.u0+(TD_SR.n-1)*TD_SR.tr;if(Math.abs(q.l)>TD_SR.hw+.2||o.dead){CAT.arm=false;return}if(q.a>=top){CAT.arm=q.a<top+7;return}if(CAT.arm){CAT.arm=false;if(q.a>top-2&&(o.ground?o.v:o.vh)>.1)catPlay()}}
 function sfxBell(){try{ac();const t=AC.currentTime;[988,1319].forEach((f,i)=>{tone(t+i*.12,f,f,1.2,.05,'sine');tone(t+i*.12,f*2.4,f*2.4,.5,.012,'sine')})}catch(e){}}
 function sfxWrench(){try{ac();const t=AC.currentTime;for(let i=0;i<9;i++)noiseShot(t+i*.055,.025,'highpass',3500,3500,1,.12);for(let i=0;i<3;i++)clink(t+.55+i*.12,.05);noiseShot(t+.95,.5,'highpass',2000,4000,.5,.06)}catch(e){}}
 function sfxRegister(){try{ac();const t=AC.currentTime;noiseShot(t,.15,'bandpass',3000,3000,1,.08);tone(t+.12,2093,2093,.9,.06,'sine');tone(t+.12,2637,2637,.9,.05,'sine');for(let i=0;i<4;i++)clink(t+.3+i*.05,.02)}catch(e){}}
@@ -1795,7 +1803,7 @@ function finish(){
  const nb=$('#eNext');if(nb)nb.onclick=()=>startLevel(g.li+1);
  $('#eAgain').onclick=()=>startLevel(g.li);$('#eShop').onclick=openShop;$('#eHub').onclick=goHub;
 }
-function pause(on){if(!G||G.done||!G.W)return;if(on===undefined)on=!$('#ovPause').classList.contains('on');$('#ovPause').classList.toggle('on',on);if(on){playing=false;sndSet(0,false)}else if(!$('#ovStart').classList.contains('on')){playing=true;last=performance.now();requestAnimationFrame(loop)}}
+function pause(on){if(!G||G.done||!G.W)return;if(on===undefined)on=!$('#ovPause').classList.contains('on');$('#ovPause').classList.toggle('on',on);if(on){playing=false;sndSet(0,false);catStop()}else if(!$('#ovStart').classList.contains('on')){playing=true;last=performance.now();requestAnimationFrame(loop)}}
 function quitPlay(){playing=false;sndSet(0,false);save();goHub()}
 function toggleCam(){camMode=1-camMode;if(G&&G.W&&!playing)(MODE==='ow'?owRender:render3D)(0)}
 
@@ -3717,7 +3725,7 @@ function owStep(dt){
  else if(o.ground){const d=Math.abs(o.v)*dt/K;o.C.chain=Math.max(0,o.C.chain-d/5000);o.C.tire=Math.max(0,o.C.tire-d/15000);if(ctrl.brake&&o.v>1)o.C.brakes=Math.max(0,o.C.brakes-.35*dt)}
  if(o.curbT>0)o.curbT-=dt;
  if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);
- owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);
+ catStairs(o);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);
  if(o.hopP>0){o.hopP-=dt;if(o.hopP<=0){o.hopP=0;if(o.ground&&!o.dead)owHopGo(o)}}
  o.pumpK=o.ground&&!o.dead&&o.leanS>.2&&o.slope<-.03?9*o.leanS:0; // פאמפינג: הרוכב דוחף את האופניים למטה בירידה של הרולר
  susStep(o,dt);
@@ -4180,9 +4188,9 @@ const TIPS=['לנחיתה רכה: תנחת כשהאופניים מקבילים �
 function tip(){$('#panel').innerHTML='';back(TIPS[Math.floor(Math.random()*TIPS.length)])}
 
 renderHub();
-document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qMode(b.dataset.q));{let m='auto';try{m=localStorage.getItem('drop-gfx')||'auto'}catch(e){}qMode(/^(auto|high|mid|low)$/.test(m)?m:'auto')}
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qMode(b.dataset.q));$('#bCat').onclick=()=>catSet(!CAT.on);catSet(CAT.on);{let m='auto';try{m=localStorage.getItem('drop-gfx')||'auto'}catch(e){}qMode(/^(auto|high|mid|low)$/.test(m)?m:'auto')}
 loadHands();loadPeople();
-window.__drop={tpGo,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
+window.__drop={tpGo,CAT,tdXZ,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
 </script>
 </body>
 </html>
