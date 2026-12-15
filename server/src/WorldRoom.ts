@@ -40,6 +40,7 @@ export class WorldRoom extends Room<WorldState> {
   private pids = new Map<string, string>();          // sessionId -> hashed player id
   private profiles = new Map<string, Profile | null>();
   private lastSave = new Map<string, number>();
+  private lastWhere = new Map<string, number>();
 
   onCreate(options: { code?: string }) {
     this.setState(new WorldState());
@@ -50,6 +51,8 @@ export class WorldRoom extends Room<WorldState> {
     this.onMessage("pose", (client, raw: any) => this.onPose(client, raw));
     this.onMessage("profile", (client, raw: any) => this.onProfile(client, raw));
     this.onMessage("save", (client, raw: any) => this.onSave(client, raw));
+
+    this.onMessage("where", (client) => this.onWhere(client));
 
     // per-second message budget (anti-flood): 30 msgs/s per client
     this.clock.setInterval(() => this.msgCount.clear(), 1000);
@@ -96,7 +99,7 @@ export class WorldRoom extends Room<WorldState> {
     this.state.players.delete(client.sessionId);
     this.poses.delete(client.sessionId);
     this.pids.delete(client.sessionId); this.profiles.delete(client.sessionId); this.lastSave.delete(client.sessionId);
-    this.lastTeleport.delete(client.sessionId);
+    this.lastTeleport.delete(client.sessionId); this.lastWhere.delete(client.sessionId);
   }
 
   private budget(client: Client): boolean {
@@ -116,6 +119,21 @@ export class WorldRoom extends Room<WorldState> {
     if (!this.budget(client)) return;
     const p = this.state.players.get(client.sessionId);
     if (p && raw && typeof raw === "object") this.applyProfile(p, raw);
+  }
+
+  // "Teleport to a friend": the asking player gets the current position of everyone in this room.
+  // Sent only on request (not part of the snapshots) and at most twice a second per player.
+  private onWhere(client: Client) {
+    if (!this.budget(client)) return;
+    const now = Date.now();
+    if (now - (this.lastWhere.get(client.sessionId) || 0) < 450) return;
+    this.lastWhere.set(client.sessionId, now);
+    const out: any[] = [];
+    for (const [id, p] of this.poses) {
+      if (id === client.sessionId || now - p.t > 10000) continue;
+      out.push([id, p.x, p.z, p.ry, p.m]);
+    }
+    client.send("where", out);
   }
 
   // Authoritative validation of client-simulated movement

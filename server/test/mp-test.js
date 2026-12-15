@@ -32,6 +32,15 @@ const sees = (a, b) => a.snap.some(p => p[0] === b.room.sessionId);
   const nm = A.room.state.players.get(B.room.sessionId)?.name;
   ok(nm === "דני", "names sync (Hebrew)");
 
+  // "where": positions of everyone in the room on request (teleport to a friend), including far players, never other rooms
+  let W = null; A.room.onMessage("where", w => { W = w; });
+  A.room.send("where"); await sleep(300);
+  const wd = W && W.find(p => p[0] === D.room.sessionId);
+  ok(wd && wd[1] === 1000 && wd[2] === 0 && wd[4] === "city", "where: A gets the position of D 1 km away");
+  ok(W && W.length === 2 && !W.some(p => p[0] === C.room.sessionId || p[0] === A.room.sessionId), "where: no other rooms and not myself");
+  W = null; A.room.send("where"); await sleep(60); A.room.send("where"); A.room.send("where"); let cnt = 0; A.room.onMessage("where", () => cnt++); await sleep(250);
+  ok(cnt <= 1, "where: rate limited");
+
   // validation: impossible speed (40 m in 0.1 s = 400 m/s) is rejected
   const before = A.snap.find(p => p[0] === B.room.sessionId);
   B.pose(60, 10); await sleep(100); B.room.send("pose", { m: "city", x: 25, y: 10, z: 10, rx: 0, ry: 0, rz: 0 }); // teleport then 35m hop
