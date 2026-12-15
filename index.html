@@ -777,7 +777,9 @@ function makeBike(B){
  bike.remove(front);const fpiv=new THREE.Group();fpiv.position.copy(pivot.position);fpiv.quaternion.copy(pivot.quaternion);fpiv.updateMatrix();bike.add(fpiv);fpiv.add(front);front.applyMatrix4(fpiv.matrix.clone().invert());
  const baseQ=pivot.quaternion.clone(),qw=new THREE.Quaternion();
  bike.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
- const api={group:bike,update(st){
+ /* הסיבוב של הכידון (ציר ההיגוי, במערכת הצירים של האופניים): הידיים של הרוכב מקבלות אותו ונשארות על הגריפים */
+ const sqQ=new THREE.Quaternion(),bqI=baseQ.clone().invert();
+ const api={group:bike,grip(p,steer){p.sp=pivot.position;p.sq=sqQ.copy(baseQ).multiply(qw.setFromAxisAngle(UP,-(steer||0)*.2)).multiply(bqI);return p},update(st){
   wR.userData.spin.rotation.z=-st.spin[0];wF.userData.spin.rotation.z=-st.spin[1];
   const C=st.C||{};
   wF.userData.spin.rotation.x=C.bent?.05*Math.sin(st.spin[1]):0;
@@ -1005,7 +1007,8 @@ function makeRider(JC='#f2c230'){
  const FPHIDE=['pack','belly','chest','hip','neck','head','helm','uaR','uaL','shR','shL','elR','elL','thR','thL','snR','snL','knR','knL','shoeR','shoeL'];
  let HB=null;if(PEO.ready){for(const k of FPHIDE)g.remove(P[k]);HB=riderBody(g,JC)}
  return{group:g,body:HB,fp(on){if(HB){HB.mesh.visible=!on;HB.proxy.visible=on;P.faR.visible=P.faL.visible=P.cuR.visible=P.cuL.visible=on;return}for(const k of FPHIDE)P[k].visible=!on},set(p){
-  if(HB){p.wR=p.hR.clone().add(V3(HAND_WR.x,HAND_WR.y,HAND_WR.z));p.wL=p.hL.clone().add(V3(HAND_WR.x,HAND_WR.y,-HAND_WR.z));HB.set(p,p.yaw||0)}
+  if(p.sq)for(const k of['hR','hL'])p[k].sub(p.sp).applyQuaternion(p.sq).add(p.sp);const WR=s=>{const v=V3(HAND_WR.x,HAND_WR.y,HAND_WR.z*s);return p.sq?v.applyQuaternion(p.sq):v};
+  if(HB){p.wR=p.hR.clone().add(WR(1));p.wL=p.hL.clone().add(WR(-1));HB.set(p,p.yaw||0)}
   const up=_a.subVectors(p.sh,p.hip).normalize(),q=new THREE.Quaternion().setFromUnitVectors(UP,up);
   P.hip.position.copy(p.hip);P.hip.quaternion.copy(q);
   P.belly.position.copy(p.hip).lerp(p.sh,.35);P.belly.quaternion.copy(q);
@@ -1014,9 +1017,9 @@ function makeRider(JC='#f2c230'){
   bone(P.neck,p.sh.clone().addScaledVector(up,.05),p.hd);
   P.head.position.copy(p.hd);P.helm.position.copy(p.hd).add(V3(-.005,.015,0));P.helm.rotation.z=Math.atan2(up.x,up.y)*-.4;
   for(const [s,h,ua,fa,sh,el,cu,hd] of [[1,p.hR,P.uaR,P.faR,P.shR,P.elR,P.cuR,P.hR],[-1,p.hL,P.uaL,P.faL,P.shL,P.elL,P.cuL,P.hL]]){
-   const S=p.sh.clone().add(V3(0,0,s*.19)),hm=hd.userData.m;const wr=hm?h.clone().add(V3(HAND_WR.x,HAND_WR.y,HAND_WR.z*s)):h;const r=ik(S,wr,.31,hm?.265:.3,V3(-.3,-.6,s));
+   const S=p.sh.clone().add(V3(0,0,s*.19)),hm=hd.userData.m;const wr=hm?h.clone().add(WR(s)):h;if(p.sq)hd.quaternion.copy(p.sq);else hd.quaternion.identity();const r=ik(S,wr,.31,hm?.265:.3,V3(-.3,-.6,s));
    sh.position.copy(S);el.position.copy(r.j).add(V3(-.012,0,0));bone(ua,S,r.j);
-   if(hm){const fd=r.e.clone().sub(r.j).normalize();bone(fa,r.j,r.e.clone().addScaledVector(fd,.017));bone(cu,r.e.clone().addScaledVector(fd,-.02),r.e.clone().addScaledVector(fd,.012));hd.position.copy(r.e).sub(V3(HAND_WR.x,HAND_WR.y,HAND_WR.z*s));
+   if(hm){const fd=r.e.clone().sub(r.j).normalize();bone(fa,r.j,r.e.clone().addScaledVector(fd,.017));bone(cu,r.e.clone().addScaledVector(fd,-.02),r.e.clone().addScaledVector(fd,.012));hd.position.copy(r.e).sub(WR(s));
     const MI=hm.morphTargetInfluences;MI[0]=p.brake||0;MI[1]=p.open||0;MI[2]=0;continue}
    const w=r.j.clone().lerp(r.e,.86);bone(fa,r.j,w);bone(cu,w,r.j.clone().lerp(r.e,.97));hd.position.copy(r.e);hd.userData.lf.position.x=-.026*(p.brake||0);hd.userData.lf.rotation.z=-.2*(p.brake||0);
   }
@@ -1720,7 +1723,7 @@ function render3D(dt){
  g.leanV+=(((ctrl.fwd?1:0)-(ctrl.back?1:0))*(g.dead||!playing?0:1)-g.leanV)*Math.min(1,dt*8);
  if(g.dead&&!g.cr&&dt)crashStart(g,W,_f,g.vx*K,-g.vy*K,g.crBack);
  if(g.cr&&dt){const s0=g.cr.s0??(g.cr.s0=s),p0=g.cr.p0||(g.cr.p0=W.rig.position.clone()),f0=g.cr.f0||(g.cr.f0=_f.clone()),x0=g.T.P[0][0];crashStep(g,dt,(x,z)=>-groundY(g.T,x0+(s0+(x-p0.x)*f0.x+(z-p0.z)*f0.z)/K)*K)}
- const pose=g.cr?riderPose('crash',.5,g.crank,0):riderPose(id,prog,g.crank,g.leanV,g.footK,g.brakeV);g.rd.set(pose);
+ const pose=g.cr?riderPose('crash',.5,g.crank,0):riderPose(id,prog,g.crank,g.leanV,g.footK,g.brakeV);if(!g.cr)g.bm.grip(pose,g.ground?g.steerV:0);g.rd.set(pose);
  const fp=camMode===0&&!g.cr;g.rd.fp(fp);
  g.aCam+=(g.a-g.aCam)*Math.min(1,dt*12);if(!dt)g.aCam=g.a;
  const sp=clamp(Math.abs(g.vx)/g.B.speed,0,1.3);
@@ -3767,7 +3770,7 @@ function owRender(dt){
  const pose=o.cr?riderPose('crash',.5,o.crank,0):riderPose(id,prog,o.crank,o.leanV,o.footK,o.brakeV);
  // הרגליים בולעות יחד עם הבולמים: הגוף מתכופף לפי עומק הדחיסה
  if(o.sus&&!o.cr){const S=o.sus,k=clamp((S.F.d+S.R.d)/((S.F.rig?.06:S.F.T)+(S.R.rig?.06:S.R.T)),0,1),ck=k*k*.16;o.ck=(o.ck||0)+(ck-(o.ck||0))*Math.min(1,dt*10);pose.hip.y-=o.ck;pose.sh.y-=o.ck*.85;pose.hd.y-=o.ck*.8;pose.hip.x-=o.ck*.3}
- o.rd.set(pose);
+ if(!o.cr)o.bm.grip(pose,o.ground?o.steerV:0);o.rd.set(pose);
  const fp=camMode===0&&!o.cr;o.rd.fp(fp);
  o.rollV+=((o.ground&&!o.dead?o.steerV*Math.min(1,Math.abs(o.v)/7)*.38:0)-o.rollV)*Math.min(1,dt*6);
  const pS=o.pSus??p;o.aCam+=(pS-o.aCam)*Math.min(1,dt*12);if(!dt)o.aCam=pS;
