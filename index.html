@@ -1537,9 +1537,16 @@ function makeDust(sc,color){
   update(dt){for(let j=0;j<N;j++){if(life[j]<=0){col[j*4+3]=0;continue}life[j]-=dt*.9;vel[j*3+1]-=1.5*dt;for(let a=0;a<3;a++){vel[j*3+a]*=1-1.8*dt;pos[j*3+a]+=vel[j*3+a]*dt}col[j*4]=color.r;col[j*4+1]=color.g;col[j*4+2]=color.b;col[j*4+3]=Math.max(0,life[j])*.55}
    g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true}};
 }
+/* שחרור מלא של עולם: כל מה שעלה לכרטיס המסך נרשם כאן (three מוסיף מאזין dispose בהעלאה).
+   מה שמשותף לכמה עולמות פשוט עולה שוב בציור הבא. */
+const GPUREG=new Set();
+for(const C of[THREE.BufferGeometry,THREE.Texture,THREE.InstancedMesh]){const add=THREE.EventDispatcher.prototype.addEventListener;C.prototype.addEventListener=function(t,f){if(t==='dispose')GPUREG.add(this);return add.call(this,t,f)}}
+function purgeGPU(rig){const keep=new Set();if(rig)rig.traverse(o=>{if(o.geometry)keep.add(o.geometry);if(o.isInstancedMesh)keep.add(o);if(o.skeleton&&o.skeleton.boneTexture)keep.add(o.skeleton.boneTexture);for(const m of[].concat(o.material||[]))for(const k in m)if(m[k]&&m[k].isTexture)keep.add(m[k])});
+ for(const x of[...GPUREG])if(!keep.has(x)&&!x.isRenderTargetTexture&&!x.isDepthTexture){GPUREG.delete(x);x.dispose()}}
 function disposeWorld(W){
  W.scene.remove(W.rig);
  W.scene.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&!m.map.userData.keep)m.map.dispose();m.dispose()})});
+ purgeGPU(W.rig);
 }
 
 /* ============================================================
@@ -3615,7 +3622,7 @@ let OW_SI=0,OW_TK=0;async function startOW(mapId='pump',si=0){OW_SI=si;/* שתי
  ['ovPause','ovEnd','ovStart'].forEach(id=>$('#'+id).classList.remove('on'));playing=false;
  /* הידיים נטענות עם פתיחת הדף; מחכים להן עד 4 שנ' כדי שלא יתחלפו באמצע */await Promise.race([Promise.all([loadHands(),loadPeople()]),new Promise(r=>setTimeout(r,4000))]);
  setTimeout(()=>{if(tk!==OW_TK)return;
-  __s.gap=Math.round(performance.now()-__t0);ensureGL();if(G&&G.W)disposeWorld(G.W);
+  __s.gap=Math.round(performance.now()-__t0);ensureGL();if(G&&G.W)disposeWorld(G.W);G=null;/* שהעולם הישן ישתחרר מהזיכרון כבר בזמן הבנייה */
   const B=curBike(),W=buildOW(R,mapId);R.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(3.4e6/(innerWidth*innerHeight))));cam.far=mapId==='city'?720:4000;cam.updateProjectionMatrix();if(mapId==='city'&&W.sky)W.sky.scale.setScalar(.68);qSet(QUAL.lvl);QG.hold=4; // הערפל מלא מ-650 מ', אין טעם לצייר רחוק יותר
   const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B)),rd=GAME_RIDER||(GAME_RIDER=makeRider(MP.col||undefined));
   G={ow:true,W,B,C:curCond(),bm,rd,x:0,y:0,z:0,psi:0,v:0,vy:0,vh:0,a:0,w:0,wa:0,waV:0,slope:0,ground:true,airT:0,airRot:0,yawB:0,trick:null,combo:[],comboPts:0,pts:0,crashes:0,t:0,dead:false,deadT:0,land:null,landFx:0,shake:0,crank:0,aCam:0,leanV:0,leanS:0,steerV:0,rollV:0,vx:0,spin:[0,0],wt:[1,1],wheT:0,noseT:0,done:false,hard:0,T:{zones:[]},u:0,cp:0,li:-1,L:{theme:mapId==='pump'?0:2,name:MAP.name}};
