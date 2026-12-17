@@ -3,7 +3,7 @@
 import { models } from './traffic-models.js';
 export default function (A) {
   const { THREE } = A, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const { types, mats, PAL, MP } = models(A);
+  const { types, mats, PAL, MP, pickup } = models(A);
 
   /* ---------- גרף ---------- */
   const RANK = { trunk: 5, trunk_link: 4, primary: 5, primary_link: 4, secondary: 4, secondary_link: 3, tertiary: 3, tertiary_link: 2, unclassified: 2, road: 2, residential: 1, living_street: 0 };
@@ -186,5 +186,5 @@ export default function (A) {
     for (const k in I) { const q = I[k]; for (const m of [q.b, q.r]) if (m) { m.count = q.i; m.visible = q.i > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.userData.fx.needsUpdate = true; } q.w.count = q.j; q.w.visible = q.j > 0; q.w.instanceMatrix.needsUpdate = true; }
     if (D.sig) { let ch = false; D.sig.forEach((s, i) => { const p = s.c ? phase(s.c, D.t)[s.a] : 2, j2 = 2 - p; if (p === s.s) return; s.s = p; ch = true; for (let j = 0; j < 3; j++) cc[j === (p === 0 ? 0 : p === 1 ? 1 : 2) ? j : 3].toArray(D.lamp.instanceColor.array, (i * 3 + j) * 3); }); if (ch) D.lamp.instanceColor.needsUpdate = true; }
   };
-  return { build, step, types, mats, graph };
+  return { build, step, types, mats, graph, pickup };
 }

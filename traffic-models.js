@@ -27,7 +27,7 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
     const shape = (x, y) => (y > belt - .05 ? 1 - (y - belt + .05) * .3 : 1 - .07 * ((y - .7) / .45) ** 2) * (1 - .055 * Math.abs(x / hl) ** 4);
     const ext = (P, w, be, seg) => { const c = new THREE.CatmullRomCurve3(P.map(([x, y]) => V(x, y, 0)), true, 'catmullrom', .25).getPoints(P.length * 3), s = new THREE.Shape(); c.forEach((q, i) => i ? s.lineTo(q.x, q.y) : s.moveTo(q.x, q.y)); const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * be, bevelEnabled: true, bevelThickness: be, bevelSize: be * .6, bevelOffset: -be * .3, bevelSegments: seg, curveSegments: 2 }); g.translate(0, 0, -(w - 2 * be) / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * shape(p.getX(i), p.getY(i))); return smoothN(g.index ? g.toNonIndexed() : g, .55); };
     const arch = x => { const a = []; for (let i = 0; i <= 6; i++) { const t = Math.PI * (1 - i / 6); a.push([x + Math.cos(t) * (R + .07), yb + Math.sin(t) * (R * 2 + .05 - yb)]); } return a; };
-    L.push(tint(ext([[-hl + .06, yb + .03], [-hl, .6 + sus], [-hl + .03, belt - .12], [r[0] - .05, belt - .02], [-.3, belt], [f[0] - .15, belt - .02], [f[0] + .35, hood], [hl - .28, hood - .12], [hl - .03, .68 + sus], [hl - .03, yb + .06], ...arch(ax).reverse(), ...arch(-ax).reverse()], W, .13, 3), '#fff', 1));
+    L.push(tint(ext([[-hl + .06, yb + .03], [-hl, .6 + sus], ...(o.bed ? [[-hl + .03, .74 + sus], [r[0] - .2, .76 + sus], [r[0] - .1, belt - .06]] : [[-hl + .03, belt - .12], [r[0] - .05, belt - .02]]), [-.3, belt], [f[0] - .15, belt - .02], [f[0] + .35, hood], [hl - .28, hood - .12], [hl - .03, .68 + sus], [hl - .03, yb + .06], ...arch(ax).reverse(), ...arch(-ax).reverse()], W, .13, 3), '#fff', 1));
     const gw = W * .965, md = (r[1] + f[1]) / 2; L.push(tint(ext([[r[0], belt - .04], [r[1] - .02, roof - .07], [md, roof - .035], [f[1] + .02, roof - .08], [f[0] + .03, belt - .04]], gw, .05, 2), GL, 6));
     L.push(tint(ext([[r[1] - .1, roof - .1], [r[1] + .05, roof - .015], [md, roof + .02], [f[1] - .12, roof - .02], [f[1] + .05, roof - .095], [md, roof - .07]], gw * 1.005, .07, 2), '#fff', 1));
     const zs = (x, y, w = W) => w / 2 * shape(x, y) + .006;
@@ -43,6 +43,8 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
       for (const x of [ax, -ax]) disc(L, R + .06, .22, '#060707', x, R, s * (W / 2 - .17), 18);
     }
     box(L, .05, .17, W * .56, '#0a0b0c', hl - .035, .53 + sus, 0); box(L, .05, .07, W * .42, '#1b1d1f', hl - .05, .7 + sus, 0); box(L, .035, .11, .52, '#b79a1c', hl - .01, .45 + sus, 0); box(L, .035, .11, .52, '#b79a1c', -hl, o.py || .62, 0); box(L, .05, .14, W * .7, '#131415', -hl + .05, yb + .1, 0); box(L, .05, .035, .3, '#4c0d0a', r[1] - .02, roof - .04, 0, 2);
+    /* ארגז פתוח של טנדר: דפנות, דלת אחורית, רצפה כהה וקשת מאחורי התא */
+    if (o.bed) { const x0 = -hl + .04, x1 = r[0] - .08, yl = .74 + sus, h = belt - yl - .02, l = x1 - x0; box(L, l - .06, .03, W - .16, '#1b1c1d', (x0 + x1) / 2, yl + .05, 0); for (const s of [-1, 1]) { rbox(L, l, h, .09, .03, '#fff', (x0 + x1) / 2, yl + h / 2, s * (W / 2 - .09), 1); box(L, l, .035, .12, '#17181a', (x0 + x1) / 2, yl + h + .01, s * (W / 2 - .09)); tube(L, [x1 + .0, yl + h, s * (W / 2 - .12)], [x1 + .05, roof - .02, s * (W / 2 - .3)], .035, '#17181a'); } rbox(L, .08, h + .02, W - .12, .03, '#fff', x0 + .02, yl + h / 2, 0, 1); box(L, .02, .06, .3, '#17181a', x0 - .025, yl + h - .1, 0); tube(L, [x1 + .05, roof - .02, -W / 2 + .3], [x1 + .05, roof - .02, W / 2 - .3], .035, '#17181a'); }
     if (o.rails) for (const s of [-1, 1]) tube(L, [r[1] + .15, roof + .05, s * W * .37], [f[1] - .25, roof + .05, s * W * .37], .018, '#2b2d30');
     return { geo: mergeGeo(L), len, wid: W, wb, R, wz: W / 2 - .13, ww: .22 };
   };
@@ -119,5 +121,7 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
     };
     b.customProgramCacheKey = () => 'traffic1'; const w = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 }); b.userData.keep = w.userData.keep = true; return MAT = { b, w };
   };
-  return { types, mats, PAL, MP };
+  /* טנדר דאבל-קבינה. לא נוסע בתנועה הרגילה, רק בסטורי מוד */
+  let PK = null; const pickup = () => { if (PK) return PK; const q = carBody({ L: 5.25, W: 1.86, hood: 1.12, belt: 1.16, roof: 1.79, f: [1.42, .74], r: [-.74, -.6], bp: .3, bp2: -.5, wb: 3.12, R: .37, c: .12, sus: .13, ty: .83, th: .2, py: .56, bed: 1 }); q.wheel = wheelG(q.R, q.ww, 6); return PK = q; };
+  return { types, mats, PAL, MP, pickup };
 }

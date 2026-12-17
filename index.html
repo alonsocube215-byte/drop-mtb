@@ -235,21 +235,22 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 .bmBar button.on{background:#e2732a;border-color:#ffb27d}#bmTp{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:min(380px,calc(100% - 24px));display:none;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:rgba(14,24,19,.94);color:#f4efe4;box-shadow:0 10px 34px rgba(0,0,0,.45);font:600 15px Heebo}#bmTp.on{display:flex}#bmTp b{font:700 16px Rubik}#bmTpL{display:flex;flex-direction:column;gap:6px;max-height:min(260px,36vh);overflow-y:auto}#bmTpL:empty{display:none}#bmTpL button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#1d2f25;color:#fff;font:600 15px Heebo;cursor:pointer;text-align:start}#bmTpL button.on{border-color:#ff9d4d;background:#4a2d17}#bmTpL button:disabled{opacity:.5;cursor:default}#bmTpL i{width:12px;height:12px;border-radius:50%;flex:none}#bmTpL small{margin-inline-start:auto;color:#b9c8bd;font-weight:500}.bmTpA{display:flex;gap:8px}.bmTpA button{flex:1;height:46px;border-radius:12px;border:0;font:700 16px Rubik;cursor:pointer;background:#24382d;color:#fff}#bmTpOk{background:#e2732a}#bmTpOk:disabled{opacity:.45;cursor:default}#bmTp button:focus-visible{outline:2px solid #f6c544}
 .bmPois{position:absolute;bottom:14px;left:12px;right:12px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.bmPois button{white-space:nowrap;flex:none;background:rgba(14,24,19,.85)}
 #mini{position:absolute;top:64px;left:14px;width:160px;height:160px;display:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
-@media (pointer:coarse){#mini{width:110px;height:110px;top:110px}}
+#mapBtn{position:absolute;top:230px;left:14px;width:160px;display:none;pointer-events:auto;cursor:pointer;padding:7px 8px;border:0;border-radius:12px;background:rgba(10,12,11,.72);color:#fff;font:700 14px Heebo;white-space:nowrap}#mapBtn:hover{background:#ff9d4d;color:#14100c}#mapBtn kbd{display:inline-block;padding:0 6px;margin-inline-end:4px;border-radius:5px;background:rgba(255,255,255,.2);font:inherit}body.storyOn #mapBtn,body.storyOn #bMapP,body.storyOn .tpP{display:none!important}
+@media (pointer:coarse){#mini{width:110px;height:110px;top:110px}#mapBtn{top:226px;width:110px;font-size:12px;padding:8px 4px}#mapBtn kbd{display:none}}
 #load{position:absolute;inset:0;display:none;place-items:center;background:#09130f;font:700 20px Rubik;color:var(--mute)}
 #load.on{display:grid;z-index:60}#load>div{display:grid;justify-items:center;gap:14px}#load img{width:min(520px,80vw);height:auto;-webkit-mask:radial-gradient(closest-side,#000 74%,transparent 100%);mask:radial-gradient(closest-side,#000 74%,transparent 100%)}
 </style>
 <canvas id="cv"></canvas>
 <div id="vig"></div><div id="hit"></div>
 <div id="hud"><span class="chip" id="hudName"></span><span class="chip" id="hudMp" style="display:none"></span><div id="prog"><i></i></div><span class="chip">₪ <b id="hudMoney">0</b></span><span class="chip">נק׳ <b id="hudPts">0</b></span><button id="bCam" title="החלפת מצלמה (C)">🎥</button><button id="bPause" aria-label="השהיה">⏸</button></div>
-<canvas id="mini" width="160" height="160" title="מפה גדולה (M)"></canvas>
+<canvas id="mini" width="160" height="160" title="מפה גדולה (M)"></canvas><button id="mapBtn" type="button"><kbd>M</kbd> מפה והשתגרות</button>
 <div id="bigMap"><canvas id="bmCv"></canvas><div class="bmBar"><b>מפת ראש העין</b><span class="bmHint">גוררים כדי לזוז · גלגלת או +/− לזום · M או Esc לסגירה</span><span class="bmSp"></span><button data-z="1" aria-label="זום פנימה">+</button><button data-z="-1" aria-label="זום החוצה">−</button><button data-me>איפה אני</button><button data-tp class="bmTpB">השתגרות</button><button data-tf class="bmTpB">השתגרות לחבר</button><button data-x aria-label="סגירה">✕</button></div><div class="bmPois" id="bmPois"></div><div id="bmTp" role="dialog" aria-live="polite"><b id="bmTpT"></b><div id="bmTpL"></div><div class="bmTpA"><button id="bmTpOk">אישור</button><button id="bmTpNo">ביטול</button></div></div></div>
 <div id="spd"><span id="spdT"></span><b id="spdN">0</b><small>KM/H</small></div>
 <div id="pops"></div>
 <div id="tt"></div>
 <div id="tc"><div><button data-c="left" aria-label="פנייה שמאלה">◀</button><button data-c="right" aria-label="פנייה ימינה">▶</button></div><div><button data-c="back" aria-label="הישענות אחורה / וילי">↶</button><button data-c="fwd" aria-label="הישענות קדימה">↷</button><button id="bHop" aria-label="הופ">⤒</button><button data-c="brake" aria-label="ברקס">■</button><button data-c="gas" aria-label="גז">▲</button></div></div>
 <div class="ov" id="ovStart"><div class="card"><h2 id="stName"></h2><p id="stDesc" style="margin:0"></p><p class="help" style="color:var(--ink)"><b>W</b> גז · <b>רווח</b> הופ · <b>S</b> ברקס · <b>↑ ↓</b> הישענות (<b>↓</b> על הקרקע = וילי) · <b>← →</b> פניות, באוויר 360 · <b>1–5</b> טריקים · <b>C</b> מצלמה. טריק חייב להיגמר לפני הנחיתה!</p><div class="btns"><button class="pri" id="bStart">יאללה!</button></div></div></div>
-<div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div class="btns" id="gfxQ"><span style="opacity:.75">גרפיקה:</span><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><div class="volQ"><label for="vol">ווליום</label><button id="volM" type="button" aria-label="השתקה" aria-pressed="false"></button><input id="vol" type="range" min="0" max="150" step="1" value="100"><output id="volN" for="vol">100%</output></div><div class="btns" id="catQ"><span style="opacity:.75">סאונד:</span><button id="bCat" role="switch" aria-checked="true" title="הסאונד שמתנגן כשיורדים את סט המדרגות בגינת תדהר">אני מסוגלת: פועל</button></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
+<div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bMapP" style="display:none">מפה גדולה</button><button id="bTpP" class="tpP" style="display:none">השתגרות</button><button id="bTfP" class="tpP" style="display:none">השתגרות לחבר</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div class="btns" id="gfxQ"><span style="opacity:.75">גרפיקה:</span><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><div class="volQ"><label for="vol">ווליום</label><button id="volM" type="button" aria-label="השתקה" aria-pressed="false"></button><input id="vol" type="range" min="0" max="150" step="1" value="100"><output id="volN" for="vol">100%</output></div><div class="btns" id="catQ"><span style="opacity:.75">סאונד:</span><button id="bCat" role="switch" aria-checked="true" title="הסאונד שמתנגן כשיורדים את סט המדרגות בגינת תדהר">אני מסוגלת: פועל</button></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
 <div class="ov" id="ovEnd"><div class="card" id="endCard"></div></div>
 <div id="load"><div><img src="logo.webp" alt="שבילי פשע ראש העין"><span id="loadT">בונה את ראש העין…</span></div></div>
 </section>
@@ -257,6 +258,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 <script type="module">
 import * as THREE from 'three';
 import trafficKit from './traffic.js';
+import SPK from './stairpark.js';
 
 const $=s=>document.querySelector(s);
 const TAU=Math.PI*2,GRAV=900,WB=34,AX=14,WR=17,INERT=1100;
@@ -1549,7 +1551,7 @@ function pop(txt,c,big){const d=document.createElement('div');d.className='pp'+(
 function flash(){const h=$('#hit');h.classList.remove('on');void h.offsetWidth;h.classList.add('on')}
 function startLevel(i){
  const L=LEVELS[i],T=build(L),B=curBike();
- MODE='level';$('#prog').style.display='';$('#mini').style.display='none';$('#owTp').style.display='none';
+ MODE='level';$('#prog').style.display='';$('#mini').style.display=$('#mapBtn').style.display=$('#bMapP').style.display=$('#bTpP').style.display=$('#bTfP').style.display='none';$('#owTp').style.display='none';
  show('play');$('#load').classList.add('on');
  ['ovPause','ovEnd','ovStart'].forEach(id=>$('#'+id).classList.remove('on'));playing=false;
  setTimeout(()=>{
@@ -1855,11 +1857,11 @@ function quitPlay(){playing=false;sndSet(0,false);save();goHub()}
 const LK={y:0,p:0,t:9};
 const lkOn=()=>playing&&MODE==='ow'&&camMode===1&&G&&G.W&&!G.cr&&!BM.open&&!(inStory()&&(STORY.cut||STORY.foot));
 const lkMove=(x,y,k)=>{LK.y=((LK.y+x*k+Math.PI)%TAU+TAU)%TAU-Math.PI;LK.p=clamp(LK.p+y*k*.7,-.5,.85);LK.t=0};
-addEventListener('mousemove',e=>{if(Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;if(lkOn())lkMove(e.movementX,e.movementY,.0034);else if(playing&&inStory()&&STORY.foot&&!STORY.cut&&!STORY.fight)STORY.foot.yaw+=e.movementX*.0034});
-{const cv=document.getElementById('cv');let t=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){t=[e.clientX,e.clientY,e.pointerId];return}if(lkOn()&&cv.requestPointerLock)try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}});
+addEventListener('mousemove',e=>{if(Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;/* מעל המיני-מפה והכפתורים המצלמה לא זזה */if(!document.pointerLockElement&&e.target&&e.target.id!=='cv')return;if(lkOn())lkMove(e.movementX,e.movementY,.0034);else if(playing&&inStory()&&STORY.foot&&!STORY.cut&&!STORY.fight)STORY.foot.yaw+=e.movementX*.0034});
+{const cv=document.getElementById('cv');let t=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){t=[e.clientX,e.clientY,e.pointerId];return}held=lkOn()&&e.button===0?1:0;hm=0});/* נעילה רק בזמן גרירה, כדי שהסמן יישאר חופשי ללחוץ על המיני-מפה */let held=0,hm=0;addEventListener('mousemove',e=>{if(held!==1||!lkOn()||!cv.requestPointerLock)return;if(!(e.buttons&1)){held=0;return}hm+=Math.abs(e.movementX)+Math.abs(e.movementY);if(hm<8)return;held=2;try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}});const rel=()=>{held=0;if(document.pointerLockElement===cv){me=true;document.exitPointerLock()}};addEventListener('mouseup',rel);addEventListener('blur',rel);
  addEventListener('pointermove',e=>{if(!t||e.pointerId!==t[2])return;if(lkOn())lkMove(e.clientX-t[0],e.clientY-t[1],.007);t[0]=e.clientX;t[1]=e.clientY});for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(t&&e.pointerId===t[2])t=null});
  /* Esc משחרר את העכבר: עוצרים את המשחק, כמו Esc רגיל. ובכל מסך אחר העכבר משתחרר לבד */
- let me=false;document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==cv&&!me&&playing&&lkOn())pause(true);me=false});
+ let me=false;document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv){me=false;if(!held)rel();return}if(document.pointerLockElement!==cv&&!me&&playing&&lkOn())pause(true);me=false});
  setInterval(()=>{if(document.pointerLockElement===cv&&!lkOn()){me=true;document.exitPointerLock()}},120)}
 function toggleCam(){camMode=1-camMode;if(G&&G.W&&!playing)(MODE==='ow'?owRender:render3D)(0)}
 
@@ -2706,6 +2708,7 @@ MAPS.city={
   if(x<this.PX-55&&x>this.PX-195&&z>this.PZ-35&&z<this.PZ+135)h+=qCliff(x-this.PX,z-this.PZ);
   const td=tdH(x,z);if(td)h=td.h*(1-td.w)+h*td.w;
   {const k=casW(x,z);if(k>0)h=h*(1-k)+k*this.casF}
+  if(x>-14.4&&x<130&&z>-361&&z<-50){h=SPK.H(x,z,h);if(SPK.in)return h}
   if(this.hasMo&&!this.noMo)for(const c of this.cell(x,z)){if(c.mo){const m=c.mo,d=Math.hypot(x-m.x,z-m.z);if(d<m.r)h+=m.h*(1-(d/m.r)**2)**1.6}
    else if(c.lot&&c.lot.pad){const l=c.lot,dx=x-l.cx,dz=z-l.cz,u=dx*l.ca+dz*l.sa,v=-dx*l.sa+dz*l.ca;if(Math.abs(u)<l.L/2&&Math.abs(v)<l.W/2){let p=l.pad;const N=l.notch;
     if(N){const d=(x-N.x)*N.nx+(z-N.z)*N.nz,q=(x-N.x)*N.nx2+(z-N.z)*N.nz2;if(Math.abs(q)<1.3&&d<N.n*.32)p=Math.min(p,N.y0+Math.min(N.n,Math.floor(Math.max(0,d)/.32)+1)*.15)}
@@ -2738,7 +2741,8 @@ MAPS.city={
  roadAt(x,z){let best=null,bd=1e9;for(const c of this.cell(x,z)){if(!c.r)continue;const r=c.r,[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t);
   const car=r.w>=6,lim=r.w/2+(car&&!r.ow?2.6:car&&r._sides&&r._sides.includes((dx*(z-az)-dz*(x-ax))<0?1:-1)?(r._ext?r._ext.w:2.6):0);if(d<lim&&(d<bd)){bd=d;best={r,d,side:car&&d>r.w/2}}}return best},
  surf(x,z){
-  if(this.shW(x,z)>.99)return MAPS.shafir.surf(x,z);
+  if(x>-14.4&&x<130&&z>-361&&z<-50){const s=SPK.S(x,z);if(s)return s}
+  if(this.shW(x,z)>.99&&dYal(x,z)>-20.6)return dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z);
   for(const c of this.cell(x,z))if(c.st&&pip(c.st,x,z))return'stairs';
   const LB=this.lotBB,lx=x-this.PX,lz=z-this.PZ;if(x>LB[0]&&x<LB[1]&&z>LB[2]&&z<LB[3]&&(pip(MAPS.pump.lot,lx,lz)||dPoly(MAPS.pump.lot,lx,lz)<2.8))return MAPS.pump.surf(lx,lz);
   if(tnCut(x,z)>.05)return'tpave';
@@ -2761,7 +2765,7 @@ MAPS.city={
   const shZones=W.zones,shLoops=W.loops,shScoot=W.scootLoops;
   __T('// ---- רשתות שטח: גסה לכל האזור, עדינה ');
   // ---- רשתות שטח: גסה לכל האזור, עדינה לשפיר, עדינה לפאמפ
-  const E=C.elev;this.grids=[[E.x0,E.x1,E.z0,E.z1,5,false,(x,z)=>(()=>{const q=shAB(x,z);return Math.abs(q.b)<10&&q.a>-7&&q.a<SH_ST.len+7})()?3:(x>this.PX-178&&x<this.PX-62&&z>this.PZ-28&&z<this.PZ+92)?2.2:(x>-210&&x<-145&&z>237&&z<335)?5:this.shW(x,z)>.98||pip(this.lotW,x,z)||(x>-185&&x<-55&&z>110&&z<240)?.35:casW(x,z)>0?1.3:(x>-2114&&x<-2036&&z>546&&z<620)?.15:0,(x,z)=>this.surfNat(x,z)],[this.PX-183,this.PX-58,this.PZ-33,this.PZ+97,1.25,false,null,(x,z)=>this.surfNat(x,z)],[-2115,-2035,545,621,1,false,null,(x,z)=>this.surfNat(x,z)],[-185,-55,110,240,1,false,(x,z)=>(x>-151&&x<-103&&z>151&&z<207)?.9:0,(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-210,-145,237,335,.5,true,(x,z)=>{const q=tnSL(x,z),dep=tnDepth(q.s),a=Math.abs(q.l);return(dep>0&&a>=TN.hw&&a<TN.hw+.75)?dep:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-151,-103,151,207,.3,true,(x,z)=>{const{u,v}=tdUV(x,z),q=srAL(u,v);return(q.a>TD_SR.u0-.1&&q.a<TD_SR.u0+TD_SR.n*TD_SR.tr&&Math.abs(q.l)<TD_SR.hw+.12)?.3:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[SH_PG[0]-15,SH_PG[0]+15,SH_PG[1]-15,SH_PG[1]+15,.3,false,null,(x,z)=>this.shW(x,z)>.98?MAPS.shafir.surf(x,z):this.surfNat(x,z)],[-165,165,-95,150,1,false,(x,z)=>{const q=shAB(x,z);if(Math.abs(q.b)<3.95&&q.a>-.2&&q.a<SH_ST.len+.2){const g=SH_ST.segs.find(s=>!s.step&&s.a1-s.a0>4.5&&(s.big||s.a0<14)&&q.a>s.a0+.9&&q.a<s.a1-.9);return g?(Math.abs(q.b)<2.1?.5:.05):.55}return (x>-185&&x<-55&&z>110&&z<240)?.3:Math.abs(x-SH_PG[0])<14.2&&Math.abs(z-SH_PG[1])<14.2?.12:0},(x,z)=>this.shW(x,z)>.98?MAPS.shafir.surf(x,z):this.surfNat(x,z)]];
+  const E=C.elev;this.grids=[[E.x0,E.x1,E.z0,E.z1,5,false,(x,z)=>(()=>{const q=shAB(x,z);return Math.abs(q.b)<10&&q.a>-7&&q.a<SH_ST.len+7})()?3:SPK.sinkC(x,z)?SPK.sinkC(x,z):(x>this.PX-178&&x<this.PX-62&&z>this.PZ-28&&z<this.PZ+92)?2.2:(x>-210&&x<-145&&z>237&&z<335)?5:this.shW(x,z)>.98||pip(this.lotW,x,z)||(x>-185&&x<-55&&z>110&&z<240)?.35:casW(x,z)>0?1.3:(x>-2114&&x<-2036&&z>546&&z<620)?.15:0,(x,z)=>this.surfNat(x,z)],[this.PX-183,this.PX-58,this.PZ-33,this.PZ+97,1.25,false,null,(x,z)=>this.surfNat(x,z)],[-2115,-2035,545,621,1,false,null,(x,z)=>this.surfNat(x,z)],[-185,-55,110,240,1,false,(x,z)=>(x>-151&&x<-103&&z>151&&z<207)?.9:0,(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-210,-145,237,335,.5,true,(x,z)=>{const q=tnSL(x,z),dep=tnDepth(q.s),a=Math.abs(q.l);return(dep>0&&a>=TN.hw&&a<TN.hw+.75)?dep:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-151,-103,151,207,.3,true,(x,z)=>{const{u,v}=tdUV(x,z),q=srAL(u,v);return(q.a>TD_SR.u0-.1&&q.a<TD_SR.u0+TD_SR.n*TD_SR.tr&&Math.abs(q.l)<TD_SR.hw+.12)?.3:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[SH_PG[0]-15,SH_PG[0]+15,SH_PG[1]-15,SH_PG[1]+15,.3,false,null,(x,z)=>this.shW(x,z)>.98&&dYal(x,z)>-20.6?dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z):this.surfNat(x,z)],...SPK.tiles.map(t=>[...t,.6,true,(x,z)=>SPK.sink(x,z),null]),[-165,165,-95,150,1,false,(x,z)=>{const sk=SPK.sinkC(x,z);if(sk)return Math.min(1,sk);const q=shAB(x,z);if(Math.abs(q.b)<3.95&&q.a>-.2&&q.a<SH_ST.len+.2){const g=SH_ST.segs.find(s=>!s.step&&s.a1-s.a0>4.5&&(s.big||s.a0<14)&&q.a>s.a0+.9&&q.a<s.a1-.9);return g?(Math.abs(q.b)<2.1?.5:.05):.55}return (x>-185&&x<-55&&z>110&&z<240)?.3:Math.abs(x-SH_PG[0])<14.2&&Math.abs(z-SH_PG[1])<14.2?.12:0},(x,z)=>this.shW(x,z)>.98&&dYal(x,z)>-20.6?dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z):this.surfNat(x,z)]];
   __T('// ---- כבישים ומדרכות כרצועות שעוקבות א');
   // ---- כבישים ומדרכות כרצועות שעוקבות אחרי השטח
   const strips={xz:[],srv:[],asph:[],side:[],foot:[],cyc:[],dirt:[],bay:[],herz:[],sand:[],cob:[],turf:[],td:[],xpav:[],brk:[],nob:[],rose:[],pink:[],brkp:[],xc:[],xs:[]};
@@ -2794,7 +2798,8 @@ MAPS.city={
    if(!any)return;const p2=[...P],u2=[...U],i2=[];for(let t=0;t<I.length;t+=6){const k=Math.max(I[t],I[t+1],I[t+2])>>1;if(!fl[k]&&!fl[k-1]){for(let e=0;e<6;e++)i2.push(I[t+e]);continue}const b=p2.length/3,a=(k-1)*2;for(let v=0;v<4;v++){p2.push(P[(a+v)*3],P[(a+v)*3+1],P[(a+v)*3+2]);u2.push(v%2?.32:.29,U[(a+v)*2+1])}i2.push(b,b+1,b+2,b+1,b+3,b+2)}
    g.setAttribute('position',new THREE.Float32BufferAttribute(p2,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u2,2));g.setIndex(i2);g.deleteAttribute('normal');g.computeVertexNormals()};
   const asph=r=>{const n0=strips.asph.length;ribbon(r.p,r.w,.06,strips.asph,10,true,null,null,2.2);for(let i=n0;i<strips.asph.length;i++)noMark(strips.asph[i],r)};
-  __T('roads-loop');for(const r of C.roads){if(HWT[r.t]){r._sides=[];asph(r);continue}
+  for(const r of C.roads)r._sp=(r.t==='footway'||r.t==='steps')&&r.p.some(([x,z])=>x>0&&x<118&&z>-345&&z<-64&&pip(SPK.PARK,x,z));
+  __T('roads-loop');for(const r of C.roads){if(r._sp){if(Math.abs(r.p[0][0]-88)>.2||Math.abs(r.p[1][0]-82.7)>.2)continue}if(HWT[r.t]){r._sides=[];asph(r);continue}
    if(r.t==='service'){ribbon(r.p,r.w,.055,strips.srv,10,true);continue}// דרך שירות: אספלט בלבד
    if(carT[r.t]){if(r.ow){// מסלול חד-סטרי: מדרכה רק בצד החיצוני (בצד השני יש אי תנועה מגונן)
     const m=Math.floor((r.p.length-1)/2),[ax,az]=r.p[m],[bx,bz]=r.p[m+1],L=Math.hypot(bx-ax,bz-az)||1,dx=(bx-ax)/L,dz=(bz-az)/L,cx=(ax+bx)/2,cz=(az+bz)/2;const tw={};const probe=sd=>{for(let o=r.w/2+1;o<22;o+=1){const q=this.roadAt(cx+dz*o*sd,cz-dx*o*sd);if(q&&q.r!==r&&q.r.ow&&carT[q.r.t]){tw[sd]=q.r;return o}}return 0};
@@ -2830,7 +2835,7 @@ MAPS.city={
   __T('// ---- מדרגות מ-OSM');
   // ---- מדרגות מ-OSM
   const stepM=mat('#d2c8b6',{roughness:.85});
-  const redM=dm('#86605a',[0,0,0,.3],[0,.5]);for(const r of C.roads){if(r.t!=='steps')continue;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az),ha=this.base(ax,az),hb=this.base(bx,bz),n=r.sty==='red'?Math.max(3,Math.round(Math.abs(hb-ha)/.14)):Math.max(2,Math.round(L/.4));
+  const redM=dm('#86605a',[0,0,0,.3],[0,.5]);for(const r of C.roads){if(r.t!=='steps'||r._sp)continue;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az),ha=this.base(ax,az),hb=this.base(bx,bz),n=r.sty==='red'?Math.max(3,Math.round(Math.abs(hb-ha)/.14)):Math.max(2,Math.round(L/.4));
    for(let i=0;i<n;i++){const t=(i+.5)/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,rq=r.sty==='red'?this.roadAt(x,z):0,q0=Math.max(ha,hb)-Math.abs(hb-ha)*(ha>hb?(i+1)/n:1-i/n)+.02,top=r.sty==='red'?Math.max(...[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5],[0,0]].map(([u,v])=>this.base(x+(bx-ax)*u/n-(bz-az)/L*r.w*v,z+(bz-az)*u/n+(bx-ax)/L*r.w*v)))+.03:q0;if(rq&&CART[rq.r.t])continue;const m=new THREE.Mesh(new THREE.BoxGeometry(L/n-(r.sty==='red'?.012:0),1,r.w),r.sty==='red'?redM:stepM);m.position.set(x,top-.5,z);m.rotation.y=-Math.atan2(bz-az,bx-ax);m.receiveShadow=true;sc.add(m)}}}
   __T('// ---- בניינים: קירות עם חלונות לפי קומ');
   // ---- בניינים: קירות עם חלונות לפי קומות
@@ -3148,6 +3153,7 @@ MAPS.city={
   const fw2=C.roads.filter(r=>(r.t==='footway'||r.t==='pedestrian'||carT[r.t])&&r.p.length>1);const people=[];
   for(let i=0;i<70;i++){const r=fw2[R1()*fw2.length|0];const off=carT[r.t]?r.w/2+1.3:0;const L=r.p.map(([x,z],k)=>{const[nx2,nz2]=r.p[Math.min(r.p.length-1,k+1)],[px,pz]=r.p[Math.max(0,k-1)];let dx=nx2-px,dz=nz2-pz;const l=Math.hypot(dx,dz)||1;return[x-dz/l*off,z+dx/l*off]});if(L.some(([x,z])=>this.shW(x,z)>.9))continue;const key='f'+i;W.loops[key]=L.concat(L.slice(1,-1).reverse());people.push([key,1])}
   const tdP=tidharBuild.call(this,sc,W,R1);tunnelBuild.call(this,sc);
+  {const q=SPK.build({THREE,mat,dm,stoneBlocks,instanced,canvasTex,mergeGeo,OWP,OWB,tdGroup,tdBuilder,Dress,M:this,WHITE,V3},sc,W);Object.assign(W.zones,q.zones);tdP.push(['spA',5,true],['spB',5,true],['spC',3,true],['spE',4,true])}
   // שורת עצים צרים (ברושים צעירים) לאורך חיים הרצוג בצד של פארק תדהר, ליד קיר התמך (סרטון הרחפן, שנייה 27)
   {const cy=[];for(const r of this.C.roads){if(r.n!=='חיים הרצוג'||!carT[r.t])continue;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/L,dz=(bz-az)/L;
     for(let d=2;d<L;d+=5){const x=ax+dx*d,z=az+dz*d;if(x<-262||x>-50)continue;for(const sd of[-1,1]){const o=r.w/2+(r.ow?3.4:4.6),X=x+dz*sd*o,Z=z-dx*sd*o;if(Math.hypot(X-TD.M[0],Z-TD.M[1])>Math.hypot(x-TD.M[0],z-TD.M[1]))continue;if(this.blocked(X,Z)!==null||tnCut(X,Z)>.05)continue;const rd=this.roadAt(X,Z);if(rd&&!rd.side)continue;
@@ -3157,7 +3163,7 @@ MAPS.city={
  },
  spawns(){this.live=true;const t=this.tracks,sp=(k,i)=>({x:t[k].px[i],z:t[k].pz[i],psi:Math.atan2(-t[k].tx[i],t[k].tz[i])});const S=MAPS.shafir.spawns();
   const g=this.carRoads.find(r=>r.n==='גולדה מאיר'),gp=g?g.p[Math.floor(g.p.length/2)]:[-700,140];
-  return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI},{n:'Bilu Bikes (יואל)',x:-1903.4,z:-252,psi:6.17}]},
+  return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI},{n:'Bilu Bikes (יואל)',x:-1903.4,z:-252,psi:6.17},{n:'גן המדרגות ליד שפיר',x:29,z:-60.5,psi:-1.35}]},
 };
 // ===== המעבר התת-קרקעי מתחת לחיים הרצוג (OSM: footway tunnel=yes), כמו בסרטון: רמפה יורדת מהפארק, תעלה עם קירות אבן חול, ותקרה מתחת לכביש =====
 const TN={A:[-150,242],d:[-.527,.852],n:[.852,.527],hw:2.2,D:4,s0:8,s1:46,s2:72,s3:102,c0:49,c1:68.5};
@@ -3503,7 +3509,7 @@ let _TRF=null;const TRAF=()=>_TRF||(_TRF=trafficKit({THREE,mergeGeo,smoothN,PEO,
 const TRX={avoid:[],cam:null,max:120,dens:1,far:420,night:false,hit:null};
 function owTraffic(dt){const o=G,W=o.W;if(!W.traffic)return;const av=TRX.avoid;av.length=0;const f=fw(o.psi),st=inStory()?STORY:null;av.push({x:o.x,z:o.z,r:.45,vx:f.x*o.v,vz:f.z*o.v});
  for(const p of W.people)if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<130)av.push({x:p.x,z:p.z,r:.35,soft:1});for(const g of MP.ghosts.values())if(g.g.visible)av.push({x:g.g.position.x,z:g.g.position.z,r:.45});if(st)for(const b of st.bods())av.push({x:b.x,z:b.z,r:.45,soft:1});
- TRX.cam=cam;TRX.max=[130,120,100,80][clamp(QUAL.lvl|0,0,3)];TRX.dens=st&&st.S&&(st.S.race||st.S.chase||st.S.time)?.55:1;TRX.night=!!(st&&st.night);TRX.shut=st&&st.S&&st.x&&((st.S.race||st.S.chase)&&st.x.T||st.S.ramps&&st.x.T0)||null;TRX.far=Math.min(430,QUAL.far||430);
+ TRX.cam=cam;TRX.max=[130,120,100,80][clamp(QUAL.lvl|0,0,3)];TRX.dens=st&&st.S&&(st.S.race||st.S.chase||st.S.time||st.S.rip||st.S.harass||st.S.round)?.55:1;TRX.night=!!(st&&st.night);TRX.shut=st&&st.S&&st.x&&((st.S.race||st.S.chase||st.S.rip||st.S.tail||st.S.spot||st.S.round)&&st.x.T||(st.S.ramps||st.S.harass)&&st.x.T0)||null;TRX.far=Math.min(430,QUAL.far||430);
  TRX.hit=(v,P,fx,fz)=>{const dx=o.x-P.x,dz=o.z-P.z;if(Math.abs(dx)+Math.abs(dz)>14||o.dead||(st&&st.foot)||o.inv>0||Math.abs(o.y-P.y)>1.6)return;if(Math.abs(dx*fx+dz*fz)<v.T.len/2+.35&&Math.abs(-dx*fz+dz*fx)<v.T.wid/2+.3&&(Math.abs(o.v)>1||v.spd>2))crash('נפגעת מרכב!',.9)};
  TRAF().step(W,dt,o,TRX)}
 
@@ -3585,7 +3591,7 @@ let OW_SI=0,OW_TK=0;async function startOW(mapId='pump',si=0){OW_SI=si;/* שתי
   __s.built=Math.round(performance.now()-__t0);owSpawn(W.spawns[si]||W.spawns[0]);__s.spawned=Math.round(performance.now()-__t0);
   resetRig(bm,rd);W.rig=new THREE.Group();W.rig.add(bm.group,rd.group);bakeOwn(bm,rd);bakeWorld(W);W.scene.add(W.rig);freezeStatic(W);W.fcull=buildFC(W);
   for(const k in ctrl)ctrl[k]=0;
-  $('#hudName').textContent=MAP.name+' · עולם פתוח';$('#prog').style.display='none';$('#mini').style.display='block';
+  $('#hudName').textContent=MAP.name+' · עולם פתוח';$('#prog').style.display='none';$('#mini').style.display='block';$('#mapBtn').style.display='block';$('#bMapP').style.display=$('#bTpP').style.display=$('#bTfP').style.display='';
   $('#tt').innerHTML=TRICKS.filter(t=>t.key).map(t=>`<button data-k="${t.key}" ${lvlOf(S.xp)<t.lvl?'disabled':''}>${t.key} ${esc(t.name)}</button>`).join('');
   $('#stName').textContent='עולם פתוח: '+MAP.name;$('#stDesc').textContent=MAP.desc+` (אופניים: ${B.name})`;
   $('#owTp').innerHTML=W.spawns.map((s,i)=>`<button data-sp="${i}">⟵ ${esc(s.n)}</button>`).join('');$('#owTp').style.display='flex';
@@ -3990,7 +3996,7 @@ function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o
 
 /* ---------- מפה גדולה: M או לחיצה על המיני-מפה. גרירה, זום, שמות רחובות, שכונות ומקומות ---------- */
 const BM={open:false,cx:0,cz:0,s:.6,drag:null};
-function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285],['Bilu Bikes (יואל)',-1904,-258]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
+function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גן המדרגות',49,-158],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285],['Bilu Bikes (יואל)',-1904,-258]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
 function bmOpen(on){if(on!==false&&inStory())return;if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
  if(BM.open){BM.cx=G.x;BM.cz=G.z;BM.s=MAP.id==='city'?.7:3;for(const k in ctrl)ctrl[k]=0;sndSet&&sndSet(0,false);
   const box=$('#bmPois');box.textContent='';for(const[n,x,z]of[...bmPois(),...(MAP.id==='city'?NBH.map(q=>[q[3],q[0],q[1]]):[])]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{BM.cx=x;BM.cz=z;BM.s=Math.max(BM.s,.9);bmDraw()};box.appendChild(b)}
@@ -4049,7 +4055,7 @@ function bmDraw(){if(!BM.open)return;const cv=$('#bmCv'),dpr=Math.min(2,devicePi
  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{BM.drag=null}));
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,mz=e.clientY-r.top-r.height/2,wx=BM.cx+mx/BM.s,wz=BM.cz+mz/BM.s;BM.s=clamp(BM.s*Math.pow(1.0015,-e.deltaY),.08,6);BM.cx=wx-mx/BM.s;BM.cz=wz-mz/BM.s;bmDraw()},{passive:false});
  document.querySelectorAll('.bmBar button').forEach(b=>b.onclick=()=>{if(b.dataset.z){BM.s=clamp(BM.s*(b.dataset.z==='1'?1.5:1/1.5),.08,6);bmDraw()}else if(b.hasAttribute('data-me')){BM.cx=G.x;BM.cz=G.z;bmDraw()}else if(b.hasAttribute('data-tp'))tpMode(BM.mode==='pick'?null:'pick');else if(b.hasAttribute('data-tf'))tpMode(BM.mode==='friend'?null:'friend');else bmOpen(false)});
- $('#mini').addEventListener('click',()=>bmOpen(true));addEventListener('resize',()=>bmDraw())}
+ $('#mini').addEventListener('click',()=>bmOpen(true));$('#mapBtn').onclick=e=>{e.currentTarget.blur();bmOpen(true)};for(const[b,m]of[['#bMapP',null],['#bTpP','pick'],['#bTfP','friend']])$(b).onclick=()=>{pause(false);bmOpen(true);if(m)tpMode(m)};addEventListener('resize',()=>bmDraw())}
 function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textContent=S.money;$('#spdN').textContent=Math.round(Math.abs(o.v)*3.6);$('#spdT').textContent=o.wheT>.3?`${o.wheG?'וילי':'מנואל'} ${o.wheT.toFixed(1)}`:o.noseT>.3?`נוז מנואל ${o.noseT.toFixed(1)}`:'';
  const c=$('#mini'),x=c.getContext('2d'),W=o.W,T=W.miniT||{x0:-110,z0:-110,s:1},Z=MAP.id==='pump'?2.6:MAP.id==='city'?1.1:1.4;x.clearRect(0,0,c.width,c.height);x.save();x.beginPath();x.arc(80,80,78,0,TAU);x.clip();
  x.translate(80,80);x.drawImage(W.mini,-(o.x-T.x0)/T.s*Z,-(o.z-T.z0)/T.s*Z,W.mini.width*Z,W.mini.height*Z);const Zm=Z/T.s;
@@ -4171,7 +4177,7 @@ $('#bikeBox').addEventListener('click',e=>{const b=e.target.closest('button[data
 $('#yoCard').onclick=()=>openShop();// כולם באותו עולם: גם הכפתורים של פאמפ ושפיר נכנסים למפת העיר, בנקודה המתאימה
 /* בעולם הפתוח כולם רואים את כולם, ולכן חייבים לבחור שם לפני שנכנסים */
 const nameOk=()=>!!(MP.name||'').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'');let owWant=null;
-const owGo=si=>{if(nameOk()){startOW('city',si);return}owWant=si;const i=$('#mpName'),e=$('#mpNeed');e.textContent='קודם בוחרים שם, ואז נכנסים לעולם הפתוח';i.classList.remove('need');void i.offsetWidth;i.classList.add('need');i.setAttribute('aria-invalid','true');i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})};
+const owGo=si=>{/* תמיד יוצאים מהסטורי לפני העולם הפתוח, אחרת המפה וההשתגרות נשארות מוסתרות */if(inStory())STORY.exit();document.body.classList.remove('storyOn');if(nameOk()){startOW('city',si);return}owWant=si;const i=$('#mpName'),e=$('#mpNeed');e.textContent='קודם בוחרים שם, ואז נכנסים לעולם הפתוח';i.classList.remove('need');void i.offsetWidth;i.classList.add('need');i.setAttribute('aria-invalid','true');i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})};
 $('#mpName').addEventListener('input',()=>{if(nameOk()){$('#mpNeed').textContent='';$('#mpName').classList.remove('need');$('#mpName').removeAttribute('aria-invalid')}});
 $('#mpName').addEventListener('keydown',e=>{if(e.key==='Enter'&&owWant!==null&&nameOk()){const w=owWant;owWant=null;owGo(w)}});
 $('#bShop').onclick=()=>openShop();
@@ -4261,7 +4267,7 @@ loadHands();loadPeople();
 const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);owNPC(dt)};
 const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag}};
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
-const API={KICK,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
+const API={KICK,TRAF,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get OUT(){return OUT},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 window.__drop={TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
