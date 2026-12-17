@@ -106,7 +106,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
     <h1 class="heroLogo"><img src="logo.webp" width="860" height="757" alt="שבילי פשע ראש העין"></h1>
   <p>שישה חברים נגד רשת של גנבי אופניים. משחקים את הסיפור, או רוכבים חופשי בעיר עם חברים.</p>
   <div class="mpRow"><label for="mpName">השם שלך במשחק</label><input id="mpName" maxlength="16" autocomplete="off" placeholder="איך קוראים לך?" aria-describedby="mpNeed"><span id="mpOn"></span><span id="mpNeed" role="alert"></span><span id="mpRoomRow" style="display:none"> · חדר: <b id="mpRoomCode"></b> <button id="mpPriv" type="button">חדר פרטי</button> <button id="mpCopy" type="button">העתק קישור הזמנה</button></span><small class="mpHint">כולם רוכבים באותו עולם: שלחו לחברים את הקישור ותראו אותם במשחק.</small></div>
-  <div class="cta"><button class="pri" id="bStory">סטורי מוד</button><button id="bCity">עולם פתוח</button><button id="bOW3h">להתחיל בשפיר</button><button id="bOW">להתחיל בפאמפ טרק</button><button id="bShop">לחנות של יואל</button></div>
+  <div class="cta"><button class="pri" id="bStory">סטורי מוד</button><button id="bCity">עולם פתוח</button><button id="bShop">לחנות של יואל</button></div>
  </div></div></div>
  <div class="bikeTag" id="bikeTag"></div>
 </div>
@@ -4168,8 +4168,8 @@ const nameOk=()=>!!(MP.name||'').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u
 const owGo=si=>{if(nameOk()){startOW('city',si);return}owWant=si;const i=$('#mpName'),e=$('#mpNeed');e.textContent='קודם בוחרים שם, ואז נכנסים לעולם הפתוח';i.classList.remove('need');void i.offsetWidth;i.classList.add('need');i.setAttribute('aria-invalid','true');i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})};
 $('#mpName').addEventListener('input',()=>{if(nameOk()){$('#mpNeed').textContent='';$('#mpName').classList.remove('need');$('#mpName').removeAttribute('aria-invalid')}});
 $('#mpName').addEventListener('keydown',e=>{if(e.key==='Enter'&&owWant!==null&&nameOk()){const w=owWant;owWant=null;owGo(w)}});
-$('#bOW').onclick=()=>owGo(2);$('#bShop').onclick=()=>openShop();
-$('#bOW3h').onclick=()=>owGo(0);$('#bCity').onclick=()=>owGo(0);
+$('#bShop').onclick=()=>openShop();
+$('#bCity').onclick=()=>owGo(0);
 $('#bReset').onclick=()=>{const b=$('#bReset');if(b.dataset.sure){S=fresh();save();b.dataset.sure='';b.textContent='איפוס התקדמות';renderHub()}else{b.dataset.sure='1';b.textContent='בטוח? לחץ שוב לאיפוס מלא'}};
 
 /* ---------- Yoel ---------- */
