@@ -99,7 +99,7 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
     for (const r of C.roads) { const k = cost[r.t] === undefined ? 1 : cost[r.t]; if (!k || r.sty) continue; for (let i = 1; i < r.p.length; i++) { const a = get(r.p[i - 1]), b = get(r.p[i]), d = Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) * k; if (a === b) continue; E[a].push([b, d]); E[b].push([a, d]); } }
     /* רק הרכיב המחובר הגדול, כדי שתמיד תהיה דרך */
     const comp = new Int32Array(P.length).fill(-1); let best = 0, bn = 0; for (let i = 0, c = 0; i < P.length; i++) { if (comp[i] >= 0) continue; const q = [i]; comp[i] = c; for (let h = 0; h < q.length; h++) for (const [b] of E[q[h]]) if (comp[b] < 0) { comp[b] = c; q.push(b); } if (q.length > bn) { bn = q.length; best = c; } c++; }
-    const car = new Uint8Array(P.length); for (const r of C.roads) if (/tertiary|residential|secondary|living|service|unclassified/.test(r.t)) for (const p of r.p) { const i = id.get(p[0] + ',' + p[1]); if (i !== undefined) car[i] = 1; }
+    const car = new Uint8Array(P.length); for (const r of C.roads) if (r.nav || /tertiary|residential|secondary|living|service|unclassified/.test(r.t)) for (const p of r.p) { const i = id.get(p[0] + ',' + p[1]); if (i !== undefined) car[i] = 1; }
     return NAV = { C, P, E, ok: i => comp[i] === best, car };
   };
   const node = (x, z, car) => { const N = nav(); let b = -1, bd = 1e18; for (let i = 0; i < N.P.length; i++) { if (!N.ok(i) || (car && !N.car[i])) continue; const d = (N.P[i][0] - x) ** 2 + (N.P[i][1] - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
