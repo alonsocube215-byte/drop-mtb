@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>דרופ 3D – משחק MTB</title>
-<meta name="claude:search" content="משחק אופני הרים תלת-ממדי בדפדפן בגוף ראשון: רוכבים בשלבים עם רמפות, דרופים, מדרגות וקפיצות מעל בורות, עושים טריקים ופליפים וצוברים כסף. אופניים ריאליסטיים בתלת-ממד, חנות אופניים עם מוכר-מכונאי מצויר, תיקונים לפנצ'רים, ברקסים, שרשרת ומעביר.">
+<title>שבילי פשע ראש העין</title>
+<link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
+<meta name="claude:search" content="שבילי פשע ראש העין: משחק אופני הרים תלת-ממדי בדפדפן. סטורי מוד עם משימות, מרדפים ומכות נגד רשת של גנבי אופניים, ועולם פתוח בראש העין עם חברים.">
+<meta name="description" content="שבילי פשע ראש העין: משחק אופני הרים תלת-ממדי בראש העין, עם סטורי מוד ועולם פתוח.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
@@ -43,7 +46,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 .logo small{display:block;font:500 13px Heebo;color:var(--mute);margin-top:4px;-webkit-text-fill-color:var(--mute)}
 .stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .xpw{min-width:160px}.xpw small{color:var(--mute);font-size:12px}
-.hero{position:relative;height:clamp(360px,62vh,640px);overflow:hidden;background:#8ccbe6}
+.hero{position:relative;height:clamp(560px,82vh,760px);overflow:hidden;background:#8ccbe6}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to left,rgba(9,19,15,.88) 0,rgba(9,19,15,.55) 34%,rgba(9,19,15,0) 62%),linear-gradient(to top,var(--bg) 0,rgba(9,19,15,0) 28%)}
 .heroIn{position:absolute;inset:0;z-index:1;display:flex;align-items:center;pointer-events:none}
@@ -52,6 +55,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 .eyebrow{justify-self:start;font:700 13px Heebo;letter-spacing:.5px;color:#10261c;background:var(--sun);padding:4px 12px;border-radius:999px}
 .heroTxt h2{font:900 clamp(36px,5.6vw,66px)/1 Rubik;letter-spacing:-1px;text-wrap:balance}
 .heroTxt h2 em{font-style:normal;color:var(--dirt2)}
+.heroLogo{margin:0;line-height:0}.heroLogo img{width:min(400px,44vh,78vw);height:auto;-webkit-mask:radial-gradient(closest-side,#000 74%,transparent 100%);mask:radial-gradient(closest-side,#000 74%,transparent 100%)}
 .heroTxt p{margin:0;color:#d4dfd6;font-size:17px;max-width:42ch}
 .cta{display:flex;gap:10px;flex-wrap:wrap}
 .cta button{min-height:50px;padding-inline:24px;font-size:17px}
@@ -91,7 +95,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 .help b{color:var(--ink)}
 </style>
 <header><div class="wrap top">
- <div class="logo">דרופ<small>אופני הרים · גרסה 0.2 · תלת-ממד</small></div>
+ <div class="logo">שבילי פשע ראש העין<small>אופני הרים · סיפור ועולם פתוח · תלת-ממד</small></div>
  <div class="stats">
   <span class="chip">₪ <b id="hMoney">0</b></span>
   <span class="chip">דרגה <b id="hLvl">1</b></span>
@@ -101,11 +105,10 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 <div class="hero">
  <canvas id="heroCv"></canvas>
  <div class="heroIn"><div class="wrap"><div class="heroTxt">
-  <span class="eyebrow">עולם פתוח · ראש העין</span>
-  <h2>תרכב. תקפוץ. <em>תרוויח.</em> יואל יתקן.</h2>
-  <p>רכיבה חופשית בגוף ראשון. כל טריק, וילי, דרופ וסט מדרגות שווה כסף.</p>
+    <h1 class="heroLogo"><img src="logo.webp" width="860" height="757" alt="שבילי פשע ראש העין"></h1>
+  <p>שישה חברים נגד רשת של גנבי אופניים. משחקים את הסיפור, או רוכבים חופשי בעיר עם חברים.</p>
   <div class="mpRow"><label for="mpName">השם שלך במשחק</label><input id="mpName" maxlength="16" autocomplete="off" placeholder="רוכב"><span id="mpOn"></span><span id="mpRoomRow" style="display:none"> · חדר: <b id="mpRoomCode"></b> <button id="mpPriv" type="button">חדר פרטי</button> <button id="mpCopy" type="button">העתק קישור הזמנה</button></span><small class="mpHint">כולם רוכבים באותו עולם: שלחו לחברים את הקישור ותראו אותם במשחק.</small></div>
-  <div class="cta"><button class="pri" id="bCity">לרכוב בראש העין</button><button id="bOW3h">להתחיל בשפיר</button><button id="bOW">להתחיל בפאמפ טרק</button><button id="bShop">לחנות של יואל</button></div>
+  <div class="cta"><button class="pri" id="bStory">סטורי מוד</button><button id="bCity">עולם פתוח</button><button id="bOW3h">להתחיל בשפיר</button><button id="bOW">להתחיל בפאמפ טרק</button><button id="bShop">לחנות של יואל</button></div>
  </div></div></div>
  <div class="bikeTag" id="bikeTag"></div>
 </div>
@@ -235,7 +238,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 #mini{position:absolute;top:64px;left:14px;width:160px;height:160px;display:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
 @media (pointer:coarse){#mini{width:110px;height:110px;top:110px}}
 #load{position:absolute;inset:0;display:none;place-items:center;background:#09130f;font:700 20px Rubik;color:var(--mute)}
-#load.on{display:grid}
+#load.on{display:grid;z-index:60}#load>div{display:grid;justify-items:center;gap:14px}#load img{width:min(520px,80vw);height:auto;-webkit-mask:radial-gradient(closest-side,#000 74%,transparent 100%);mask:radial-gradient(closest-side,#000 74%,transparent 100%)}
 </style>
 <canvas id="cv"></canvas>
 <div id="vig"></div><div id="hit"></div>
@@ -249,7 +252,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 <div class="ov" id="ovStart"><div class="card"><h2 id="stName"></h2><p id="stDesc" style="margin:0"></p><p class="help" style="color:var(--ink)"><b>W</b> גז · <b>רווח</b> הופ · <b>S</b> ברקס · <b>↑ ↓</b> הישענות (<b>↓</b> על הקרקע = וילי) · <b>← →</b> פניות, באוויר 360 · <b>1–5</b> טריקים · <b>C</b> מצלמה. טריק חייב להיגמר לפני הנחיתה!</p><div class="btns"><button class="pri" id="bStart">יאללה!</button></div></div></div>
 <div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div class="btns" id="gfxQ"><span style="opacity:.75">גרפיקה:</span><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><div class="btns" id="catQ"><span style="opacity:.75">סאונד:</span><button id="bCat" role="switch" aria-checked="true" title="הסאונד שמתנגן כשיורדים את סט המדרגות בגינת תדהר">אני מסוגלת: פועל</button></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
 <div class="ov" id="ovEnd"><div class="card" id="endCard"></div></div>
-<div id="load">בונה את השביל…</div>
+<div id="load"><div><img src="logo.webp" alt="שבילי פשע ראש העין"><span id="loadT">בונה את ראש העין…</span></div></div>
 </section>
 
 <script type="module">
@@ -332,7 +335,8 @@ const fresh=()=>({money:120,xp:0,owned:['kaktus'],cur:'kaktus',bikes:{kaktus:new
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.bikes||!S.owned)S=fresh();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let STORY=null;const inStory=()=>!!(STORY&&STORY.on);/* בסטורי מוד S הוא השמירה של הסיפור, והעולם הפתוח מחכה ב-STORY.main */
+const save=()=>{try{localStorage.setItem(inStory()?STORY.KEY:KEY,JSON.stringify(S))}catch(e){}};
 const need=l=>75*l*(l-1);
 const lvlOf=xp=>{let l=1;while(l<20&&xp>=need(l+1))l++;return l};
 const bikeOf=id=>BIKES.find(b=>b.id===id);
@@ -942,7 +946,7 @@ function humanGeo(C,pal,hair,kippa){const n=C.nv,col=new Float32Array(n*3),L={},
  const ca=new THREE.BufferAttribute(col,3),mk=ix=>{const g=new THREE.BufferGeometry();for(const k in C.at)g.setAttribute(k,C.at[k]);g.setAttribute('color',ca);g.setIndex(ix);g.userData.keep=true;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,C.m.H*.52,0),C.m.H*.75);return g};return[mk(C.I),mk(C.I2)]}
 const HSKIN=['#c99676','#b98362','#a87252','#d3a688','#8c5a3e','#6b4028'],HHAIR=['#17110d','#1d1510','#2b1d14','#3b281b','#100d0b','#5a4230'];
 function skelThrottle(sk,root){const u=sk.update;let n=Math.random()*8|0;sk.update=function(){const d=G?Math.abs(root.position.x-G.x)+Math.abs(root.position.z-G.z):0,k=root.parent===(G&&G.W&&G.W.scene)?(d>70?5:d>28?2:1):1;if(n++%k===0)u.call(this)}}
-function makeHuman(R1,kid,opt={}){const pick=a=>a[R1()*a.length|0],id=kid?pick(['k1','k2']):opt.track?pick(['m1','m2','m2','m5']):opt.id||pick(['m1','m2','m3','m4','m5','f1','f2','f3','f4','f1','f2']),C=PEO.c[id],J=C.m.J,B=PEO.bones,g=new THREE.Group(),body=new THREE.Group();g.add(body);
+function makeHuman(R1,kid,opt={}){const pick=a=>a[R1()*a.length|0],id=kid?(opt.id||pick(['k1','k2'])):opt.track?pick(['m1','m2','m2','m5']):opt.id||pick(['m1','m2','m3','m4','m5','f1','f2','f3','f4','f1','f2']),C=PEO.c[id],J=C.m.J,B=PEO.bones,g=new THREE.Group(),body=new THREE.Group();g.add(body);
  const par={pelvis:null,spine:'pelvis',chest:'spine',neck:'chest',head:'neck',uaL:'chest',faL:'uaL',hdL:'faL',thL:'pelvis',snL:'thL',ftL:'snL',uaR:'chest',faR:'uaR',hdR:'faR',thR:'pelvis',snR:'thR',ftR:'snR'},bn={};B.forEach((n,i)=>{const o=new THREE.Group(),q=par[n]?J[B.indexOf(par[n])]:[0,0,0];o.position.set(J[i][0]-q[0],J[i][1]-q[1],J[i][2]-q[2]);(par[n]?bn[par[n]]:body).add(o);bn[n]=o});
  const old=/4$|m4/.test(id),skin=opt.skin||pick(HSKIN),hair=old?pick(['#8b8780','#a5a19a','#5b5651']):pick(HHAIR),top=opt.sh||pick(SHIRT),bot=opt.pa||pick(PANTS),so=opt.so||pick(['#b9b9b5','#1b1c1e','#2a2c30','#8d8f8e','#3a4658']);
  const geo=humanGeo(C,{0:skin,1:top,2:bot,3:so,4:'#b4b3ad'},hair,opt.kippa),sm=new THREE.SkinnedMesh(geo[0],humanMat());sm.castShadow=sm.receiveShadow=true;sm.boundingSphere=geo[0].boundingSphere.clone();sm.boundingBox=new THREE.Box3().setFromCenterAndSize(sm.boundingSphere.center,new THREE.Vector3(2,2,2));g.add(sm);g.updateMatrixWorld(true);const sk=new THREE.Skeleton(B.map(n=>bn[n]));sm.bind(sk,sm.matrixWorld.clone());skelThrottle(sk,g);g.userData.baked=sm;g.userData.lod=geo;
@@ -1565,7 +1569,7 @@ function begin(){if(!G||!G.W)return;$('#ovStart').classList.remove('on');sndInit
 function respawn(){
  const g=G;crashEnd(g,g.W);g.x=g.cp+60;g.y=groundY(g.T,g.x)-AX-WR-1;g.vx=g.vy=g.w=0;g.u=0;g.yawB=0;g.wheT=g.noseT=0;g.leanS=0;if(g.W)g.hd=g.W.path.at(g.W.sOf(g.x)).th;g.a=0;g.aCam=0;g.dead=false;g.trick=null;g.combo=[];g.comboPts=0;g.land=null;g.airT=0;g.stuck=0;
 }
-function crash(msg,sev){
+function crash(msg,sev){if(!G.dead)G.crMsg=msg;
  const g=G;if(g.dead||g.done)return;g.crClock=g.clock||0;g.crX=g.x;g.crZ=g.z;if(sev===undefined)sev=Math.abs(g.vx)/g.B.speed;g.dead=true;g.deadT=2.8;g.crV=MODE==='ow'?(g.ground?g.v:g.vh):undefined;g.crashes++;g.crType=/כידון/.test(msg)?'over':/אחורה/.test(msg)?'back':/קיר/.test(msg)?'wall':/קשה|בור|נפלת!/.test(msg)?'hard':'side';g.crBack=g.crType==='back';g.trick=null;g.combo=[];g.comboPts=0;g.land=null;g.shake=1;g.landFx=2;
  pop(msg,'#ef5a43',true);sfxCrash();flash();
  // נזק רק בהתרסקות ממש קשה, ובסיכוי נמוך
@@ -1808,10 +1812,11 @@ function render3D(dt){
  R.render(W.scene,cam);
 }
 function hud(){$('#prog i').style.width=Math.min(100,Math.max(0,G.x/G.T.finish*100))+'%';$('#hudPts').textContent=G.pts;$('#spdN').textContent=Math.round(Math.abs(G.vx)*K*3.6);$('#spdT').textContent=G.wheT>.3?`וילי ${G.wheT.toFixed(1)}`:G.noseT>.3?`מנואל ${G.noseT.toFixed(1)}`:''}
+let loopT=-1;/* מונע שתי לולאות במקביל באותו פריים */
 function loop(now){
- if(!playing)return;
- if(MODE==='ow'&&!BM.open)qTick(now-last);const dt=Math.min(.033,(now-last)/1000);last=now;
- if(MODE==='ow'){if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt)}else{step(dt);if(!G)return;render3D(dt);hud()}
+ if(!playing||now===loopT)return;loopT=now;
+ if(MODE==='ow'&&!BM.open)qTick(now-last);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
+ if(MODE==='ow'){if(inStory())STORY.frame(BM.open?0:dt);else{if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt)}}else{step(dt);if(!G)return;render3D(dt);hud()}
  if(playing)requestAnimationFrame(loop);
 }
 function resize(){if(!R)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -1867,16 +1872,16 @@ function makeTrack(cp,o){
  for(let i=0;i<n;i++){const k=key(Math.floor(px[i]/C),Math.floor(pz[i]/C));if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)}
  // טייבל: מוצאים את נקודת המסלול הקרובה למיקום שביקשו
  let tb=null;if(o.table){let b=1e9,bi=0;for(let i=0;i<n;i++){const d=Math.hypot(px[i]-o.table.x,pz[i]-o.table.z);if(d<b){b=d;bi=i}}tb=Object.assign({s0:bi*ds},o.table)}
- const prof=s=>{
+ const prof=(s,rf)=>{
   if(tb){let u=s-tb.s0;if(u<-L/2)u+=L;if(u>L/2)u-=L;const a=-tb.up,e=tb.top+tb.down;
-   if(u>a-.6&&u<e+.6){if(u<=0)return tb.h*ss(a,0,u);if(u<=tb.top)return tb.h;return tb.h*(1-ss(tb.top,e,u))}}
-  return null};
+   const roll=o.amp*(.5-.5*Math.cos(TAU*s/o.wave))*rf,w=u<a?1-ss(0,2.6,a-u):u>e?1-ss(0,2.6,u-e):1;return roll*(1-w)+w*(u<=0?tb.h*ss(a,0,u):u<=tb.top?tb.h:tb.h*(1-ss(tb.top,e,u)))}
+  return o.amp*(.5-.5*Math.cos(TAU*s/o.wave))*rf};
  const q=(x,z)=>{const ci=Math.floor(x/C),cj=Math.floor(z/C);let b=1e9,bi=-1;
   for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++){const L2=grid.get(key(ci+a,cj+c));if(!L2)continue;for(const i of L2){const dx=x-px[i],dz=z-pz[i],d=dx*dx+dz*dz;if(d<b){b=d;bi=i}}}
   if(bi<0)return null;return{i:bi,d:(x-px[bi])*(-tz[bi])+(z-pz[bi])*tx[bi],s:bi*ds,k:kap[bi]}};
  // גובה = מקסימום על כל הענפים הקרובים (לא רק הנקודה הכי קרובה), כדי שלא יהיו קפיצות גובה בסיכות ובפניות U
- const hAt=(i,d,ground)=>{const k=kap[i],ak=Math.abs(k),rf=1-ss(.05,.14,ak),bank=Math.min(o.bank,ak*o.bank*4.5),tp=prof(i*ds);
-  const roll=tp!==null?tp:o.amp*(.5-.5*Math.cos(TAU*i*ds/o.wave))*rf,dd=clamp(d,-o.hw,o.hw),out=k>0?(o.hw-dd)/(2*o.hw):(dd+o.hw)/(2*o.hw);
+ const hAt=(i,d,ground)=>{const k=kap[i],ak=Math.abs(k),rf=1-ss(.05,.14,ak),bank=Math.min(o.bank,ak*o.bank*4.5),roll=prof(i*ds,rf);
+  const dd=clamp(d,-o.hw,o.hw),out=k>0?(o.hw-dd)/(2*o.hw):(dd+o.hw)/(2*o.hw);
   const top=ground+o.lift+roll+bank*out*out;if(Math.abs(d)<=o.hw)return top;const t=(Math.abs(d)-o.hw)/o.slope;return top+(ground-top)*ss(0,1,t)};
  const h=(x,z,ground)=>{if(x<bb[0]||x>bb[1]||z<bb[2]||z>bb[3])return null;const ci=Math.floor(x/C),cj=Math.floor(z/C),lim=o.hw+o.slope;let best=null,bd=1e9;
   for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++){const L2=grid.get(key(ci+a,cj+c));if(!L2)continue;for(const i of L2){const dx=x-px[i],dz=z-pz[i],al=dx*tx[i]+dz*tz[i];if(Math.abs(al)>ds*.75)continue;const d=dx*-tz[i]+dz*tx[i];if(Math.abs(d)>lim)continue;
@@ -2591,7 +2596,8 @@ function roundaboutDress(g,ri,i,fl,mus){const cb=[mat('#1a1b1c',{roughness:.8}),
  const pal=[['#c9741a','#c9a01a'],['#a8306e','#8a3f9a'],['#b3362a','#c98f1c'],['#bdbab0','#a8306e']][i%4];for(let k=0;k<Math.round(ri*7);k++){const a=H()*TAU,r=ri*(mus?.5:.28)+H()*ri*.24;fl.push({x:g.position.x+Math.cos(a)*r,y:g.position.y+.2,z:g.position.z+Math.sin(a)*r,sx:.8+H()*.6,ry:H()*TAU,c:new THREE.Color(pal[H()<.6?0:1]).multiplyScalar(.75+H()*.4)})}
  if(mus){const q=new THREE.Group();const b=latheY([[0,0],[1.5,0],[1.5,.22],[1.35,.3],[0,.3]],stoneBlocks(mat('#a39473')),30);if(mus!==MUSIC[6])q.add(b);const k=new THREE.Group();mus(k);k.position.y=mus===MUSIC[6]?.2:.3;q.add(k);q.position.y=.15;q.rotation.y=H()*TAU;g.add(q)}}
 let CITY=null;
-async function loadCity(){if(CITY)return CITY;const r=await fetch('city.json',{cache:'no-store'});CITY=await r.json();return CITY}
+let CITY_T=null;/* בניית העולם משנה את הנתונים, לכן כל בנייה מתחילה מעותק נקי */
+async function loadCity(){if(!CITY_T){const r=await fetch('city.json',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);CITY_T=await r.text()}CITY=JSON.parse(CITY_T);return CITY}
 const CITY_H0=125.6;// גובה המזרקות מעל פני הים
 MAPS.city={
  id:'city',name:'ראש העין',
@@ -3578,7 +3584,7 @@ function buildOW(r,mapId){
 /* ---------- מצב עולם פתוח ---------- */
 let OW_SI=0;async function startOW(mapId='pump',si=0){OW_SI=si;const __s={},__t0=performance.now();window.__st=__s;
  MODE='ow';show('play');$('#load').classList.add('on');
- if(mapId==='city'){try{await loadCity();__s.load=Math.round(performance.now()-__t0)}catch(e){$('#load').textContent='לא הצלחתי לטעון את המפה ('+e.message+')';return}}
+ if(mapId==='city'){try{await loadCity();__s.load=Math.round(performance.now()-__t0)}catch(e){$('#loadT').textContent='לא הצלחתי לטעון את המפה ('+e.message+')';return}}
  ['ovPause','ovEnd','ovStart'].forEach(id=>$('#'+id).classList.remove('on'));playing=false;
  /* הידיים נטענות עם פתיחת הדף; מחכים להן עד 4 שנ' כדי שלא יתחלפו באמצע */await Promise.race([Promise.all([loadHands(),loadPeople()]),new Promise(r=>setTimeout(r,4000))]);
  setTimeout(()=>{
@@ -3593,7 +3599,7 @@ let OW_SI=0;async function startOW(mapId='pump',si=0){OW_SI=si;const __s={},__t0
   $('#tt').innerHTML=TRICKS.filter(t=>t.key).map(t=>`<button data-k="${t.key}" ${lvlOf(S.xp)<t.lvl?'disabled':''}>${t.key} ${esc(t.name)}</button>`).join('');
   $('#stName').textContent='עולם פתוח: '+MAP.name;$('#stDesc').textContent=MAP.desc+` (אופניים: ${B.name})`;
   $('#owTp').innerHTML=W.spawns.map((s,i)=>`<button data-sp="${i}">⟵ ${esc(s.n)}</button>`).join('');$('#owTp').style.display='flex';
-  $('#ovStart').classList.add('on');$('#load').classList.remove('on');__s.ready=Math.round(performance.now()-__t0);requestAnimationFrame(()=>requestAnimationFrame(()=>{__s.firstFrames=Math.round(performance.now()-__t0)}));
+  if(inStory())STORY.ready();else $('#ovStart').classList.add('on');$('#load').classList.remove('on');__s.ready=Math.round(performance.now()-__t0);requestAnimationFrame(()=>requestAnimationFrame(()=>{__s.firstFrames=Math.round(performance.now()-__t0)}));
   resize();owRender(0);
  },30);
 }
@@ -3642,6 +3648,7 @@ function owSafe(p){const o=G,W=o.W,h=owH(p.x,p.z);
  for(const r of W.riders)if(Math.hypot(r.g.position.x-p.x,r.g.position.z-p.z)<4)return false;
  return true}
 function owRespawn(near){const o=G;
+ if(near&&inStory()){const c=STORY.back&&STORY.back();if(c){owSpawn(c);o.inv=1.5;return}}
  if(near){let b=null,bd=1e9;for(const s of o.W.spawns){const d=Math.hypot(s.x-o.x,s.z-o.z);if(d<bd){bd=d;b=s}}owSpawn(b);o.inv=1.5;return}
  // חוזרים לנקודה מלפני 2.5 שנ' לפחות לפני ההתרסקות, הכי מאוחרת שבטוחה
  const T=o.trail||[],lim=(o.crClock||o.clock||0)-2.5;let pick=-1;
@@ -3655,7 +3662,7 @@ function owLand(){
  o.ground=true;o.y=owH(o.x,o.z);
  if(o.sus){const sh=clamp(.5+diff*1.6,.12,.88),k=Math.max(0,impact)*.62;o.sus.R.hit=k*sh*2*.9;o.sus.F.hit=k*(1-sh)*2*.9;o.sus.R.hp=o.sus.F.hp=null}
  if(o.airT>.12&&!o.dead)o.landFx=Math.max(o.landFx,Math.min(1.5,impact/6));
- if(o.yawB){const n=Math.round(o.yawB/TAU),r=o.yawB-n*TAU;if(Math.abs(r)>.6){crash('נחתת עקום!');o.yawB=0}else{if(n&&!o.dead){const tr=TRICKS.find(t=>t.spin===Math.min(2,Math.abs(n)));if(lvlOf(S.xp)>=tr.lvl){o.combo.push(tr.name);o.comboPts+=tr.pts}else pop(`${tr.name}! (נקודות מדרגה ${tr.lvl})`,'#ccc')}o.psi+=r;o.yawB=0}}
+ if(o.yawB){const n=Math.round(o.yawB/TAU),r=o.yawB-n*TAU;if(Math.abs(r)>.6&&o.airT<.42){o.psi+=r*.3;o.yawB=0}else if(Math.abs(r)>.6){crash('נחתת עקום!');o.yawB=0}else{if(n&&!o.dead){const tr=TRICKS.find(t=>t.spin===Math.min(2,Math.abs(n)));if(lvlOf(S.xp)>=tr.lvl){o.combo.push(tr.name);o.comboPts+=tr.pts}else pop(`${tr.name}! (נקודות מדרגה ${tr.lvl})`,'#ccc')}o.psi+=r;o.yawB=0}}
  if(o.dead){}
  else if(o.trick)crash('נחתת באמצע טריק!');
  else if(Math.abs(diff)>1)crash(diff>0?'נפלת אחורה!':'עפת מעל הכידון!');
@@ -3718,7 +3725,7 @@ function owSub(h,M,st){
  }else{
   o.vy-=OWG*h;o.x+=f.x*o.vh*h;o.z+=f.z*o.vh*h;o.y+=o.vy*h;
   const wc=B.spin*.85;if(o.clr&&o.leanS<-.2&&o.airT<1.5){const an0=((o.a+Math.PI)%TAU+TAU)%TAU-Math.PI;o.w+=((.2-an0)*9-o.w*3.5)*h}else o.w+=-o.leanS*B.spin*1.6*h;if(o.w>wc)o.w=wc;if(o.w<-wc)o.w=-wc;if(Math.abs(o.leanS)<.05){o.w*=1-2.5*h;const an=((o.a+Math.PI)%TAU+TAU)%TAU-Math.PI;if(Math.abs(an)<1.3)o.w+=clamp(-an,-1,1)*2.2*h}
-  o.a+=o.w*h;o.airRot+=o.w*h;o.airT+=h;if(!o.dead)o.yawB+=st*6.5*h;
+  o.a+=o.w*h;o.airRot+=o.w*h;o.airT+=h;if(!o.dead&&o.airT>.18)o.yawB+=st*7.8*h;/* ירידה קטנה מאבן שפה היא לא סיבוב */
   o.spin[0]+=o.vh/.31*h*.98;o.spin[1]+=o.vh/.31*h*.98;
   const ng=owH(o.x,o.z);
   if(ng>o.y+.42){o.x-=f.x*o.vh*h*2;o.z-=f.z*o.vh*h*2;if(Math.abs(o.vh)>5&&!o.dead)crash('נכנסת בקיר!',1);o.vh*=-.25}
@@ -3838,7 +3845,7 @@ function owNPC(dt){
   v.g.visible=Math.abs(bx-o.x)+Math.abs(bz-o.z)<380;if(v.g.visible)v.g.position.set(bx,MAP.base(bx,bz,true)+.02,bz);v.g.rotation.y=-Math.atan2(fz,fx);
  }
  if(W.anims){W.t=(W.t||0)+dt;for(const f of W.anims)f(dt)}
- for(const r of W.riders){
+ for(const r of W.riders){if(r.mute)continue;
   const t=r.t;r.s=((r.s-r.v*dt)%t.L+t.L)%t.L;const i=Math.floor(r.s/t.ds)%t.n,x=t.px[i],z=t.pz[i],psi=Math.atan2(-t.tx[i],t.tz[i]),f=fw(psi);
   const y=owH(x,z),hF=owH(x+f.x*.6,z+f.z*.6),hR=owH(x-f.x*.6,z-f.z*.6);let th=Math.atan2(hF-hR,1.2);
   if(r.yy===undefined){r.yy=y;r.vy=0;r.air=false;r.pth=0}
@@ -3951,8 +3958,8 @@ const MP_PID=(()=>{let k='';try{k=localStorage.getItem('drop-pid')||''}catch(e){
 function mpColy(){return new Promise((resolve,reject)=>{const cli=new window.Colyseus.Client(MP_URL);let room=null,snap=[],wh=[],me={},sent={},last=0,dirty=false,closed=false,progReady=false,lastSaved='';
  const prof=()=>({name:MP.name||'רוכב',color:MP.col,bike:me.b||'kaktus'});
  // התקדמות: השרת שומר (PostgreSQL). אם בשרת יש יותר התקדמות – לוקחים אותה, אחרת שולחים את המקומית
- const pushSave=()=>{if(!room||!progReady)return;const j=JSON.stringify(S);if(j===lastSaved)return;room.send('save',S);lastSaved=j};
- const onProgress=d=>{if(d&&d.error)return;progReady=true;if(d&&d.data&&typeof d.data.xp==='number'&&d.data.xp>S.xp&&Array.isArray(d.data.owned)){S=Object.assign(fresh(),d.data);save();lastSaved=JSON.stringify(S);try{renderHub()}catch(e){}const el=document.getElementById('hudMoney');if(el)el.textContent=S.money}else{lastSaved='';pushSave()}};
+ const pushSave=()=>{if(!room||!progReady)return;const M=inStory()?STORY.main:S,j=JSON.stringify(M);if(j===lastSaved)return;room.send('save',M);lastSaved=j};
+ const onProgress=d=>{if(d&&d.error)return;progReady=true;if(inStory()){const a=d&&d.data;if(a&&typeof a.xp==='number'&&a.xp>STORY.main.xp&&Array.isArray(a.owned)){STORY.main=Object.assign(fresh(),a);try{localStorage.setItem(KEY,JSON.stringify(STORY.main))}catch(e){}lastSaved=JSON.stringify(STORY.main)}return}if(d&&d.data&&typeof d.data.xp==='number'&&d.data.xp>S.xp&&Array.isArray(d.data.owned)){S=Object.assign(fresh(),d.data);save();lastSaved=JSON.stringify(S);try{renderHub()}catch(e){}const el=document.getElementById('hudMoney');if(el)el.textContent=S.money}else{lastSaved='';pushSave()}};
  const wire=r=>{room=r;snap=[];sent={};r.onMessage('snap',s=>{if(Array.isArray(s))snap=s});r.onMessage('where',w=>{if(Array.isArray(w))wh=w});r.onMessage('progress',onProgress);r.onMessage('saved',()=>{});r.onMessage('saveRejected',()=>{lastSaved='';console.warn('[mp] השמירה נדחתה בשרת')});
   r.onLeave(async code=>{if(closed||code===4000)return;room=null;// ניתוק לא צפוי: חיבור מחדש עם אותו מושב, ואם לא – הצטרפות מחדש
    for(let i=0;i<6;i++){await new Promise(q=>setTimeout(q,1000*(i+1)));try{wire(await cli.reconnect(r.reconnectionToken));return}catch(e){}try{wire(await cli.joinOrCreate('world',{code:MP_CODE,pid:MP_PID,...prof()}));return}catch(e){}}})};
@@ -4004,7 +4011,7 @@ function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o
 /* ---------- מפה גדולה: M או לחיצה על המיני-מפה. גרירה, זום, שמות רחובות, שכונות ומקומות ---------- */
 const BM={open:false,cx:0,cz:0,s:.6,drag:null};
 function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
-function bmOpen(on){if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
+function bmOpen(on){if(on!==false&&inStory())return;if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
  if(BM.open){BM.cx=G.x;BM.cz=G.z;BM.s=MAP.id==='city'?.7:3;for(const k in ctrl)ctrl[k]=0;sndSet&&sndSet(0,false);
   const box=$('#bmPois');box.textContent='';for(const[n,x,z]of[...bmPois(),...(MAP.id==='city'?NBH.map(q=>[q[3],q[0],q[1]]):[])]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{BM.cx=x;BM.cz=z;BM.s=Math.max(BM.s,.9);bmDraw()};box.appendChild(b)}
   bmDraw()}}
@@ -4015,7 +4022,7 @@ function tpSpot(x,z,psi0,rMin=0){const C=MAP.C,W=G.W;if(W.gridNear)W.gridNear(x,
    for(const e of[0,Math.PI,Math.PI/2,-Math.PI/2]){const p={x:X,z:Z,psi:ps+e};if(owSafe(p))return p}}}
  return null}
 function tpGo(x,z,psi,rMin){const o=G;o.crX=undefined;const p=tpSpot(x,z,psi,rMin);if(!p)return false;o.trail=[];owSpawn(p);o.inv=2;o.slip=0;o.skid=0;return true}
-function tpMode(m){BM.mode=m;BM.pin=null;BM.fr=null;BM.roster=[];clearInterval(BM.tick);document.querySelectorAll('.bmBar [data-tp]').forEach(b=>b.classList.toggle('on',m==='pick'));document.querySelectorAll('.bmBar [data-tf]').forEach(b=>b.classList.toggle('on',m==='friend'));$('#bmCv').style.cursor=m==='pick'?'crosshair':'';if(m==='friend'){const t=()=>{const R=MP.room;if(R&&R.ask)R.ask();setTimeout(tpPanel,180)};t();BM.tick=setInterval(t,1000)}tpPanel();bmDraw()}
+function tpMode(m){if(m&&inStory())return;BM.mode=m;BM.pin=null;BM.fr=null;BM.roster=[];clearInterval(BM.tick);document.querySelectorAll('.bmBar [data-tp]').forEach(b=>b.classList.toggle('on',m==='pick'));document.querySelectorAll('.bmBar [data-tf]').forEach(b=>b.classList.toggle('on',m==='friend'));$('#bmCv').style.cursor=m==='pick'?'crosshair':'';if(m==='friend'){const t=()=>{const R=MP.room;if(R&&R.ask)R.ask();setTimeout(tpPanel,180)};t();BM.tick=setInterval(t,1000)}tpPanel();bmDraw()}
 function tpPanel(){const el=$('#bmTp'),m=BM.mode;el.classList.toggle('on',!!m&&BM.open);if(!m)return;const T=$('#bmTpT'),L=$('#bmTpL'),ok=$('#bmTpOk');
  if(m==='pick'){if(L.childElementCount)L.textContent='';let nm='';if(BM.pin&&MAP.C){let bd=70;for(const r of MAP.C.roads){if(!r.n)continue;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],dx=bx-ax,dz=bz-az,t=clamp(((BM.pin.x-ax)*dx+(BM.pin.z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(BM.pin.x-ax-dx*t,BM.pin.z-az-dz*t);if(d<bd){bd=d;nm=r.n}}}}const out=BM.pin&&MAP.C&&MAP.C.bound&&!pip(MAP.C.bound,BM.pin.x,BM.pin.z);T.textContent=BM.err||(!BM.pin?'לחצו על נקודה במפה כדי לבחור לאן להשתגר':out?'הנקודה מחוץ לעיר. בחרו נקודה אחרת':'להשתגר לכאן'+(nm?' (ליד '+nm+')':'')+'?');ok.disabled=!BM.pin||!!out;return}
  const R=MP.room,ls=(R&&R.roster?R.roster():[]).slice(0,30).map(p=>({id:String(p.id),nm:String(p.nm||'רוכב').slice(0,16),cl:/^#[0-9a-f]{6}$/i.test(p.cl||'')?p.cl:'#f2c230',x:p.x,z:p.z,ry:Number.isFinite(p.ry)?p.ry:0,on:p.m===MAP.id&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<6000&&Math.abs(p.z)<6000}));BM.roster=ls;if(BM.fr&&!ls.some(p=>p.id===BM.fr))BM.fr=null;
@@ -4067,14 +4074,15 @@ function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textCon
  const c=$('#mini'),x=c.getContext('2d'),W=o.W,T=W.miniT||{x0:-110,z0:-110,s:1},Z=MAP.id==='pump'?2.6:MAP.id==='city'?1.1:1.4;x.clearRect(0,0,c.width,c.height);x.save();x.beginPath();x.arc(80,80,78,0,TAU);x.clip();
  x.translate(80,80);x.drawImage(W.mini,-(o.x-T.x0)/T.s*Z,-(o.z-T.z0)/T.s*Z,W.mini.width*Z,W.mini.height*Z);const Zm=Z/T.s;
  x.fillStyle='#fff';for(const p of W.people){const dx=(p.x-o.x)*Zm,dz=(p.z-o.z)*Zm;if(dx*dx+dz*dz<6400)x.fillRect(dx-1,dz-1,2.5,2.5)}
- x.fillStyle='#4fb3ff';for(const r of W.riders){const i=Math.floor(r.s/r.t.ds)%r.t.n,dx=(r.t.px[i]-o.x)*Zm,dz=(r.t.pz[i]-o.z)*Zm;if(dx*dx+dz*dz<6400)x.fillRect(dx-1.5,dz-1.5,3,3)}
- x.rotate(o.psi);x.fillStyle='#ff9d4d';x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.closePath();x.fill();x.restore();
+ x.fillStyle='#4fb3ff';for(const r of W.riders){if(r.mute)continue;const i=Math.floor(r.s/r.t.ds)%r.t.n,dx=(r.t.px[i]-o.x)*Zm,dz=(r.t.pz[i]-o.z)*Zm;if(dx*dx+dz*dz<6400)x.fillRect(dx-1.5,dz-1.5,3,3)}
+ if(inStory())STORY.mini(x,Zm);x.rotate(o.psi);x.fillStyle='#ff9d4d';x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.closePath();x.fill();x.restore();
  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(80,80,78,0,TAU);x.stroke()}
 
 /* ---------- input ---------- */
 const KM={KeyW:'gas',KeyS:'brake',ShiftLeft:'brake',ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 addEventListener('keydown',e=>{
  if(!$('#play').classList.contains('on'))return;
+ if(inStory()&&STORY.key(e))return;
  if($('#ovStart').classList.contains('on')&&(e.code==='Enter'||e.code==='Space'||KM[e.code])){e.preventDefault();begin();return}
  if(e.code==='KeyM'&&MODE==='ow'){e.preventDefault();bmOpen();return}
  if(BM.open){if(e.code==='Escape'){e.preventDefault();BM.mode?tpMode(null):bmOpen(false)}else if(e.code==='Enter'&&BM.mode&&BM.pin&&document.activeElement.id!=='bmTpNo'){e.preventDefault();tpConfirm()}return}
@@ -4091,7 +4099,7 @@ document.querySelectorAll('#tc button').forEach(b=>{const k=b.dataset.c;b.addEve
 $('#bHop').addEventListener('pointerdown',e=>{e.preventDefault();hop()});
 $('#tt').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();tryTrick(b.dataset.k)}});
 $('#bStart').onclick=begin;$('#bPause').onclick=()=>pause(true);$('#bResume').onclick=()=>pause(false);$('#bCam').onclick=toggleCam;
-$('#bRestart').onclick=()=>{if(MODE==='ow'){owSpawn(G.W.spawns[0]);pause(false)}else startLevel(G.li)};
+$('#bRestart').onclick=()=>{if(inStory())STORY.restart();else if(MODE==='ow'){owSpawn(G.W.spawns[0]);pause(false)}else startLevel(G.li)};
 $('#owTp').addEventListener('click',e=>{const b=e.target.closest('button[data-sp]');if(b&&G&&G.ow){owSpawn(G.W.spawns[+b.dataset.sp]);pause(false)}});$('#bQuit').onclick=quitPlay;
 addEventListener('resize',()=>{if($('#play').classList.contains('on')){resize();if(G&&G.W&&!playing)(MODE==='ow'?owRender:render3D)(0)}});
 
@@ -4155,7 +4163,7 @@ function heroFrame(now){
 
 /* ---------- screens ---------- */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
-function goHub(){show('hub');renderHub()}
+function goHub(){if(inStory())STORY.exit();show('hub');renderHub()}
 function terrainSvg(L){const T=build(L),P=T.P.filter(p=>p[0]>=0);const xs=T.finish+300;let mn=1e9,mx=-1e9;P.forEach(p=>{mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1])});mx=Math.min(mx,mn+Math.max(200,(mx-mn)*.85));const s=v=>(v-mn)/(mx-mn||1)*48+12;
  const th=THEMES[L.theme],gid='g'+L.id;return`<svg viewBox="0 0 240 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.sky[0]}"/><stop offset="1" stop-color="${th.sky[1]}"/></linearGradient></defs><rect width="240" height="70" fill="url(#${gid})"/><path d="M0 70 ${P.map(p=>`L${(p[0]/xs*240).toFixed(1)} ${Math.min(70,s(p[1])).toFixed(1)}`).join(' ')} L240 70Z" fill="${th.dirt}" stroke="${th.grass}" stroke-width="2.5"/></svg>`}
 function renderHub(){
@@ -4208,8 +4216,8 @@ function openShop(){
  else t=['מה המצב, אלוף? איך היו השבילים?','אהלן! בדיוק הכנתי קפה. מה צריך?','הנה הוא! ראיתי סרטון שלך בטיקטוק... סתם, צוחק. מה נשמע?','ברוך הבא! תזהר מהצינור של הקומפרסור, כולם נתקלים בו.'][Math.floor(Math.random()*4)];
  say(t,main());
 }
-function leave(){save();say('סע בזהירות, ותביא אותם לסרוויס מדי פעם!',[]);setTimeout(goHub,1300)}
-$('#bLeave').onclick=()=>{save();goHub()};
+function leave(){save();say('סע בזהירות, ותביא אותם לסרוויס מדי פעם!',[]);setTimeout(()=>inStory()?STORY.fromShop():goHub(),1300)}
+$('#bLeave').onclick=()=>{save();inStory()?STORY.fromShop():goHub()};
 function back(t){say(t||'עוד משהו?',main())}
 function inspect(){
  $('#panel').innerHTML='';const c=curCond(),iss=issues(c),rs=needed(c);
@@ -4261,7 +4269,13 @@ function tip(){$('#panel').innerHTML='';back(TIPS[Math.floor(Math.random()*TIPS.
 renderHub();
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>qMode(b.dataset.q));$('#bCat').onclick=()=>catSet(!CAT.on);catSet(CAT.on);{let m='auto';try{m=localStorage.getItem('drop-gfx')||'auto'}catch(e){}qMode(/^(auto|high|mid|low)$/.test(m)?m:'auto')}
 loadHands();loadPeople();
-window.__drop={crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
+const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);owNPC(dt)};
+const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag}};
+const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
+const API={THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,issues,curCond,ac,
+ get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
+import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
+window.__drop={story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
 </script>
 </body>
 </html>

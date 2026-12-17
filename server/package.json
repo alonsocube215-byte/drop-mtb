@@ -2,7 +2,7 @@
   "name": "drop-mtb-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Multiplayer server for Drop 3D (Colyseus)",
+  "description": "Multiplayer server for שבילי פשע ראש העין (Colyseus)",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",

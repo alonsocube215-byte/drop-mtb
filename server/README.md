@@ -1,4 +1,4 @@
-# Drop 3D – multiplayer server
+# שבילי פשע ראש העין – multiplayer server
 
 Colyseus 0.16 (Node.js + TypeScript). One room type, `world`, split by invitation code (`?room=CODE` in the game URL; `world` = public room).
 
