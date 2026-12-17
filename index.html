@@ -1816,7 +1816,7 @@ let loopT=-1;/* מונע שתי לולאות במקביל באותו פריים 
 function loop(now){
  if(!playing||now===loopT)return;loopT=now;
  if(MODE==='ow'&&!BM.open)qTick(now-last);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
- if(MODE==='ow'){if(inStory())STORY.frame(BM.open?0:dt);else{if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt)}}else{step(dt);if(!G)return;render3D(dt);hud()}
+ if(MODE==='ow'){if(inStory())STORY.frame(BM.open?0:dt);else{if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt);if(STORY&&dt)STORY.owTick(dt)}}else{step(dt);if(!G)return;render3D(dt);hud()}
  if(playing)requestAnimationFrame(loop);
 }
 function resize(){if(!R)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -3138,7 +3138,7 @@ MAPS.city={
  },
  spawns(){this.live=true;const t=this.tracks,sp=(k,i)=>({x:t[k].px[i],z:t[k].pz[i],psi:Math.atan2(-t[k].tx[i],t[k].tz[i])});const S=MAPS.shafir.spawns();
   const g=this.carRoads.find(r=>r.n==='גולדה מאיר'),gp=g?g.p[Math.floor(g.p.length/2)]:[-700,140];
-  return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI}]},
+  return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI},{n:'החנות של יואל',x:-1903.4,z:-252,psi:6.17}]},
 };
 // ===== המעבר התת-קרקעי מתחת לחיים הרצוג (OSM: footway tunnel=yes), כמו בסרטון: רמפה יורדת מהפארק, תעלה עם קירות אבן חול, ותקרה מתחת לכביש =====
 const TN={A:[-150,242],d:[-.527,.852],n:[.852,.527],hw:2.2,D:4,s0:8,s1:46,s2:72,s3:102,c0:49,c1:68.5};
@@ -4014,7 +4014,7 @@ function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o
 
 /* ---------- מפה גדולה: M או לחיצה על המיני-מפה. גרירה, זום, שמות רחובות, שכונות ומקומות ---------- */
 const BM={open:false,cx:0,cz:0,s:.6,drag:null};
-function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
+function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285],['החנות של יואל',-1904,-258]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
 function bmOpen(on){if(on!==false&&inStory())return;if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
  if(BM.open){BM.cx=G.x;BM.cz=G.z;BM.s=MAP.id==='city'?.7:3;for(const k in ctrl)ctrl[k]=0;sndSet&&sndSet(0,false);
   const box=$('#bmPois');box.textContent='';for(const[n,x,z]of[...bmPois(),...(MAP.id==='city'?NBH.map(q=>[q[3],q[0],q[1]]):[])]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{BM.cx=x;BM.cz=z;BM.s=Math.max(BM.s,.9);bmDraw()};box.appendChild(b)}
@@ -4086,6 +4086,8 @@ function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textCon
 const KM={KeyW:'gas',KeyS:'brake',ShiftLeft:'brake',ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 addEventListener('keydown',e=>{
  if(!$('#play').classList.contains('on'))return;
+ if($('#shop').classList.contains('on')){if(e.code==='Escape'){e.preventDefault();save();shopExit()}return}
+ if(e.code==='KeyE'&&MODE==='ow'&&!BM.open&&!inStory()&&STORY&&STORY.owKey()){e.preventDefault();return}
  if(inStory()&&STORY.key(e))return;
  if($('#ovStart').classList.contains('on')&&(e.code==='Enter'||e.code==='Space'||KM[e.code])){e.preventDefault();begin();return}
  if(e.code==='KeyM'&&MODE==='ow'){e.preventDefault();bmOpen();return}
@@ -4201,7 +4203,7 @@ const disc=()=>Math.min(10,Math.max(0,S.friend))*.015;
 const price=p=>Math.round(p*(1-disc()));
 const needed=c=>{let r=REPAIRS.filter(x=>x.need(c));if(r.some(x=>x.id==='bleed'))r=r.filter(x=>x.id!=='pads');if(r.some(x=>x.id==='tire'))r=r.filter(x=>x.id!=='flat');return r};
 let typing=0,fullText='',pendingOpts=null,chatted=[];
-function mouth(o){$('#mA').style.display=o?'none':'';$('#mB').style.display=o?'':'none'}
+function mouth(o){if(STORY)STORY.shopTalk(!!(typing||o));$('#mA').style.display=o?'none':'';$('#mB').style.display=o?'':'none'}
 function say(text,opts){
  clearInterval(typing);fullText=text;pendingOpts=opts;$('#opts').innerHTML='';let i=0;$('#say').textContent='';
  typing=setInterval(()=>{i+=2;$('#say').textContent=text.slice(0,i);mouth(i%8<4&&i<text.length);if(i>=text.length){clearInterval(typing);typing=0;mouth(false);showOpts()}},30);
@@ -4211,7 +4213,7 @@ $('#bubble').onclick=()=>{if(typing){clearInterval(typing);typing=0;$('#say').te
 $('#opts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=pendingOpts[+b.dataset.o];if(o)o[1]()});
 const main=()=>[['תעיף מבט על האופניים שלי',inspect],['אני רוצה לראות אופניים',buyMenu],['מה נשמע, יואל?',chat],['יש לך טיפ בשבילי?',tip],['יאללה ביי',leave]];
 function openShop(){
- playing=false;sndSet(0,false);show('shop');$('#panel').innerHTML='';chatted=[];
+ playing=false;sndSet(0,false);$('#panel').innerHTML='';chatted=[];let d3=false;try{d3=!!(STORY&&STORY.shopOn())}catch(e){console.error('shop3',e)}show(d3?'play':'shop');if(d3)$('#shop').classList.add('on');
  const c=curCond(),iss=issues(c),B=curBike();
  let t;
  if(!S.met){S.met=true;save();t=`אהלן אהלן! אני יואל, זאת החנות שלי. אתה הרוכב החדש שמסתובב פה עם ה-${B.name}? יאללה, מה צריך?`}
@@ -4220,11 +4222,13 @@ function openShop(){
  else t=['מה המצב, אלוף? איך היו השבילים?','אהלן! בדיוק הכנתי קפה. מה צריך?','הנה הוא! ראיתי סרטון שלך בטיקטוק... סתם, צוחק. מה נשמע?','ברוך הבא! תזהר מהצינור של הקומפרסור, כולם נתקלים בו.'][Math.floor(Math.random()*4)];
  say(t,main());
 }
-function leave(){save();say('סע בזהירות, ותביא אותם לסרוויס מדי פעם!',[]);setTimeout(()=>inStory()?STORY.fromShop():goHub(),1300)}
-$('#bLeave').onclick=()=>{save();inStory()?STORY.fromShop():goHub()};
+function shopExit(){clearInterval(typing);typing=0;const live=STORY&&STORY.shopOff();if(inStory())STORY.fromShop();else if(live){show('play');swapBike();resize();$('#hudMoney').textContent=S.money;API.run()}else goHub()}
+function leave(){save();say('סע בזהירות, ותביא אותם לסרוויס מדי פעם!',[]);setTimeout(()=>{if($('#shop').classList.contains('on'))shopExit()},1300)}
+$('#bLeave').onclick=()=>{save();shopExit()};
+$('#panel').addEventListener('pointerover',e=>{const c=e.target.closest('.pc');if(c&&STORY)STORY.shopPreview(BIKES[[...c.parentNode.children].indexOf(c)])});$('#panel').addEventListener('pointerleave',()=>STORY&&STORY.shopPreview(null));
 function back(t){say(t||'עוד משהו?',main())}
 function inspect(){
- $('#panel').innerHTML='';const c=curCond(),iss=issues(c),rs=needed(c);
+ $('#panel').innerHTML='';if(STORY)STORY.shopLook(7);const c=curCond(),iss=issues(c),rs=needed(c);
  if(!iss.length){say('*מסתובב סביב האופניים* ...נקי. ברקסים טובים, שרשרת משומנת. אין לי מה לעשות פה, תמשיך לרכוב.',main());return}
  const tot=Math.round(rs.reduce((s,r)=>s+price(r.price),0)*.9);
  say(`בוא נראה... ${iss.join(' ')}`,[[`תתקן הכל (${tot} ₪, כולל 10% הנחת חבילה)`,()=>fixAll(rs,tot)],['אני רוצה לבחור מה לתקן',fixMenu],['יקר לי, אני אחזור',()=>back('בסדר, רק אל תחכה יותר מדי. זה רק נהיה יותר יקר.')]]);
@@ -4276,7 +4280,7 @@ loadHands();loadPeople();
 const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);owNPC(dt)};
 const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag}};
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
-const API={THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,curCond,ac,
+const API={THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 window.__drop={story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
