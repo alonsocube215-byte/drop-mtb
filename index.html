@@ -3032,7 +3032,7 @@ MAPS.city={
       poles.push({x:X,y,z:Z,sx:1,c:WHITE});arms.push({x:X,y:y+7.6,z:Z,sx:1,ry:-Math.atan2(dz,dx)+Math.PI/2,c:WHITE});
       if(prev){for(const off of[-.55,0,.55]){const p0=[prev[0]+prev[3]*off,prev[1]+7.6,prev[2]+prev[4]*off],p1=[X-dz*off*-1*0+(-dz)*0+dz*0+(dz*0),0,0];const a=[prev[0]-prev[4]*off,prev[1]+7.62,prev[2]+prev[3]*off],b=[X-dz*off,y+7.62,Z+dx*off],sag=.45,mid=[(a[0]+b[0])/2,(a[1]+b[1])/2-sag,(a[2]+b[2])/2];wire.push(...a,...mid,...mid,...b)}}
       prev=[X,y,Z,dx,dz];
-      if(RP()<.3){const bx2=X+dx*2.5,bz2=Z+dz*2.5;if(this.blocked(bx2,bz2)===null&&!this.onRd(bx2,bz2,.7))bins.push({x:bx2,y:this.base(bx2,bz2,true)+this.curb(bx2,bz2),z:bz2,sx:1,ry:-Math.atan2(dz,dx),c:WHITE})}}
+      if(RP()<.3){const bx2=X+dx*2.5,bz2=Z+dz*2.5;if(this.blocked(bx2,bz2)===null&&!(C.rb||[]).some(q=>Math.hypot(q[0]-bx2,q[1]-bz2)<q[2]+3)&&!this.onRd(bx2,bz2,.7))bins.push({x:bx2,y:this.base(bx2,bz2,true)+this.curb(bx2,bz2),z:bz2,sx:1,ry:-Math.atan2(dz,dx),c:WHITE})}}
      acc+=L}}
    if(poles.length){const pg=new THREE.CylinderGeometry(.11,.16,8,7).translate(0,4,0),ag=new THREE.BoxGeometry(1.4,.08,.08),bg=mergeGeo([new THREE.BoxGeometry(1.4,1.15,1.05).translate(0,.75,0),new THREE.BoxGeometry(1.45,.08,1.1).translate(0,1.36,0)]);
     sc.add(instanced(pg,mat('#a9a69e',{roughness:.85}),poles,true),instanced(ag,mat('#4b4f53',{roughness:.6,metalness:.4}),arms,false),instanced(bg,mat('#2f6b3a',{roughness:.6}),bins,true));
