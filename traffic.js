@@ -156,6 +156,7 @@ export default function (A) {
     /* מרוץ: הדרך סגורה לתנועה, ורכבים רק חוצים אותה בצמתים */
     if ((X.shut || null) !== (D.shut || null)) { D.shut = X.shut || null; D.nt = 0; for (const l of D.G.lanes) l.shut = false; if (D.shut) { const P = D.shut.P; for (const l of D.G.lanes) { let k = 0, n = 0; for (let i = 0; i <= l.n; i += 3) { n++; for (let j = 0; j < P.length; j += 2) if (Math.abs(P[j][0] - l.X[i]) < 7 && Math.hypot(P[j][0] - l.X[i], P[j][1] - l.Z[i]) < 7) { k++; break; } } l.shut = k / n > .5; } for (const v of D.V) if (v.on && v.q.some(q => q.shut)) gone(v); } for (const n of D.G.N.values()) { n.shut = false; if (D.shut) for (const p of D.shut.P) if (Math.abs(p[0] - n.x) < 9 && Math.abs(p[1] - n.z) < 9) { n.shut = true; break; } } }
     /* קפיצה למקום אחר (שיגור, תחילת משימה): מציבים תנועה גם קרוב */
+    if (X.clear) { for (const v of D.V) if (v.on && Math.hypot(v.g.position.x - X.clear.x, v.g.position.z - X.clear.z) < X.clear.r) gone(v); X.clear = null; }
     const jump = D.lx === undefined || Math.hypot(px - D.lx, pz - D.lz) > 60; D.lx = px; D.lz = pz; D.nt -= dt;
     if (jump || D.nt <= 0) { D.nt = 1; const L = []; let w = 0, tot = 0; for (const l of D.G.lanes) { if (l.shut) continue; const m = l.n >> 1, d = Math.hypot(l.X[m] - px, l.Z[m] - pz) - l.L / 2; if (d > 390) continue; const k = l.L * (.35 + Math.min(5, l.rank) * .42) * (l.rb ? .3 : 1); L.push({ l, w: k }); w += k; tot += l.L * Math.min(1, .3 + l.rank * .25); } D.near = L; D.nw = w; D.want = Math.round(clamp(tot / 52, 0, X.max) * X.dens); }
     if (jump) for (const v of D.V) if (v.on && Math.hypot(v.g.position.x - px, v.g.position.z - pz) > 420) gone(v);
@@ -176,6 +177,8 @@ export default function (A) {
       /* מיקום לפי שני הסרנים: הכיוון משתנה ברצף, כמו רכב אמיתי */
       at(v, v.s + T.wb / 2, p1); at(v, v.s - T.wb / 2, p2); const dx = p1.x - p2.x, dz = p1.z - p2.z, l = Math.hypot(dx, dz) || 1; v.fx = dx / l; v.fz = dz / l; let yaw = -Math.atan2(dz, dx), yr = v.hd === undefined ? 0 : yaw - v.hd; if (yr > Math.PI) yr -= TAU; if (yr < -Math.PI) yr += TAU; if (v.hd !== undefined) { yr = clamp(yr, -1.25 * dt, 1.25 * dt); yaw = v.hd + yr; if (yaw > Math.PI) yaw -= TAU; if (yaw < -Math.PI) yaw += TAU; } v.hd = yaw; v.fx = Math.cos(yaw); v.fz = -Math.sin(yaw); yr = dt > 0 ? yr / dt : 0; v.yr = yr; v.yq = Math.abs(yr);
       const ox = T.ox || 0; P.set((p1.x + p2.x) / 2 - v.fx * ox, (p1.y + p2.y) / 2 + .02, (p1.z + p2.z) / 2 - v.fz * ox); v.ln += ((T.two ? clamp(-Math.atan(v.spd * yr / 9.8), -.6, .6) : clamp(v.spd * yr * .006, -.035, .035)) - v.ln) * Math.min(1, dt * 5); v.st += (clamp(v.spd > .4 ? yr * T.wb / v.spd : v.st, -.55, .55) - v.st) * Math.min(1, dt * 8);
+      /* מסלול סגור: רכב שנתקע על הדרך לפני הרוכב מפנה אותה כל עוד הוא רחוק */
+      if (D.shut && v.spd < 2.5 && d > 38 && d < 140 && (D.f + v.k) % 16 === 0 && D.shut.P.some(p => Math.abs(p[0] - P.x) < 4.5 && Math.abs(p[1] - P.z) < 4.5)) { gone(v); continue; }
       X.hit(v, P, v.fx, v.fz);
       /* ציור: רק מה שבטווח ובשדה הראייה (קרוב תמיד, בשביל הצל) */
       if (d > X.far) continue; sp.center.set(P.x, P.y + 1, P.z); sp.radius = T.len * .6 + 1; if (d > 24 && !FR.intersectsSphere(sp)) continue; const q = I[v.t]; if (q.i >= q.n) continue; const ii = q.i++;

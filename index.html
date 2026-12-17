@@ -2488,7 +2488,7 @@ function gpDress2(sc,W){const C=this.C,D=Dress(this,sc),R=D.R,RK=[],Y=(x,z)=>thi
   if(raba){D.fence(l,-(r.w/2+6.4),near(l,-1660,-1405),l.L-2,1.8,'#2c4a38')}}
  if(CL.length){const g=wildSet().rock;instancedT(sc,g,dm('#fff',[0,0,0,0],[.2,.6]),CL,false,130)}
  /* שבילי היער הצפוני: אורנים ועצי זית לאורך השביל */for(const[x,z,f]of[[-1003,-1552,.6],[-912,-1598,.5],[-729,-1605,.35],[-52,-1538,.6],[3,-1507,.55]]){const r=road(q=>q.t==='path',x,z,12);if(!r||r._pn)continue;r._pn=1;const l=D.line(r.p,1);for(let s=2;s<l.L;s+=2.8)for(const o of[-1,1]){const q=l.at(s,o*(2.6+R()*9));if(R()<f&&D.free(q.x,q.z,.6)){const k=1+R()*.45;D.T.push({x:q.x,y:this.base(q.x,q.z)-.1,z:q.z,sx:k*.95,sy:k*(1.35+R()*.45),ry:R()*6,c:new THREE.Color(R()<.8?'#55653f':'#7a8560').multiplyScalar(.85+R()*.3)})}}}
- this.nw=[[-948,-1584,5],[-940,-1589,5],[-932,-1593,5],[-924,-1596,5],[-916,-1598,5],[-896,-1604,4],[-888,-1606,4],[-880,-1607,4],[-1085,-82,14]];/* מעבר האבנים השטוחות בנחל, אחרי המעבר מתחת לכביש */gpRib(sc,[[-899,-1604],[-886,-1606],[-874,-1608]],3.2,stoneBlocks(mat('#a3977f',{roughness:.95})),.07,4);gpRib(sc,[[-951,-1582],[-935,-1592],[-914,-1598]],3.4,dm('#8c8479',[0,0,0,.7],[0,.3]),.06,4);
+ this.nw=[[-948,-1584,5],[-940,-1589,5],[-932,-1593,5],[-924,-1596,5],[-916,-1598,5],[-896,-1604,4],[-888,-1606,4],[-880,-1607,4],[-1085,-82,14],...Array.from({length:17},(_,i)=>[...tnXZ(6+i*6,0),3.6])];/* מעבר האבנים השטוחות בנחל, אחרי המעבר מתחת לכביש */gpRib(sc,[[-899,-1604],[-886,-1606],[-874,-1608]],3.2,stoneBlocks(mat('#a3977f',{roughness:.95})),.07,4);gpRib(sc,[[-951,-1582],[-935,-1592],[-914,-1598]],3.4,dm('#8c8479',[0,0,0,.7],[0,.3]),.06,4);
  if(RK.length)instancedT(sc,wildSet().rock,wildSet().rm,RK,true,220);D.flush()}
 function gpDress(sc,W){const C=this.C,D=Dress(this,sc),R=D.R,Y=(x,z)=>this.base(x,z)+(this.curb(x,z)||0),WD=mat('#6d7175',{metalness:.5,roughness:.45});
  const add=(g,m,x,y,z,ry=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;sc.add(o);return o};
@@ -3166,7 +3166,7 @@ MAPS.city={
   return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI},{n:'Bilu Bikes (יואל)',x:-1903.4,z:-252,psi:6.17},{n:'גן המדרגות ליד שפיר',x:29,z:-60.5,psi:-1.35}]},
 };
 // ===== המעבר התת-קרקעי מתחת לחיים הרצוג (OSM: footway tunnel=yes), כמו בסרטון: רמפה יורדת מהפארק, תעלה עם קירות אבן חול, ותקרה מתחת לכביש =====
-const TN={A:[-150,242],d:[-.527,.852],n:[.852,.527],hw:2.2,D:4,s0:8,s1:46,s2:72,s3:102,c0:49,c1:68.5};
+const TN={A:[-150,242],d:[-.527,.852],n:[.852,.527],hw:2.2,D:4,s0:8,s1:43,s2:76,s3:102,c0:47,c1:75};
 const tnSL=(x,z)=>{const dx=x-TN.A[0],dz=z-TN.A[1];return{s:dx*TN.d[0]+dz*TN.d[1],l:dx*TN.n[0]+dz*TN.n[1]}};
 const tnXZ=(s,l)=>[TN.A[0]+TN.d[0]*s+TN.n[0]*l,TN.A[1]+TN.d[1]*s+TN.n[1]*l];
 function tnDepth(s){return s<TN.s0||s>TN.s3?0:s<TN.s1?TN.D*(s-TN.s0)/(TN.s1-TN.s0):s<TN.s2?TN.D:TN.D*(TN.s3-s)/(TN.s3-TN.s2)}
@@ -3177,7 +3177,7 @@ function tunnelBuild(sc){
  const ang=-Math.atan2(TN.d[1],TN.d[0]),W=[],C=[],S=[],P=[];
  for(let s=TN.s0;s<=TN.s3;s+=1){const dep=tnDepth(s+.5);if(dep<.05)continue;
   for(const sd of[-1,1]){const[x,z]=tnXZ(s+.5,sd*(TN.hw+.4)),g=this.base(x,z,true),fl=g-dep;
-   W.push({x,y:(fl-.3+g+.1)/2,z,sx:1.02,sy:g+.1-fl+.3,sz:.8,ry:ang,c:WHITE});C.push({x,y:g+.13,z,sx:1.02,sy:.07,sz:.9,ry:ang,c:WHITE});
+   /* מתחת לכביש הקיר נגמר מתחת לאספלט, בלי שפה שבולטת על הכביש */const cv=tnCovered(s+.5),tp=cv?g-.16:g+.1;W.push({x,y:(fl-.3+tp)/2,z,sx:1.02,sy:tp-fl+.3,sz:.8,ry:ang,c:WHITE});if(!cv)C.push({x,y:g+.13,z,sx:1.02,sy:.07,sz:.9,ry:ang,c:WHITE});
    const[sx,sz]=tnXZ(s+.5,sd*(TN.hw-.2));S.push({x:sx,y:fl+.015,z:sz,sx:1.02,sy:.03,sz:.38,ry:ang,c:WHITE});
    if(!tnCovered(s+.5)&&Math.round(s)%2===0)P.push({x,y:g+.6,z,sx:.05,sy:1,sz:.05,ry:ang,c:WHITE})}}
  sc.add(instanced(unit,sand,W,true),instanced(unit,sandCap,C,true),instanced(unit,terr,S,false),instanced(unit,rail,P,true));
@@ -3185,9 +3185,9 @@ function tunnelBuild(sc){
  for(const sd of[-1,1])for(const[a,b]of[[TN.s0+2,TN.c0],[TN.c1,TN.s3-2]]){const[x0,z0]=tnXZ(a,sd*(TN.hw+.4)),[x1,z1]=tnXZ(b,sd*(TN.hw+.4)),y0=this.base(x0,z0,true)+1.1,y1=this.base(x1,z1,true)+1.1,L=Math.hypot(x1-x0,y1-y0,z1-z0);
   const t=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,L,6),rail);t.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);t.lookAt(x1,y1,z1);t.rotateX(Math.PI/2);sc.add(t)}
  // התקרה (הכביש מעל)
- const[cx,cz]=tnXZ((TN.c0+TN.c1)/2,0),g=this.base(cx,cz,true);const deck=new THREE.Mesh(new THREE.BoxGeometry(TN.c1-TN.c0,.7,TN.hw*2+1.2),sand);deck.position.set(cx,g-.38,cz);deck.rotation.y=ang;deck.receiveShadow=deck.castShadow=true;sc.add(deck);
+ {const D=[],Q=[];for(let s=TN.c0;s<TN.c1-.01;s+=1){const[x,z]=tnXZ(s+.5,0),g=this.base(x,z,true),pv=this.curb(x,z)>.02||this.onRd(x,z,.4)||/cycle|pave/.test(this.surf(...tnXZ(s+.5,3.4)));D.push({x,y:g-.46,z,sx:1.02,sy:.6,sz:TN.hw*2+1.2,ry:ang,c:WHITE});if(!pv)Q.push({x,y:g-.07,z,sx:1.02,sy:.16,sz:TN.hw*2+1.7,ry:ang,c:WHITE})}sc.add(instanced(unit,sand,D,true));if(Q.length)sc.add(instanced(unit,mat('#7d6a4c',{roughness:1}),Q,false))}
  // תאורה בתוך המעבר
- const lt=new THREE.MeshStandardMaterial({color:'#fff',emissive:'#fff3c8',emissiveIntensity:1});for(let s=TN.c0+2;s<TN.c1;s+=4){const[x,z]=tnXZ(s,0);const m=new THREE.Mesh(new THREE.BoxGeometry(.8,.05,.2),lt);m.position.set(x,g-.75,z);m.rotation.y=ang;sc.add(m)}
+ const lt=new THREE.MeshStandardMaterial({color:'#fff',emissive:'#fff3c8',emissiveIntensity:1});for(let s=TN.c0+2;s<TN.c1;s+=4){const[x,z]=tnXZ(s,0),g=this.base(x,z,true);const m=new THREE.Mesh(new THREE.BoxGeometry(.8,.05,.2),lt);m.position.set(x,g-.79,z);m.rotation.y=ang;sc.add(m)}
 }
 // ===== פארק תדהר (גינת תדהר) – לפי תצלום הרחפן, ההדמיה ותמונת הלוויין =====
 // מגרש המשחקים הקרוב (מפרשים בצורת מניפה) למטה בדרום-מערב, טרסות עם דרופ כפול ומדרגות מעליו, וכיכר עגולה מוגבהת במרכז עם מפרש כוכב.
@@ -3644,8 +3644,8 @@ function owSafe(p){const o=G,W=o.W,h=owH(p.x,p.z);
  for(const q of W.people)if(Math.hypot(q.x-p.x,q.z-p.z)<2.2)return false;
  for(const r of W.riders)if(Math.hypot(r.g.position.x-p.x,r.g.position.z-p.z)<4)return false;
  return true}
-function owRespawn(near){const o=G;
- if(near&&inStory()){const c=STORY.back&&STORY.back();if(c){owSpawn(c);o.inv=1.5;return}}
+function owRespawn(near){const o=G;if(inStory())TRX.clear={x:o.x,z:o.z,r:16};/* הרכב שפגע בך לא מחכה לך באותו מקום */
+ if(near&&inStory()){const c=STORY.back&&STORY.back();if(c){TRX.clear={x:c.x,z:c.z,r:18};owSpawn(c);o.inv=1.5;return}}
  if(near){let b=null,bd=1e9;for(const s of o.W.spawns){const d=Math.hypot(s.x-o.x,s.z-o.z);if(d<bd){bd=d;b=s}}owSpawn(b);o.inv=1.5;return}
  // חוזרים לנקודה מלפני 2.5 שנ' לפחות לפני ההתרסקות, הכי מאוחרת שבטוחה
  const T=o.trail||[],lim=(o.crClock||o.clock||0)-2.5;let pick=-1;
@@ -4267,7 +4267,7 @@ loadHands();loadPeople();
 const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);owNPC(dt)};
 const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag}};
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
-const API={KICK,TRAF,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
+const API={KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get OUT(){return OUT},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 window.__drop={TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
