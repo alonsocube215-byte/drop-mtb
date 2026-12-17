@@ -258,7 +258,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 <script type="module">
 import * as THREE from 'three';
 import trafficKit from './traffic.js';
-import SPK from './stairpark.js';
+import SPK from './stairpark.js';import S2 from './shafir2.js';
 import HS from './houses.js';import PLC from './places.js';
 
 const $=s=>document.querySelector(s);
@@ -1940,7 +1940,7 @@ function owH(x,z){
  for(const c of OWC)if(!c.post&&(x-c.x)**2+(z-c.z)**2<c.r*c.r){const ct=c.tf?c.tf(x,z):c.top;if(ct<=h)continue;if(c.a0!==undefined){let a=Math.atan2(z-c.z,x-c.x)*57.29578;if(a<0)a+=360;if(a<c.a0||a>c.a1)continue}h=ct}
  if(MAP.blocked){const t=MAP.blocked(x,z);if(t!==null&&t>h)h=t}
  for(const r of OWR){const dx=x-r.cx,dz=z-r.cz;if(Math.abs(dx*SU_[0]+dz*SU_[1])<r.hu&&Math.abs(dx*SN_[0]+dz*SN_[1])<r.hn&&r.top>h)h=r.top}
- for(const k of KICK){const dx=x-k.x,dz=z-k.z,u=dx*k.fx+dz*k.fz;if(u>=0&&u<=k.l&&Math.abs(dx*k.fz-dz*k.fx)<k.w/2)h+=k.h*u/k.l}
+ for(const k of KICK){if(k.off)continue;const dx=x-k.x,dz=z-k.z,u=dx*k.fx+dz*k.fz;if(u>=0&&u<=k.l&&Math.abs(dx*k.fz-dz*k.fx)<k.w/2)h+=k.h*u/k.l}
  const F=MAP.fount;if(F){const fd=Math.hypot(x-F.x,z-F.z);if(fd<F.r+.25&&fd>F.r-.25)h=Math.max(h,.65);else if(fd<=F.r-.25)h=.05}
  return h;
 }
@@ -2206,8 +2206,7 @@ const SH_B=[
  [[[55,87],[43,106],[44,107],[41,112],[60,123],[63,117],[67,120],[74,108],[71,106],[76,99],[68,94],[66,98],[61,95],[64,90],[58,86],[57,88]],56,'H'],
  [[[-63,-40],[-81,-13],[-73,-8],[-72,-11],[-65,-6],[-67,-4],[-60,1],[-44,-22],[-46,-23],[-44,-27],[-50,-31],[-51,-28],[-57,-32],[-55,-35]],56,'H'],
  [[[-110,-31],[-128,-4],[-120,2],[-119,-1],[-112,3],[-114,6],[-107,11],[-91,-12],[-94,-14],[-91,-17],[-97,-21],[-98,-19],[-104,-23],[-102,-26]],56,'H'],
- [[[-92,8],[-99,18],[-81,30],[-75,21]],4.6,'low'],[[[20,83],[13,93],[32,105],[39,95]],4.6,'low'],
- [[[-84,-62],[-68,-52],[-81,-32],[-64,-21],[-82,6],[-100,-5],[-91,-20],[-101,-27]],5.2,'low'],[[[64,66],[70,57],[92,71],[77,96],[67,89],[58,83],[55,78]],5.2,'low']];
+ ...S2.polys().map(p=>[p,5,'x'])];/* 'x' = חנויות הקומה השנייה, נבנות ב-shafir2.js */
 const SH_PG=[-37.1,-10.3];
 const SH_MOUNDS=[[-3,-1.5,3.6,1.3],[3.2,1.2,3.1,1.0],[-.3,4.4,2.7,.8]];
 MAPS.shafir={
@@ -2217,8 +2216,10 @@ MAPS.shafir={
  inPool(x,z){return this.pools.some(p=>Math.abs(x-p.x)<p.w/2&&Math.abs(z-p.z)<p.d/2)},
  // גבעות מגרש המשחקים (לפי תמונת הפתיחה של הפארק): תלוליות דשא סינטטי עם מגלשות
  mound(x,z){let h=0;for(const[mx,mz,r,H]of SH_MOUNDS){const d=Math.hypot(x-SH_PG[0]-mx,z-SH_PG[1]-mz);if(d<r)h=Math.max(h,H*(1-(d/r)**2)**1.3)}return h},
+ raw(x,z){this.rawOn=1;const h=this.base(x,z);this.rawOn=0;return h},
  base(x,z){
   if(this.inPool(x,z))return-.03;
+  if(!this.rawOn){const h=S2.H(x,z);if(h!==null)return h}
   const dy=dYal(x,z);
   if(dy<=66)return Math.hypot(x-SH_PG[0],z-SH_PG[1])<9?this.mound(x,z):0;
   if(dy>=SY_ZOH-11)return SH_ST.top;
@@ -2227,7 +2228,7 @@ MAPS.shafir={
   return SH_ST.smooth(clamp(dy-67.9,0,SH_ST.len));
  },
  surf(x,z){
-  if(this.inPool(x,z))return'splash';
+  if(this.inPool(x,z))return'splash';if(S2.H(x,z)!==null)return S2.S(x,z);{const[s,t]=S2.ST(x,z);if(s>-74&&s<-13.5&&t>8.4&&t<17)return'pave'}
   {const dp=Math.hypot(x-SH_PG[0],z-SH_PG[1]);if(dp<9){if(this.mound(x,z)>.05)return'turf';return'rubberR'}}
   const dy=dYal(x,z);
   if(dy<-14)return dy<-18?'asphalt':'pave';if(dy<14)return'asphalt';if(dy<18)return'pave';
@@ -2251,9 +2252,9 @@ MAPS.shafir={
    x.fillStyle='#2c3640';for(let i=0;i<4;i++)x.fillRect(i*64+18,8*m,28,2.8*m);x.fillStyle='#bdbab3';x.fillRect(0,11*m,w,m)});mallT.wrapS=mallT.wrapT=THREE.RepeatWrapping;mallT.repeat.set(1/24,1/12);mallT.offset.y=-1/12;
   const wallM=new THREE.MeshStandardMaterial({map:mallT,color:new THREE.Color(.62,.62,.62),roughness:.5,metalness:.1}),roofM=mat('#a6a39b',{roughness:.9}),bandM=mat('#bdbdb8',{roughness:.5});
   const prism=(poly,y0,top,mats,collide)=>{const sh=new THREE.Shape(poly.map(([x,z])=>new THREE.Vector2(x,z)));const geo=new THREE.ExtrudeGeometry(sh,{depth:top-y0,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,mats);m.position.y=top;m.castShadow=true;m.receiveShadow=true;sc.add(m);if(collide)OWP.push({poly,top});return m};
-  const lowest=poly=>Math.min(...poly.map(([x,z])=>this.base(x,z)));
-  const highest=poly=>Math.max(...poly.map(([x,z])=>this.base(x,z)));
-  for(const[P,h,k,sg]of SH_B){const y0=lowest(P)-1,hi=Math.min(...P.map(([x,z])=>this.base(x,z))),top=Math.max(hi+h,highest(P)+3.4);facBld(P,y0,top,k,hi);OWP.push({poly:P,top});
+  const lowest=poly=>Math.min(...poly.map(([x,z])=>this.raw(x,z)));
+  const highest=poly=>Math.max(...poly.map(([x,z])=>this.raw(x,z)));
+  for(const[P,h,k,sg]of SH_B){if(k==='x')continue;const y0=lowest(P)-1,hi=lowest(P),top=Math.max(hi+h,highest(P)+3.4);facBld(P,y0,top,k,k==='H'?S2.FH+(P[0][0]>0?.45:0):hi);OWP.push({poly:P,top});
    if(sg){/* שלטי החזית בצד שפונה לרחבה */let be=0,bd=1e9;for(let e=0;e<P.length;e++){const a=P[e],b=P[(e+1)%P.length],d=Math.hypot((a[0]+b[0])/2,(a[1]+b[1])/2);if(d<bd){bd=d;be=e}}const a=P[be],b=P[(be+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,cx=P.reduce((q,r)=>q+r[0],0)/P.length,cz=P.reduce((q,r)=>q+r[1],0)/P.length;let nx=uz,nz=-ux;if((mx-cx)*nx+(mz-cz)*nz<0){nx=-nx;nz=-nz}const flip=(ux*nz-uz*nx)>0?1:-1;
     for(const[t,c,f]of sg){const T=canvasTex(512,112,(x,w,H)=>{x.clearRect(0,0,w,H);x.fillStyle=c;x.font='italic 800 92px Rubik,Arial';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillText(t,w/2,H/2+4,w-12)}),X=mx+nz*(f-.5)*L+nx*.16,Z=mz-nx*(f-.5)*L+nz*.16,m=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(6,L*.29),Math.min(6,L*.29)*.22),new THREE.MeshStandardMaterial({map:T,transparent:true,alphaTest:.35,roughness:.55}));m.position.set(X,top-1.35,Z);m.rotation.y=Math.atan2(nx,nz);sc.add(m)}}}
   facFlush(sc);
@@ -2297,9 +2298,9 @@ MAPS.shafir={
   if(!W.city){road(0,0,28);road(SY_ZOH,SH_ST.top,14)}
   const onRoad=(dy,b)=>[PY[0]+RN[0]*dy+RU[0]*b,PY[1]+RN[1]*dy+RU[1]*b];
   // ---- ספסלים ופנסים סביב המזרקות, דקלים ליגאל אלון, שיחים במדרון
-  const lp=[];for(let i=0;i<8;i++){const a=i/8*TAU;lp.push([Math.cos(a)*18.5,Math.sin(a)*18.5])}const bL=W.city?60:170;for(let b=-bL;b<=bL;b+=24){lp.push(onRoad(16.5,b+5),onRoad(SY_ZOH-10,b+12))}lampsAt(sc,lp);
+  const lp=[];for(let i=0;i<8;i++){const a=i/8*TAU;lp.push([Math.cos(a)*18.5,Math.sin(a)*18.5])}const bL=W.city?60:170;for(let b=-bL;b<=bL;b+=24){if(!W.city||b+5>-12)lp.push(onRoad(16.5,b+5));lp.push(onRoad(SY_ZOH-10,b+12))}lampsAt(sc,lp);
   // לאורך יגאל אלון: עצים צעירים (כמו בתמונות של חזית הקניון), לא דקלים
-  const palms=[],bush=[],ytrees=[];for(let b=-170;b<=170;b+=10){const[x,z]=onRoad(15.5,b);ytrees.push({x,y:this.base(x,z)-.1,z,sx:.32+R1()*.12,ry:R1()*TAU,c:new THREE.Color('#5d8f3a').multiplyScalar(.85+R1()*.3)})}
+  const palms=[],bush=[],ytrees=[];for(let b=-170;b<=170;b+=10){if(W.city&&b>-78&&b<-12)continue;const[x,z]=onRoad(15.5,b);ytrees.push({x,y:this.base(x,z)-.1,z,sx:.32+R1()*.12,ry:R1()*TAU,c:new THREE.Color('#5d8f3a').multiplyScalar(.85+R1()*.3)})}
   treesAt(sc,palms,ytrees,R1);
   // ---- מגורים שרואים בתמונה: מדרום לזהרה אלפסיה, ממערב לקניון, ווילות מצפון ליגאל אלון
   if(!W.city)for(const [x,z,w,d,h] of [[-152,37,20,20,28],[-101,65,22,20,30],[-54,140,24,22,32],[2,150,24,22,30],[-176,102,22,22,26],[-167,-29,22,24,26]])tower(sc,x-w/2,x+w/2,z-d/2,z+d/2,h,'cream',this.base(x,z));
@@ -2545,7 +2546,7 @@ function gpDress(sc,W){const C=this.C,D=Dress(this,sc),R=D.R,Y=(x,z)=>this.base(
  {const mu=dm('#7a5a41',[0,1,0,0]),cb=dm('#9b968b',[0,0,0,0],[0,1]),bn=dm('#aaa598',[0,0,0,0],[0,1]);for(const[x,z,r,n]of[[-13,-35,7,6],[26,-8,6.5,5],[42,8,4.5,3]]){const y=this.base(x,z);const d=add(new THREE.CircleGeometry(r,40).rotateX(-Math.PI/2),mu,x,y+.05,z);d.castShadow=false;add(new THREE.TorusGeometry(r,.1,6,48).rotateX(Math.PI/2),cb,x,y+.06,z);for(let i=0;i<n;i++){const a=i/n*TAU+.3,q=r*.62;D.T.push({x:x+Math.cos(a)*q,y:y-.1,z:z+Math.sin(a)*q,sx:1.15+R()*.2,sy:.86,sz:1.15,ry:R()*6,c:new THREE.Color('#4f6f38').multiplyScalar(.9+R()*.2)})}for(let i=0;i<10;i++){const a=R()*TAU,q=R()*r*.8;D.B.push({x:x+Math.cos(a)*q,y,z:z+Math.sin(a)*q,sx:.6,sy:.4,sz:.6,ry:a,c:new THREE.Color('#6b7a40').multiplyScalar(2)})}for(let i=0;i<5;i++){const a=i/5*TAU+.9,X=x+Math.cos(a)*(r+1),Z=z+Math.sin(a)*(r+1);D.bench(X,Z,-a+Math.PI/2);if(i%2){const a2=a+.35,bx=x+Math.cos(a2)*(r+1),bz=z+Math.sin(a2)*(r+1);add(new THREE.BoxGeometry(.52,.85,.52).translate(0,.42,0),bn,bx,y,bz,a2);post(bx,bz,.85,.26)}}}
   for(const[x,z]of[[19,13],[31,5],[-30,-30],[6,-29],[-27,12],[10,-40]]){D.T.push({x,y:-.1,z,sx:1.05,sy:.9,sz:1.05,ry:x,c:new THREE.Color('#567639')});const d=add(new THREE.BoxGeometry(1.7,.04,1.7),mu,x,.04,z,.4);d.castShadow=false}
   for(let i=0;i<6;i++){const o=tubeM([V3(0,0,-.4),V3(0,.8,-.4),V3(0,.9,0),V3(0,.8,.4),V3(0,0,.4)],.03,WD,14,7);o.position.set(34+i*.75,0,-14-i*.43);o.rotation.y=.5;sc.add(o)}
-  const on=(dy,b)=>[PY[0]+RN[0]*dy+RU[0]*b,PY[1]+RN[1]*dy+RU[1]*b],pa=-Math.atan2(RN[1],RN[0]);for(let b=-62;b<=66;b+=2.75){if(Math.abs(b-2)<6||R()>.82)continue;const[x,z]=on(16.4,b);if(this.blocked(x,z)===null&&!OWP.some(q=>q.kind!=='car'&&pip(q.poly,x,z)))D.car(x,z,pa)}
+  const on=(dy,b)=>[PY[0]+RN[0]*dy+RU[0]*b,PY[1]+RN[1]*dy+RU[1]*b],pa=-Math.atan2(RN[1],RN[0]);for(let b=-62;b<=66;b+=2.75){if(Math.abs(b-2)<6||R()>.82)continue;const[x,z]=on(b<-12?5.5:16.4,b);if(this.blocked(x,z)===null&&!OWP.some(q=>q.kind!=='car'&&pip(q.poly,x,z)))D.car(x,z,pa)}
   /* מפרשי המסעדה ליד המגדל המזרחי */const br=new THREE.MeshStandardMaterial({color:'#4a3229',roughness:.9,side:THREE.DoubleSide}),tri=(A,B,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...A,...B,...c],3));g.computeVertexNormals();const o=new THREE.Mesh(g,br);o.castShadow=true;sc.add(o)};const b=(x,z)=>this.base(x,z);tri([22,b(22,34)+4.6,34],[33,b(33,39)+3.1,39],[27,b(27,47)+4.4,47]);tri([31,b(31,30)+4.4,30],[43,b(43,38)+3.2,38],[33,b(33,42)+4.8,42]);for(const[x,z,h]of[[22,34,4.6],[27,47,4.4],[31,30,4.4]]){sc.add(cyl(V3(x,b(x,z),z),V3(x,b(x,z)+h,z),.07,.07,WD,8));post(x,z,h,.08)}const hl=D.line([[19,33],[29,27.5],[42,33]],1);D.hedge(hl,0,.7,0,hl.L,1,'#566a35')}
  D.flush()}
 /* משטח מרוצף לאורך קו, צמוד לשטח */
@@ -2772,7 +2773,7 @@ MAPS.city={
   const shZones=W.zones,shLoops=W.loops,shScoot=W.scootLoops;
   __T('// ---- רשתות שטח: גסה לכל האזור, עדינה ');
   // ---- רשתות שטח: גסה לכל האזור, עדינה לשפיר, עדינה לפאמפ
-  const E=C.elev;this.grids=[[E.x0,E.x1,E.z0,E.z1,5,false,(x,z)=>(()=>{const q=shAB(x,z);return Math.abs(q.b)<10&&q.a>-7&&q.a<SH_ST.len+7})()?3:SPK.sinkC(x,z)?SPK.sinkC(x,z):(x>this.PX-178&&x<this.PX-62&&z>this.PZ-28&&z<this.PZ+92)?2.2:(x>-210&&x<-145&&z>237&&z<335)?5:this.shW(x,z)>.98||pip(this.lotW,x,z)||(x>-185&&x<-55&&z>110&&z<240)?.35:casW(x,z)>0?1.3:(x>-2114&&x<-2036&&z>546&&z<620)?.15:0,(x,z)=>this.surfNat(x,z)],[this.PX-183,this.PX-58,this.PZ-33,this.PZ+97,1.25,false,null,(x,z)=>this.surfNat(x,z)],[-2115,-2035,545,621,1,false,null,(x,z)=>this.surfNat(x,z)],[-185,-55,110,240,1,false,(x,z)=>(x>-151&&x<-103&&z>151&&z<207)?.9:0,(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-210,-145,237,335,.5,true,(x,z)=>{const q=tnSL(x,z),dep=tnDepth(q.s),a=Math.abs(q.l);return(dep>0&&a>=TN.hw&&a<TN.hw+.75)?dep:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-151,-103,151,207,.3,true,(x,z)=>{const{u,v}=tdUV(x,z),q=srAL(u,v);return(q.a>TD_SR.u0-.1&&q.a<TD_SR.u0+TD_SR.n*TD_SR.tr&&Math.abs(q.l)<TD_SR.hw+.12)?.3:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[SH_PG[0]-15,SH_PG[0]+15,SH_PG[1]-15,SH_PG[1]+15,.3,false,null,(x,z)=>this.shW(x,z)>.98&&dYal(x,z)>-20.6?dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z):this.surfNat(x,z)],[...PLC.ST,5,false,null,(x,z)=>this.surfNat(x,z)],[-4420,-4251.3,-3303,-2603,5,false,null,(x,z)=>this.surfNat(x,z)],...SPK.tiles.map(t=>[...t,.6,true,(x,z)=>SPK.sink(x,z),null]),[-165,165,-95,150,1,false,(x,z)=>{const sk=SPK.sinkC(x,z);if(sk)return Math.min(1,sk);const q=shAB(x,z);if(Math.abs(q.b)<3.95&&q.a>-.2&&q.a<SH_ST.len+.2){const g=SH_ST.segs.find(s=>!s.step&&s.a1-s.a0>4.5&&(s.big||s.a0<14)&&q.a>s.a0+.9&&q.a<s.a1-.9);return g?(Math.abs(q.b)<2.1?.5:.05):.55}return (x>-185&&x<-55&&z>110&&z<240)?.3:Math.abs(x-SH_PG[0])<14.2&&Math.abs(z-SH_PG[1])<14.2?.12:0},(x,z)=>this.shW(x,z)>.98&&dYal(x,z)>-20.6?dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z):this.surfNat(x,z)]];
+  const E=C.elev;this.grids=[[E.x0,E.x1,E.z0,E.z1,5,false,(x,z)=>S2.H(x,z)!==null?S2.H(x,z)-MAPS.shafir.raw(x,z)+2:(()=>{const q=shAB(x,z);return Math.abs(q.b)<10&&q.a>-7&&q.a<SH_ST.len+7})()?3:SPK.sinkC(x,z)?SPK.sinkC(x,z):(x>this.PX-178&&x<this.PX-62&&z>this.PZ-28&&z<this.PZ+92)?2.2:(x>-210&&x<-145&&z>237&&z<335)?5:this.shW(x,z)>.98||pip(this.lotW,x,z)||(x>-185&&x<-55&&z>110&&z<240)?.35:casW(x,z)>0?1.3:(x>-2114&&x<-2036&&z>546&&z<620)?.15:0,(x,z)=>this.surfNat(x,z)],[this.PX-183,this.PX-58,this.PZ-33,this.PZ+97,1.25,false,null,(x,z)=>this.surfNat(x,z)],[-2115,-2035,545,621,1,false,null,(x,z)=>this.surfNat(x,z)],[-185,-55,110,240,1,false,(x,z)=>(x>-151&&x<-103&&z>151&&z<207)?.9:0,(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-210,-145,237,335,.5,true,(x,z)=>{const q=tnSL(x,z),dep=tnDepth(q.s),a=Math.abs(q.l);return(dep>0&&a>=TN.hw&&a<TN.hw+.75)?dep:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[-151,-103,151,207,.3,true,(x,z)=>{const{u,v}=tdUV(x,z),q=srAL(u,v);return(q.a>TD_SR.u0-.1&&q.a<TD_SR.u0+TD_SR.n*TD_SR.tr&&Math.abs(q.l)<TD_SR.hw+.12)?.3:0},(x,z)=>tnCut(x,z)>.05?'tpave':tdSurf(x,z)||this.surfNat(x,z)],[SH_PG[0]-15,SH_PG[0]+15,SH_PG[1]-15,SH_PG[1]+15,.3,false,null,(x,z)=>this.shW(x,z)>.98&&dYal(x,z)>-20.6?dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z):this.surfNat(x,z)],[...PLC.ST,5,false,null,(x,z)=>this.surfNat(x,z)],[-4420,-4251.3,-3303,-2603,5,false,null,(x,z)=>this.surfNat(x,z)],...SPK.tiles.map(t=>[...t,.6,true,(x,z)=>SPK.sink(x,z),null]),[-165,165,-95,150,1,false,(x,z)=>{const sk=SPK.sinkC(x,z);if(sk)return Math.min(1,sk);{const h=S2.H(x,z);if(h!==null)return h-MAPS.shafir.raw(x,z)+.5}const q=shAB(x,z);if(Math.abs(q.b)<3.95&&q.a>-.2&&q.a<SH_ST.len+.2){const g=SH_ST.segs.find(s=>!s.step&&s.a1-s.a0>4.5&&(s.big||s.a0<14)&&q.a>s.a0+.9&&q.a<s.a1-.9);return g?(Math.abs(q.b)<2.1?.5:.05):.55}return (x>-185&&x<-55&&z>110&&z<240)?.3:Math.abs(x-SH_PG[0])<14.2&&Math.abs(z-SH_PG[1])<14.2?.12:0},(x,z)=>this.shW(x,z)>.98&&dYal(x,z)>-20.6?dYal(x,z)<-14?'pave':MAPS.shafir.surf(x,z):this.surfNat(x,z)]];
   __T('// ---- כבישים ומדרכות כרצועות שעוקבות א');
   // ---- כבישים ומדרכות כרצועות שעוקבות אחרי השטח
   const strips={xz:[],srv:[],asph:[],side:[],foot:[],cyc:[],dirt:[],bay:[],herz:[],sand:[],cob:[],turf:[],td:[],xpav:[],brk:[],nob:[],rose:[],pink:[],brkp:[],xc:[],xs:[]};
@@ -3177,6 +3178,7 @@ MAPS.city={
   for(let i=0;i<70;i++){const r=fw2[R1()*fw2.length|0];const off=carT[r.t]?r.w/2+1.3:0;const L=r.p.map(([x,z],k)=>{const[nx2,nz2]=r.p[Math.min(r.p.length-1,k+1)],[px,pz]=r.p[Math.max(0,k-1)];let dx=nx2-px,dz=nz2-pz;const l=Math.hypot(dx,dz)||1;return[x-dz/l*off,z+dx/l*off]});if(L.some(([x,z])=>this.shW(x,z)>.9))continue;const key='f'+i;W.loops[key]=L.concat(L.slice(1,-1).reverse());people.push([key,1])}
   const tdP=tidharBuild.call(this,sc,W,R1);tunnelBuild.call(this,sc);
   PLC.build({THREE,mat,dm,canvasTex,mergeGeo,instanced,instancedT,OWP,OWB,OWC,Dress,facadeMat,WHITE,treesAt,carsAt,CARPAL,lampsAt,picketFence,treeSet},sc,W);
+  {const q=S2.build({THREE,mat,dm,canvasTex,mergeGeo,OWP,OWB,M:this,Dress,instanced,raw:(x,z)=>MAPS.shafir.raw(x,z),towers:SH_B.filter(q=>q[2]==='H').map(q=>q[0]),V3},sc,W);S2.park({THREE,dm,mat,OWB,M:this,Dress,instanced,mergeGeo},sc,W);Object.assign(W.loops,q.loops);people.push(...q.people)}
   {const q=SPK.build({THREE,mat,dm,stoneBlocks,instanced,canvasTex,mergeGeo,OWP,OWB,tdGroup,tdBuilder,Dress,M:this,WHITE,V3},sc,W);Object.assign(W.zones,q.zones);tdP.push(['spA',5,true],['spB',5,true],['spC',3,true],['spE',4,true])}
   // שורת עצים צרים (ברושים צעירים) לאורך חיים הרצוג בצד של פארק תדהר, ליד קיר התמך (סרטון הרחפן, שנייה 27)
   {const cy=[];for(const r of this.C.roads){if(r.n!=='חיים הרצוג'||!carT[r.t])continue;for(let k=0;k<r.p.length-1;k++){const[ax,az]=r.p[k],[bx,bz]=r.p[k+1],L=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/L,dz=(bz-az)/L;
@@ -3738,7 +3740,7 @@ function owSub(h,M,st){
   const nx=o.x+f.x*o.v*h*Math.cos(th),nz=o.z+f.z*o.v*h*Math.cos(th),ng=owH(nx,nz);
   if(ng-o.y>.33){if(Math.abs(o.v)>4.2&&!o.dead)crash('נכנסת בקיר!',Math.abs(o.v)/top*.9);else if(!o.dead)o.shake=Math.max(o.shake,.3);o.v*=-.2;return}
   // עלייה על אבן שפה בלי להרים את הגלגל הקדמי: מכה, איבוד מהירות (פחות עם בולם ארוך), ובמהירות גבוהה על הארדטייל – עף מעל הכידון
-  if(ng-o.y>.08&&o.wa<.12&&Math.abs(o.v)>1.2&&!o.dead&&(o.curbT||0)<=0){const tF=o.sus?o.sus.F.T:.1,k=clamp((ng-o.y)/.15,0,1.5);o.curbT=.25;const v0=Math.abs(o.v);o.v*=1-k*clamp(.22-tF*.7,.06,.2);o.shake=Math.max(o.shake,.25+k*.2);if(v0>7+tF*15&&k>.8&&o.wa<=0)crash('עפת מעל הכידון!',.9)}
+  if(ng-o.y>.08&&o.wa<.12&&Math.abs(o.v)>1.2&&!o.dead&&(o.curbT||0)<=0){const tF=o.sus?o.sus.F.T:.1,k=clamp((ng-o.y)/.15,0,1.5);o.curbT=.25;const v0=Math.abs(o.v);o.v*=1-k*clamp(.22-tF*.7,.06,.2);o.shake=Math.max(o.shake,.25+k*.2);if(v0>7+tF*15&&k>.8&&o.wa<=0&&!o.kick)crash('עפת מעל הכידון!',.9)}
   const ball=o.y+o.vy*h-.5*OWG*h*h;
   const stick=(surf==='pump'||surf==='pump2')&&o.leanS>-.3?.09:.02;
   if(ng<ball-stick&&Math.abs(o.v)>.5){o.ground=false;o.clr=o.wa>.08;o.toY=o.y;o.toSurf=surf;if(o.leanS<-.3&&(surf==='pump'||surf==='pump2'))o.vy+=1.2*-o.leanS;o.vh=o.v*Math.cos(th);o.a=th+o.wa;o.w=o.waV*.6;o.x=nx;o.z=nz;o.y=ball;o.vy-=OWG*h;o.airT=0;o.airRot=0;o.wa=0;o.waV=0;return}

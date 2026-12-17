@@ -437,7 +437,9 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
   const juiceTick = dt => {
     const o = A.G, ride = !st.foot && !st.cut && !st.fading && (st.m || st.free) && !(st.S && st.S.fix); ui.nrg.classList.toggle('on', !!ride); if (!ride) { o.bst = 0; return; }
     for (const g of st.gems) { if (g.off) continue; g.m.rotation.y += dt * 3; g.m.position.y = g.y + Math.sin(o.t * 3 + g.x) * .07; if (Math.abs(g.x - o.x) < 1.35 && Math.abs(g.z - o.z) < 1.35 && Math.abs(g.y - o.y - .8) < 1.7 && !o.dead) { g.off = 1; g.m.visible = false; st.nrg = Math.min(1, st.nrg + (g.up ? .3 : .2)); st.gemN = (st.gemN || 0) + 1; A.beep(g.up ? 1180 : 880, .09, 'triangle', .05); setTimeout(() => A.beep(g.up ? 1570 : 1175, .12, 'triangle', .05), 70); } }
-    { let on = false; for (const k of A.KICK) if (Math.hypot(o.x - k.x, o.z - k.z) < 5) on = true; if (on) o.kick = .5; else if (o.ground && o.kick) { o.kick -= dt; if (o.kick <= 0) o.kick = 0; } }
+    { let on = false; for (const k of A.KICK) { const dx = o.x - k.x, dz = o.z - k.z; if (Math.hypot(dx, dz) > 12) { k.off = false; continue; } if (Math.hypot(dx, dz) < 5) on = true;
+      /* רמפה מוצקה רק למי שעולה עליה מלפנים: מהצד או מאחור פשוט עוברים, בלי להתרסק */
+      const u = dx * k.fx + dz * k.fz, v = Math.abs(dx * k.fz - dz * k.fx), q = (o.v < 0 ? -1 : 1) * (Math.sin(o.psi) * k.fx - Math.cos(o.psi) * k.fz); if (u > -.1 && u < k.l + 1 && v < k.w / 2 && !k.off) continue; k.off = !(u < .05 && q > .5); } if (on) o.kick = .5; else if (o.ground && o.kick) { o.kick -= dt; if (o.kick <= 0) o.kick = 0; } }
     /* קפיצה נקייה ממלאת טורבו */
     if (!o.ground && !o.dead) st.air = (st.air || 0) + dt; else { if (st.air > .4 && !o.dead) { st.nrg = Math.min(1, st.nrg + Math.min(.4, st.air * .3)); A.pop(st.air > .75 ? 'איזו קפיצה! +טורבו' : 'קפיצה! +טורבו', '#ffd23a'); } st.air = 0; }
     /* סליפסטרים: נצמדים מאחורי יריב */
