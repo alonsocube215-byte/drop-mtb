@@ -75,7 +75,7 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
   try { VO.on = localStorage.getItem('drop-voice') !== '0'; } catch (e) { }
   const vGet = l => { const id = vid(l[0], l[1]); if (!VO.buf.has(id)) VO.buf.set(id, (async () => { try { const r = await fetch('voice/' + id + '.mp3'); if (!r.ok) return null; A.ac(); return await A.AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { return null; } })()); return VO.buf.get(id); };
   const vStop = () => { if (VO.src) { try { VO.src.onended = null; VO.src.stop(); } catch (e) { } VO.src = null; } };
-  const vPlay = b => { vStop(); const a = A.AC, s = a.createBufferSource(), g = a.createGain(); g.gain.value = 1; s.buffer = b; s.connect(g).connect(a.destination); s.start(); VO.src = s; };
+  const vPlay = b => { vStop(); const a = A.AC, s = a.createBufferSource(), g = a.createGain(); g.gain.value = 1; s.buffer = b; s.connect(g).connect(A.OUT || a.destination); s.start(); VO.src = s; };
   const voiceSet = on => { VO.on = on; try { localStorage.setItem('drop-voice', on ? '1' : '0'); } catch (e) { } if (!on) vStop(); bV.textContent = 'קריינות: ' + (on ? 'פועלת' : 'כבויה'); bV.setAttribute('aria-checked', on); };
   const bV = document.createElement('button'); bV.setAttribute('role', 'switch'); $('#catQ').appendChild(bV); bV.onclick = () => voiceSet(!VO.on); voiceSet(VO.on);
 
