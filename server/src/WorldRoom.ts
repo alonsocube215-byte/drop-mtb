@@ -18,6 +18,7 @@ export class WorldState extends Schema {
 type Pose = {
   m: string; x: number; y: number; z: number; rx: number; ry: number; rz: number;
   s: number; c: number; l: number; d: number; t: number;
+  crash: [number, number, number, number] | null; // how the rider crashed: kind, speed, vertical speed, side – lets others replay the fall
 };
 
 const VIEW_RADIUS = 400;        // metres: players farther than this are not sent to you
@@ -163,6 +164,9 @@ export class WorldRoom extends Room<WorldState> {
       c: num(raw.c, -1000, 1000) ?? 0,
       l: num(raw.l, -1, 1) ?? 0,
       d: raw.d ? 1 : 0,
+      crash: raw.d && num(raw.ct, 0, 5) !== null
+        ? [Math.floor(raw.ct), num(raw.cv, -30, 30) ?? 0, num(raw.cy, -30, 30) ?? 0, raw.cs === -1 ? -1 : 1]
+        : null,
       t: now,
     });
   }
@@ -176,7 +180,7 @@ export class WorldRoom extends Room<WorldState> {
       for (const [id, p] of this.poses) {
         if (id === client.sessionId || now - p.t > 5000) continue;
         if (me && (p.m !== me.m || Math.hypot(p.x - me.x, p.z - me.z) > VIEW_RADIUS)) continue;
-        out.push([id, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.s, p.c, p.l, p.d, p.m]);
+        out.push([id, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.s, p.c, p.l, p.d, p.m, ...(p.crash || [])]);
       }
       client.send("snap", out);
     }
