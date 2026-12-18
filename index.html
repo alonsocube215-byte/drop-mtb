@@ -2769,7 +2769,7 @@ MAPS.city={
  surfNat(x,z){{const p=PLC.at(x,z);if(p)return p}if(casW(x,z)>.97)return'dry';if(x>-1924&&x<-1882&&z>-267&&z<-222&&pip(YO_P,x,z))return'pave';if(x<this.PX-55&&x>this.PX-195&&z>this.PZ-35&&z<this.PZ+135){const lx=x-this.PX,lz=z-this.PZ,a=qCliff(lx,lz);if(a>.5&&Math.abs(qCliff(lx+1.2,lz-1.2)-a)>.75)return'rock'}let f=null;for(const c of this.cell(x,z)){if(c.lot){const l=c.lot,dx=x-l.cx,dz=z-l.cz,cs=Math.cos(l.a),sn=Math.sin(l.a);if(Math.abs(dx*cs+dz*sn)<l.L/2&&Math.abs(-dx*sn+dz*cs)<l.W/2&&!f)f='grass'}if(c.a&&pip(c.a.p,x,z)){const t=c.a.t;if(t==='playground')return'rubber';if(t==='forest'){f='scrub';continue}if(!f&&t!=='construction')f=t==='parking'?'asphalt':t==='pitch'?'pitch':t==='meadow'?'field':'grass'}}if(f)return f;
   // שטח לא מושקה (מחוץ לפארקים): עשב יבש צהבהב עם כתמי אדמה, כמו הגבעות ברקע תמונת רחוב איינשטיין
   // גבעות טבעיות (כמו מתחם D בלוויין 2026): כתמי חורש ים-תיכוני כהה בין העשב היבש
-  if(HS.at(x,z)){/* בין הגדר למדרכה: גינה, ובעיר הוותיקה גם רצפה */return nbhStyle(x,z)==='old'&&vnoise(x*.09+2,z*.09)>.5?'pave':'grass'}
+  if(HS.at(x,z)){/* בין הגדר למדרכה: גינה, ובעיר הוותיקה גם רצפה */return'grass'}
   if(vnoise(x*.013+5.3,z*.013-2.1)>.5)return'scrub';
   return vnoise(x*.02,z*.02)>.8?'dirt':'field'},
  blocked(x,z,h){for(const c of this.cell(x,z)){if(c.car&&pip(c.car,x,z))return c.top;if(c.b&&x>=c.b.bb[0]&&x<=c.b.bb[1]&&z>=c.b.bb[2]&&z<=c.b.bb[3]&&pip(c.b.p,x,z))return c.b.top}return null},
@@ -2982,7 +2982,7 @@ MAPS.city={
     const dx0=w.b.cx-w.mx,dz0=w.b.cz-w.mz,dl0=Math.hypot(dx0,dz0)||1,yo=me.base(w.mx-dx0/dl0*.45,w.mz-dz0/dl0*.45,true),yi=me.base(w.mx+dx0/dl0*.45,w.mz+dz0/dl0*.45,true);KP.push({w,y:Math.max(yo,yi),bot:Math.min(yo,yi)-.1})}
    const runs=[];for(const k of KP){const r=runs[runs.length-1];if(r&&r.w.b===k.w.b&&r.w.e===k.w.e&&Math.hypot(r.bx-k.w.ax,r.bz-k.w.az)<.05&&Math.abs(r.y-k.y)<.12&&r.n<12){r.bx=k.w.bx;r.bz=k.w.bz;r.y=Math.max(r.y,k.y);r.bot=Math.min(r.bot,k.bot);r.n++}else runs.push({w:k.w,ax:k.w.ax,az:k.w.az,bx:k.w.bx,bz:k.w.bz,y:k.y,bot:k.bot,n:1})}
    for(const r of runs){const w=r.w,mx=(r.ax+r.bx)/2,mz=(r.az+r.bz)/2;if([[0],[.25],[.5],[.75],[1]].some(([t])=>MAP.onRd(r.ax+(r.bx-r.ax)*t,r.az+(r.bz-r.az)*t,-.15)))continue;if(MAP.C.areas.some(a=>a.t==='parking'&&Math.abs(a.p[0][0]-mx)<120&&(pip(a.p,mx,mz)||dPoly(a.p,mx,mz)<1.2)))continue;const len=Math.hypot(r.bx-r.ax,r.bz-r.az),y=r.y,bot=r.bot,tp=y+.95;
-    const pl=w.b.kind==='villa'||w.b.kind==='shikun';(pl?walls:swalls).push({x:mx,y:(bot+tp)/2,z:mz,sx:len+.02,sy:tp-bot,sz:.3,ry:w.ry,c:pl?PLS:ST});caps.push({x:mx,y:y+.92,z:mz,sx:len+.04,sy:.06,sz:.36,ry:w.ry,c:pl?PLC:CP});
+    const pl=w.b.kind==='shikun'||(w.b.kind==='villa'&&nbhStyle(mx,mz)==='old');(pl?walls:swalls).push({x:mx,y:(bot+tp)/2,z:mz,sx:len+.02,sy:tp-bot,sz:.3,ry:w.ry,c:pl?PLS:ST});caps.push({x:mx,y:y+.92,z:mz,sx:len+.04,sy:.06,sz:.36,ry:w.ry,c:pl?PLC:CP});
     // משוכה מאחורי הגדר (פנימה, לכיוון הבניין)
     const dx=w.b.cx-mx,dz=w.b.cz-mz,dl=Math.hypot(dx,dz)||1;if(!pl||((mx*.37+mz*.71)%3+3)%3<1)hedges.push({x:mx+dx/dl*.65,y:y+.6+(((mx*7.1+mz*3.3)%1+1)%1)*.15,z:mz+dz/dl*.65,sx:len*1.02,sy:1.2,sz:.8,ry:w.ry,c:HG});
     const nx=-Math.sin(-w.ry)*.17,nz=Math.cos(-w.ry)*.17;OWP.push({poly:[[r.ax-nx,r.az-nz],[r.bx-nx,r.bz-nz],[r.bx+nx,r.bz+nz],[r.ax+nx,r.az+nz]],top:tp,kind:'wall'})}
@@ -3169,7 +3169,7 @@ MAPS.city={
    // חניונים (amenity=parking): שורות של רכבים בכיוון החניון, כ-65% תפוסה (כמו בתצלום האוויר של פארק התעשייה)
    for(const a of this.C.areas){if(a.t!=='parking')continue;const p=a.p;let cx=0,cz=0;for(const[x,z]of p){cx+=x;cz+=z}cx/=p.length;cz/=p.length;let sxx=0,szz=0,sxz=0;for(const[x,z]of p){sxx+=(x-cx)**2;szz+=(z-cz)**2;sxz+=(x-cx)*(z-cz)}
     const an=.5*Math.atan2(2*sxz,sxx-szz),ca=Math.cos(an),sa=Math.sin(an);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const[x,z]of p){const u=(x-cx)*ca+(z-cz)*sa,v=-(x-cx)*sa+(z-cz)*ca;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
-    for(let v=v0+3;v<v1-2.5;v+=(Math.round((v-v0)/5.5)%2?5.5:7))for(let u=u0+2;u<u1-1.5;u+=2.6){if(R3()>.65)continue;const x=cx+ca*u-sa*v,z=cz+sa*u+ca*v;if(!pip(p,x,z)||this.blocked(x,z)!==null||this.roadAt(x,z))continue;
+    for(let v=v0+3;v<v1-2.5;v+=(Math.round((v-v0)/5.5)%2?5.5:7))for(let u=u0+2;u<u1-1.5;u+=2.6){if(R3()>.65)continue;const x=cx+ca*u-sa*v,z=cz+sa*u+ca*v;if(!pip(p,x,z)||this.blocked(x,z)!==null||this.roadAt(x,z))continue;if([[1,1],[1,-1],[-1,1],[-1,-1]].some(([e,f])=>{const U=u+e*1.05,V=v+f*2.35;return !pip(p,cx+ca*U-sa*V,cz+sa*U+ca*V)}))continue;
      cars.push({x,y:this.base(x,z,true),z,sx:1,ry:-an-Math.PI/2+(R3()<.5?Math.PI:0),c:new THREE.Color(CARPAL[R3()*CARPAL.length|0])})}}
    carsAt(sc,cars);this.parked=cars.length}
   __T('// ---- תנועה: גרף כבישים');
