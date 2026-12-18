@@ -1869,12 +1869,13 @@ function quitPlay(){playing=false;sndSet(0,false);save();goHub()}
 const LK={y:0,p:0,t:9};
 const lkOn=()=>playing&&MODE==='ow'&&camMode===1&&G&&G.W&&!G.cr&&!BM.open&&!(inStory()&&(STORY.cut||STORY.foot));
 const lkMove=(x,y,k)=>{LK.y=((LK.y+x*k+Math.PI)%TAU+TAU)%TAU-Math.PI;LK.p=clamp(LK.p+y*k*.7,-.5,.85);LK.t=0};
-addEventListener('mousemove',e=>{if(Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;/* מעל המיני-מפה והכפתורים המצלמה לא זזה */if(!document.pointerLockElement&&e.target&&e.target.id!=='cv')return;if(lkOn())lkMove(e.movementX,e.movementY,.0034);else if(playing&&inStory()&&STORY.foot&&!STORY.cut&&!STORY.fight)STORY.foot.yaw+=e.movementX*.0034});
-{const cv=document.getElementById('cv');let t=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){t=[e.clientX,e.clientY,e.pointerId];return}held=lkOn()&&e.button===0?1:0;hm=0});/* נעילה רק בזמן גרירה, כדי שהסמן יישאר חופשי ללחוץ על המיני-מפה */let held=0,hm=0;addEventListener('mousemove',e=>{if(held!==1||!lkOn()||!cv.requestPointerLock)return;if(!(e.buttons&1)){held=0;return}hm+=Math.abs(e.movementX)+Math.abs(e.movementY);if(hm<8)return;held=2;try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}});const rel=()=>{held=0;if(document.pointerLockElement===cv){me=true;document.exitPointerLock()}};addEventListener('mouseup',rel);addEventListener('blur',rel);
- addEventListener('pointermove',e=>{if(!t||e.pointerId!==t[2])return;if(lkOn())lkMove(e.clientX-t[0],e.clientY-t[1],.007);t[0]=e.clientX;t[1]=e.clientY});for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(t&&e.pointerId===t[2])t=null});
+/* מבט בגוף שלישי (על האופניים וברגל): רק בזמן שמחזיקים את הכפתור השמאלי. העכבר ננעל ונעלם בזמן הגרירה ומשתחרר כשעוזבים */const DRAG={on:0},footLk=()=>playing&&inStory()&&STORY.foot&&!STORY.cut&&!STORY.fight,camDrag=()=>lkOn()||footLk();
+addEventListener('mousemove',e=>{if(Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;const L=document.pointerLockElement===document.getElementById('cv');if(!L&&!(DRAG.on&&(e.buttons&1)))return;if(lkOn())lkMove(e.movementX,e.movementY,.0034);else if(footLk())STORY.foot.yaw+=e.movementX*.0034});
+{const cv=document.getElementById('cv');let t=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){t=[e.clientX,e.clientY,e.pointerId];return}if(e.button!==0||!camDrag())return;DRAG.on=1;if(cv.requestPointerLock)try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(_){}});const rel=()=>{DRAG.on=0;if(document.pointerLockElement===cv){me=true;document.exitPointerLock()}};addEventListener('mouseup',e=>{if(e.button===0)rel()});addEventListener('blur',rel);
+ addEventListener('pointermove',e=>{if(!t||e.pointerId!==t[2])return;if(lkOn())lkMove(e.clientX-t[0],e.clientY-t[1],.007);else if(footLk())STORY.foot.yaw+=(e.clientX-t[0])*.007;t[0]=e.clientX;t[1]=e.clientY});for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(t&&e.pointerId===t[2])t=null});
  /* Esc משחרר את העכבר: עוצרים את המשחק, כמו Esc רגיל. ובכל מסך אחר העכבר משתחרר לבד */
- let me=false;document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv){me=false;if(!held)rel();return}if(document.pointerLockElement!==cv&&!me&&playing&&lkOn())pause(true);me=false});
- setInterval(()=>{if(document.pointerLockElement===cv&&!lkOn()){me=true;document.exitPointerLock()}},120)}
+ let me=false;document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv){me=false;if(!DRAG.on)rel();return}if(document.pointerLockElement!==cv&&!me&&playing&&camDrag())pause(true);me=false});
+ setInterval(()=>{if(document.pointerLockElement===cv&&!camDrag()){me=true;document.exitPointerLock()}},120)}
 function toggleCam(){camMode=1-camMode;if(G&&G.W&&!playing)(MODE==='ow'?owRender:render3D)(0)}
 
 /* ============================================================
@@ -4098,12 +4099,12 @@ function bmDraw(){if(!BM.open)return;const cv=$('#bmCv'),dpr=Math.min(2,devicePi
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,mz=e.clientY-r.top-r.height/2,wx=BM.cx+mx/BM.s,wz=BM.cz+mz/BM.s;BM.s=clamp(BM.s*Math.pow(1.0015,-e.deltaY),.08,6);BM.cx=wx-mx/BM.s;BM.cz=wz-mz/BM.s;bmDraw()},{passive:false});
  document.querySelectorAll('.bmBar button').forEach(b=>b.onclick=()=>{if(b.dataset.z){BM.s=clamp(BM.s*(b.dataset.z==='1'?1.5:1/1.5),.08,6);bmDraw()}else if(b.hasAttribute('data-me')){BM.cx=G.x;BM.cz=G.z;bmDraw()}else if(b.hasAttribute('data-tp'))tpMode(BM.mode==='pick'?null:'pick');else if(b.hasAttribute('data-tf'))tpMode(BM.mode==='friend'?null:'friend');else bmOpen(false)});
  $('#mini').addEventListener('click',()=>bmOpen(true));$('#mapBtn').onclick=e=>{e.currentTarget.blur();bmOpen(true)};for(const[b,m]of[['#bMapP',null],['#bTpP','pick'],['#bTfP','friend']])$(b).onclick=()=>{pause(false);bmOpen(true);if(m)tpMode(m)};addEventListener('resize',()=>bmDraw())}
-function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textContent=S.money;$('#spdN').textContent=Math.round(Math.abs(o.v)*3.6);$('#spdT').textContent=o.wheT>.3?`${o.wheG?'וילי':'מנואל'} ${o.wheT.toFixed(1)}`:o.noseT>.3?`נוז מנואל ${o.noseT.toFixed(1)}`:'';
+const MMV=new THREE.Vector3();function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textContent=S.money;$('#spdN').textContent=Math.round(Math.abs(o.v)*3.6);$('#spdT').textContent=o.wheT>.3?`${o.wheG?'וילי':'מנואל'} ${o.wheT.toFixed(1)}`:o.noseT>.3?`נוז מנואל ${o.noseT.toFixed(1)}`:'';
  const c=$('#mini'),x=c.getContext('2d'),W=o.W,T=W.miniT||{x0:-110,z0:-110,s:1},Z=MAP.id==='pump'?2.6:MAP.id==='city'?1.1:1.4;x.clearRect(0,0,c.width,c.height);x.save();x.beginPath();x.arc(80,80,78,0,TAU);x.clip();
- x.translate(80,80);x.drawImage(W.mini,-(o.x-T.x0)/T.s*Z,-(o.z-T.z0)/T.s*Z,W.mini.width*Z,W.mini.height*Z);const Zm=Z/T.s;
+ x.translate(80,80);{let h=o.psi;if(cam){const d=cam.getWorldDirection(MMV);if(d.x*d.x+d.z*d.z>1e-4)h=Math.atan2(d.x,-d.z)}x.rotate(-h)}x.drawImage(W.mini,-(o.x-T.x0)/T.s*Z,-(o.z-T.z0)/T.s*Z,W.mini.width*Z,W.mini.height*Z);const Zm=Z/T.s;
  x.fillStyle='#fff';for(const p of W.people){const dx=(p.x-o.x)*Zm,dz=(p.z-o.z)*Zm;if(dx*dx+dz*dz<6400)x.fillRect(dx-1,dz-1,2.5,2.5)}
  x.fillStyle='#4fb3ff';for(const r of W.riders){if(r.mute)continue;const i=Math.floor(r.s/r.t.ds)%r.t.n,dx=(r.t.px[i]-o.x)*Zm,dz=(r.t.pz[i]-o.z)*Zm;if(dx*dx+dz*dz<6400)x.fillRect(dx-1.5,dz-1.5,3,3)}
- if(inStory())STORY.mini(x,Zm);x.rotate(o.psi);x.fillStyle='#ff9d4d';x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.closePath();x.fill();x.restore();
+ if(inStory())STORY.mini(x,Zm);x.setTransform(1,0,0,1,80,80);x.fillStyle='#ff9d4d';x.beginPath();x.moveTo(0,-8);x.lineTo(5,6);x.lineTo(-5,6);x.closePath();x.fill();x.restore();
  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(80,80,78,0,TAU);x.stroke()}
 
 /* ---------- input ---------- */

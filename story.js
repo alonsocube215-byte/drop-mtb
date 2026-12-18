@@ -512,7 +512,7 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
   /* פוסטרים לאורך הדרך: רוכבים לידם כדי לתלוש (fake) או להדביק (real) */
   const ripOn = (S, x) => {
     const o = A.G, C = S.rip, e = resolve(C.to), T = x.T = mkPath([[o.x, o.z], [e.x, e.z]]), P = props(); x.ps2 = []; x.s = 0; x.got = 0; setRoute(T); startOn(T);
-    for (let i = 0; i < C.n; i++) { const s = 32 + (T.L - 50) * i / (C.n - 1), p = pathAt(T, s), sd = i % 2 ? -1 : 1; let q = null; for (const w of [2.1, 1.6, 2.7, -2.1, -1.6, .9]) { const X = p.x - p.dz * w * sd, Z = p.z + p.dx * w * sd; if (A.MAP.blocked(X, Z) === null && Math.abs(A.owH(X, Z) - A.owH(p.x, p.z)) < .4) { q = [X, Z]; break; } } if (!q) continue; const b = P.poster(C.kind); b.g.position.set(q[0], A.owH(q[0], q[1]) - .02, q[1]); b.g.rotation.y = Math.atan2(-p.dx, -p.dz); if (C.kind === 'real') b.p.visible = false; junk(b.g); x.ps2.push({ x: q[0], z: q[1], s, b, t: 0 }); }
+    for (let i = 0; i < C.n; i++) { const s = 32 + (T.L - 50) * i / (C.n - 1), p = pathAt(T, s), sd = i % 2 ? -1 : 1; let q = null; for (const w of [2.1, 1.6, 2.7, -2.1, -1.6, .9]) { const X = p.x - p.dz * w * sd, Z = p.z + p.dx * w * sd; if (A.MAP.blocked(X, Z) === null && Math.abs(A.owH(X, Z) - A.owH(p.x, p.z)) < .4) { q = [X, Z]; break; } } if (!q) continue; const b = P.poster(C.kind); if (C.kind === 'wanted') b.p.material = wantedMat(); b.g.position.set(q[0], A.owH(q[0], q[1]) - .02, q[1]); b.g.rotation.y = Math.atan2(-p.dx, -p.dz); if (C.kind === 'real') b.p.visible = false; junk(b.g); x.ps2.push({ x: q[0], z: q[1], s, b, t: 0 }); }
     x.need = Math.min(C.need, x.ps2.length); st.nrg = Math.max(st.nrg, .4);
   };
   const ripTick = (S, x, dt) => {
@@ -524,6 +524,23 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
 
   /* סבב: כמה כתובות אחת אחרי השנייה, נגד השעון. pts: [מקום, שורת דיאלוג, צבע האופניים] */
   const roundOn = (S, x) => { const o = A.G, L = S.round.pts; x.k = 0; x.P = L.map(p => resolve(p[0])); let d = 0, a = [o.x, o.z]; x.H = x.P.map((p, i) => { const b = [p.x, p.z]; d += mkPath([a, b]).L; a = b; const [X, Z] = spotNear(p.x + 2.4, p.z + 2.4), q = mkHuman(L[i][1][0], i + 3); if (S.round.join) st.off.add(L[i][1][0]); Object.assign(q, { x: X, z: Z, y: A.owH(X, Z), psi: psiTo(p.x - X, p.z - Z) }); junk(q.h.g); return q; }); x.lim = Math.round(d / 5 * S.round.time + 22); roundLeg(S, x); st.nrg = Math.max(st.nrg, .4); };
+  /* פוסטר "מבוקשים" של יגאל: תמונות אמיתיות של החבורה (אותן דמויות תלת-ממד), מצולמות פעם אחת לקנבס */
+  const wantedMat = () => {
+    if (st._wm) return st._wm; const R = A.R, W = 176, H = 214, ids = ['noam', ...GANG], sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, .1, 30), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }), buf = new Uint8Array(W * H * 4), shots = [];
+    sc.background = new THREE.Color('#b8bcbf'); sc.add(new THREE.HemisphereLight('#ffffff', '#6b6256', 2.4)); const dl = new THREE.DirectionalLight('#fff4e4', 3); dl.position.set(1.2, 2.6, 3); sc.add(dl);
+    const cc = new THREE.Color(), oc = R.getClearColor(cc).clone(), oa = R.getClearAlpha(), ot = R.getRenderTarget();
+    ids.forEach((id, i) => { const c = CHARS[id]; let h = null; try { h = A.makePerson(rnd(1234 + (i + 1) * 77), false, { id: c.hum, sh: c.col, pa: '#2a2f38', skin: c.skin }); } catch (e) { } const cv = document.createElement('canvas'); cv.width = W; cv.height = H; shots.push(cv); if (!h) return; sc.add(h.g); if (!h.human) A.bakeActor(h.g); h.g.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(h.g), top = bb.max.y, zf = (bb.max.z + bb.min.z) / 2; cam.position.set(0, top - .2, zf + 1.45); cam.lookAt(0, top - .27, zf);
+      R.setRenderTarget(rt); R.setClearColor('#b8bcbf', 1); R.clear(); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); sc.remove(h.g);
+      const x = cv.getContext('2d'), im = x.createImageData(W, H), g = v => Math.round(255 * Math.min(1, Math.pow(v / 255, 1 / 2.2)));
+      for (let y = 0; y < H; y++) for (let k = 0; k < W; k++) { const a = ((H - 1 - y) * W + k) * 4, b = (y * W + k) * 4; im.data[b] = g(buf[a]); im.data[b + 1] = g(buf[a + 1]); im.data[b + 2] = g(buf[a + 2]); im.data[b + 3] = 255; } x.putImageData(im, 0, 0); });
+    R.setRenderTarget(ot); R.setClearColor(oc, oa); rt.dispose();
+    const c = document.createElement('canvas'); c.width = 512; c.height = 720; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl';
+    x.fillStyle = '#e9dfc6'; x.fillRect(0, 0, 512, 720); x.fillStyle = '#7a1a16'; x.fillRect(0, 0, 512, 118); x.fillStyle = '#fff'; x.font = '900 82px Rubik, Heebo, Arial'; x.fillText('מבוקשים', 256, 62);
+    ids.forEach((id, i) => { const X = 512 - 28 - (i % 3 + 1) * 152 + 152 - 138, Y = 134 + (i / 3 | 0) * 214; x.fillStyle = '#fff'; x.fillRect(X - 5, Y - 5, 148, 180); x.drawImage(shots[i], X, Y, 138, 168); x.fillStyle = '#1a1410'; x.font = '800 26px Heebo, Arial'; x.fillText(CHARS[id].n, X + 69, Y + 192); });
+    x.fillStyle = '#7a1a16'; x.font = '900 74px Rubik, Heebo, Arial'; x.fillText('פרס: 1,000 ₪', 256, 600); x.fillStyle = '#1a1410'; x.font = '700 30px Heebo, Arial'; x.fillText('ראיתם אותם? תתקשרו ליגאל', 256, 670);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return st._wm = new THREE.MeshStandardMaterial({ roughness: .75, side: THREE.DoubleSide, map: t });
+  };
   const roundLeg = (S, x) => { const p = x.P[x.k]; routeTo(p.x, p.z); x.T = st.route.T; setMark(p.x, p.z, 5, 26); setCarry(S.round.get ? (x.k ? 'tube' : null) : S.round.move ? 'crate' : S.round.join ? null : S.round.pts[x.k][2]); juice(x.T, { ramps: true }); if (Math.abs(A.G.v) < 1.5) faceRoute(); };
   const roundTick = (S, x, dt) => {
     const o = A.G, L = S.round.pts, p = x.P[x.k], d = dist(p), l = x.lim - st.t; x.H.forEach((q, i) => { if (q.gone) return; if (Math.hypot(q.x - o.x, q.z - o.z) < 90) { q.act = i === x.k || x.hi === i ? 'talk' : null; if (i >= x.k || x.hi === i) q.psi += wrap(psiTo(o.x - q.x, o.z - q.z) - q.psi) * Math.min(1, dt * 5); drawHuman(q, dt); } });
