@@ -33,11 +33,13 @@ export const GANG = ['alon', 'amit', 'nadav', 'almog', 'bongak'];
 
 /* האופניים של הדמויות: בסיס מהקטלוג + שם וצבעים משלהם */
 export const SBIKES = {
-  alon:   { base: 'talon', model: 'TALON 1' },
-  amit:   { base: 'kaktus', brand: '', model: 'JUNK', col: '#6b4a33', decal: '#8d7a66', forkName: '', fork: '#3a2c22' },
-  nadav:  { base: 'kaktus', model: 'ROSCOE 9', col: '#c4581b', decal: '#ffffff', forkName: 'FOX 34', forkCol: '#ff6a13' },
-  almog:  { base: 'capra' },
-  bongak: { base: 'spectral' },
+  /* האופניים האמיתיים של החבורה (לפי תמונות שהמשתמש שלח) */
+  noam:   { base: 'avalanche' },
+  alon:   { base: 'talon', brand: 'MERIDA', model: 'BIG.NINE', col: '#17181a', matte: true, decal: '#7bd62a', fork: '#141414', forkName: 'SR SUNTOUR', forkCol: '#7bd62a' },
+  amit:   { base: 'kaktus', brand: 'SCOTT', model: 'ASPECT', col: '#1e2022', matte: true, col2: '#1e2022', decal: '#c9cdcf', fork: '#1a1a1c', forkName: 'SR SUNTOUR', forkCol: '#c9cdcf' },
+  nadav:  { base: 'talon', brand: 'SPECIALIZED', model: 'CHISEL', col: '#1c2231', matte: true, decal: '#f2f2f2', fork: '#141414', forkName: 'RockShox', forkCol: '#ffffff' },
+  almog:  { base: 'spark', brand: 'ORBEA', model: 'OIZ', col: '#1d4a72', matte: false, col2: '#1a1a1c', decal: '#f07a28', fork: '#141414', forkName: 'FOX 34 SC', forkCol: '#ff6a13' },
+  bongak: { base: 'spark', brand: 'KTM', model: 'SCARP', col: '#d9dbd7', matte: true, col2: '#1a1a1c', decal: '#ff6a13', fork: '#141414', forkName: 'RockShox', forkCol: '#ffffff' },
   avigdor:{ base: 'demo' },
   daniel: { base: 'trance', model: 'TRANCE', col: '#8b9196', decal: '#17181a', forkName: 'FOX 34', forkCol: '#ff6a13' },
   yigal:  { base: 'trance', model: 'TRANCE', col: '#5b1f24', decal: '#c9b27a' },
@@ -205,7 +207,7 @@ export const MISSIONS = [
       { go: 'indust', text: 'הגיעו למחסן של יגאל', talk: [['nadav', 'מהשביל האחורי. השומרים מסתכלים רק על הכביש.'], ['almog', 'יש שם קיר? אני קופץ מעליו.']] },
       { say: [['thug', 'היי! מה אתם עושים פה? זה שטח פרטי!'], ['noam', 'באנו לקחת אופניים של ילדה. תזוזו הצידה.'], ['thug', 'תכריחו אותנו.'], ['almog', 'סוף סוף. נועם, רד מהאופניים!']] },
       { fight: { n: 3, hp: 45 }, text: 'התמודדו עם השומרים' },
-      { clues: [[-6, 4, 'הנה הן! ורודות, ועם השם מאיה. הכידון, הדוושות, הכל במקום.']], text: 'מצאו את האופניים של מאיה' },
+      { clues: [[-6, 4, 'הנה הן! ורודות, ועם השם מאיה. הכידון, הדוושות, הכל במקום.']], text: 'מצאו את האופניים של מאיה', show: 'pink' },
       { take: 'pink' },
       { cut: 'yoel', text: 'בחזרה ברחוב שילה' },
       { drop: 1, girl: 1, say: [

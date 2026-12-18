@@ -269,6 +269,7 @@ const K=0.018; // מטרים ליחידת פיזיקה
 /* ---------- data ---------- */
 const BIKES=[
  {id:'kaktus',name:'Trek Marlin 7',brand:'TREK',model:'MARLIN 7',layout:'ht',type:'הארדטייל',price:0,lvl:1,speed:430,accel:900,spin:8,impact:600,brake:1100,col:'#3d4448',matte:true,col2:'#222',decal:'#d4ff3a',fork:'#1a1a1c',forkName:'RockShox',forkCol:'#e8e8e8',full:false,desc:'ההארדטייל הקלאסי של Trek לכניסה לתחום. בלי בולם אחורי, אז נחיתות קשות כואבות.'},
+ {id:'avalanche',name:'GT Avalanche',brand:'GT',model:'AVALANCHE',layout:'ht',type:'הארדטייל',price:300,lvl:1,speed:440,accel:920,spin:8.5,impact:610,brake:1120,col:'#5e4630',col2:'#141414',decal:'#d9b23a',fork:'#141414',forkName:'SR SUNTOUR',forkCol:'#e0e0e0',full:false,desc:'הארדטייל אלומיניום של GT בברונזה מטאלית, עם צמיגי Vittoria. האופניים של נועם.'},
  {id:'talon',name:'Giant Talon 1',brand:'GIANT',model:'TALON',layout:'ht',type:'הארדטייל',price:350,lvl:1,speed:445,accel:930,spin:8.5,impact:630,brake:1150,col:'#1d4f9c',col2:'#222',decal:'#ffffff',fork:'#1a1a1c',forkName:'SR SUNTOUR',forkCol:'#ffffff',full:false,desc:'הארדטייל אלומיניום של Giant. קצת יותר מהיר ויציב מהמרלין.'},
  {id:'fox',name:'Specialized Stumpjumper',brand:'SPECIALIZED',model:'STUMPJUMPER',layout:'vert',type:'טרייל',price:650,lvl:2,speed:470,accel:950,spin:9,impact:760,brake:1200,col:'#cbbd9c',matte:true,col2:'#222',decal:'#1d1d1d',fork:'#1b1b1b',forkName:'FOX 36',forkCol:'#ff6a13',full:true,desc:'אגדת הטרייל של Specialized, עם בולם אנכי ותא אחסון בצינור התחתון. מאוזנים לכל דבר.'},
  {id:'spark',name:'Scott Spark RC',brand:'SCOTT',model:'SPARK RC',layout:'vert',type:'קרוס קאנטרי',price:800,lvl:2,speed:520,accel:1080,spin:8.5,impact:640,brake:1150,col:'#26282b',col2:'#111',decal:'#d7ff00',fork:'#111',forkName:'FOX 34 SC',forkCol:'#d7ff00',full:true,slim:true,desc:'מכונת XC קלה של Scott. טסה בעליות ובישורות, אבל לא אוהבת דרופים.'},
@@ -397,7 +398,7 @@ function sndSet(){if(!SND)return;const t=AC.currentTime;for(const k of['windG','
 function ambEvent(){
  const t=AC.currentTime,th=SND.theme,pan=Math.random()*2-1;
  if(th===4){for(let r=0;r<3;r++)for(let i=0;i<3;i++)tone(t+r*.28+i*.045,4400,4300,.03,.012,'sine',null,pan);SND.next=.4+Math.random()*.9;return}
- if(th===3){noiseShot(t,2.5,'bandpass',300,700,.6,.05);SND.next=3+Math.random()*4;return}
+ if(th===3){SND.next=3+Math.random()*4;return}
  if(th===2&&Math.random()<.5){tone(t,330,320,.5,.008,'sawtooth',null,pan);SND.next=4+Math.random()*5;return}
  // ציפורים
  const n=2+Math.random()*4|0,base=2600+Math.random()*1800;for(let i=0;i<n;i++){const f=base*(1+(Math.random()-.5)*.3);tone(t+i*.13,f*.85,f*1.15,.08+Math.random()*.05,.018,'sine',null,pan)}
@@ -407,7 +408,7 @@ function sndUpdate(g,dt){
  if(!SND||!g)return;const t=AC.currentTime,on=playing&&!g.dead&&!g.done,v=Math.abs(g.vx)*K,v01=Math.min(1,v/11),gr=g.ground&&on;
  const set=(p,val,tc=.05)=>p.setTargetAtTime(val,t,tc);
  const stairs=g.T.zones.some(z=>z[2]==='stairs'&&g.x>=z[0]&&g.x<=z[1]);
- set(SND.windG.gain,playing?.006+v01*v01*(g.ground?.075:.1):0,.5);set(SND.windF.frequency,200+v01*330,.5);
+ set(SND.windG.gain,0,.5);/* רעש הרוח בוטל (המשתמש: מוגזם ומציק) */set(SND.windF.frequency,200+v01*330,.5);
  set(SND.rollG.gain,gr?v01*.55:0,.03);set(SND.rollF.frequency,90+v01*450,.1);
  set(SND.grvG.gain,gr?Math.min(1,v/2)*(.1+v01*.3)*(stairs?.35:Math.abs(g.u)>1.5?.5:1):0,.03);SND.grv.playbackRate.setTargetAtTime(.5+v01*1.5,t,.1);
  const coast=on&&!ctrl.gas&&v>.6;set(SND.fhG.gain,coast?.06+v01*.07:0,.03);set(SND.fhO.frequency,Math.max(5,v/1.95*54),.03);
@@ -3784,7 +3785,7 @@ function owSub(h,M,st){
 }
 
 /* ---------- בולמים (קפיץ-בולם לכל צד, לפי מהלך אמיתי של הדגם במ"מ: [מזלג, אחורי]) ---------- */
-const SUSP={kaktus:[100,0],talon:[100,0],fox:[140,130],spark:[120,120],dj:[100,0],trance:[150,135],capra:[170,170],meta:[170,165],beast:[170,170],process:[160,153],spectral:[160,150],carbon:[170,165],nomad:[170,170],demo:[200,200]};
+const SUSP={avalanche:[100,0],kaktus:[100,0],talon:[100,0],fox:[140,130],spark:[120,120],dj:[100,0],trance:[150,135],capra:[170,170],meta:[170,165],beast:[170,170],process:[160,153],spectral:[160,150],carbon:[170,165],nomad:[170,170],demo:[200,200]};
 // שכונות ראש העין (מרכז מ-OSM place=suburb/neighbourhood) וסגנון הבנייה לפי תצלומי לוויין 2026
 const NBH=[[-2599,-1109,'old','אביב'],[-3552,-1526,'old','רמב"ם'],[-2198,-666,'old','הרקפות'],[-2101,-64,'villa','מצפה אפק'],[-3061,-2240,'towers','חורשים'],[-3365,-2694,'ind','נופרים'],[-1592,-1115,'villa','גבעת טל'],[-756,-172,'new','פרס נובל'],[-289,217,'new','פסגות אפק'],[-2513,-2628,'ind','אזה"ת לב הארץ'],[-1032,-2389,'ind','פארק התעשייה אפק']];
 const nbhStyle=(x,z)=>{let st='new',bd=1e9;for(const[nx,nz,ns]of NBH){const d=(x-nx)**2+(z-nz)**2;if(d<bd){bd=d;st=ns}}return st};
