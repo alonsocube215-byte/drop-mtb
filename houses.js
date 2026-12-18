@@ -32,6 +32,11 @@ const DRAW=[
  x=>{plaster(x,0,'#e9dfc8');shBox(x,66,124,'#cfc8b8');win(x,66,46,124,108,'#dedbd2',2);stain(x,60,168,16);x.fillStyle='#d5cab0';x.fillRect(0,246,256,10);plaster(x,256,'#e9dfc8');x.fillStyle='#c9c6bd';x.fillRect(268,34,232,132);x.fillStyle='#dcd9d0';for(let i=0;i<4;i++){x.fillRect(272+i*57,40,52,120);for(let k=0;k<15;k++){x.fillStyle='rgba(0,0,0,.13)';x.fillRect(274+i*57,44+k*7.6,48,2)}x.fillStyle='#dcd9d0'}x.fillStyle=GL;x.fillRect(329,46,52,112);x.fillStyle='#d8ccb0';x.fillRect(262,168,244,78);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(262,166,244,4);stain(x,280,172,22);x.fillStyle='#d5cab0';x.fillRect(256,246,256,10)},
  /* 9 שיכון: חדר מדרגות | קיר חלק */
  x=>{plaster(x,0,'#e2d6bb');x.fillStyle='#cbbfa4';x.fillRect(84,0,88,256);for(let j=0;j<6;j++){x.fillStyle=GL;x.fillRect(96,12+j*42,64,24)}plaster(x,256,'#e9dfc8');x.fillStyle='#d5cab0';x.fillRect(256,246,256,10);x.fillStyle='#d8cfba';x.fillRect(486,0,9,256)},
+ /* 10 חזית חנות ברחוב מסחרי (שבזי, Mapillary 2021): שלט, ויטרינה ודלת זכוכית | תריס גלילה סגור */
+ x=>{const sg=['#2f5d8a','#b3412f','#2f7a4a','#c79a2a','#6a3f7a','#1f6f78'];for(const X of[0,256]){plaster(x,X,'#ddd2bb');const c=sg[(X/256+((h1(X,7)*6)|0))%6];x.fillStyle=c;x.fillRect(X+6,14,244,44);x.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<6;i++)x.fillRect(X+34+i*30,28,18+h1(i,X)*8,6+h1(i,X+3)*8);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(X+6,56,244,4);x.fillStyle='#8f9396';x.fillRect(X+10,66,236,190)}
+  x.fillStyle='#2b343c';x.fillRect(18,74,140,172);x.fillRect(170,74,68,182);const g=x.createLinearGradient(0,74,0,246);g.addColorStop(0,'rgba(170,200,215,.5)');g.addColorStop(.5,'rgba(90,110,120,.25)');g.addColorStop(1,'rgba(40,50,55,.15)');x.fillStyle=g;x.fillRect(18,74,140,172);x.fillRect(170,74,68,182);
+  for(let i=0;i<7;i++){x.fillStyle=['#c84','#e9d8a6','#6a8caf','#b55','#ddd','#7a5'][i%6];x.fillRect(26+i*18,196-h1(i,2)*40,13,50+h1(i,2)*40)}x.fillStyle='#b9bcbf';x.fillRect(18,192,140,5);x.fillRect(200,74,4,182);x.fillStyle='#d9d4c4';x.fillRect(10,246,150,10);
+  x.fillStyle='#a7abaf';x.fillRect(266,66,236,190);for(let j=0;j<24;j++){x.fillStyle=j%2?'rgba(0,0,0,.13)':'rgba(255,255,255,.08)';x.fillRect(266,70+j*7.7,236,3)}x.fillStyle='#7d8185';x.fillRect(266,66,236,9);x.fillRect(266,248,236,8);base(x,0,'rgba(60,55,45,.3)');base(x,256,'rgba(60,55,45,.3)')},
 ];
 const HK={villa:1,cottage:1,shikun:1},YM={...HK,mid:1,tower:1};
 export default{N:DRAW.length,HK,M:null,ras:null,
@@ -51,6 +56,7 @@ export default{N:DRAW.length,HK,M:null,ras:null,
   E.forEach((e,i)=>{if(!e)return;const m=e.L<1.7?1:Math.max(1,Math.round(e.L/3.3)),w=e.L/m,dk=i===fr?Math.floor(m/2):-1;for(let k=0;k<m;k++){const q=(a,t)=>a[0]+(e.c[0]-e.a[0])*t,A=[e.a[0]+(e.c[0]-e.a[0])*k/m,e.a[1]+(e.c[1]-e.a[1])*k/m],C=[e.a[0]+(e.c[0]-e.a[0])*(k+1)/m,e.a[1]+(e.c[1]-e.a[1])*(k+1)/m],r=h1(sd+i*7.1,k*3.3),r2=h1(sd+i*2.3,k*9.1+4),O={A,C,nx:e.nx,nz:e.nz,w,r,r2,g:blk,u:blk,blank:1};
     if(e.L>=1.7&&!e.bl){O.blank=0;const W=[[0,0],[3,0],[6,0],[8,0]][S],s=[[0,1],[3,1],[6,1],[8,1]][S],D=[[1,0],[4,0],[7,0],[8,1]][S];O.u=S===3?(k%3===1?[8,1]:r<.82?W:blk):r<.5?W:r<.72?s:r<.9&&w>2.5?D:blk;O.g=S===3?(r2<.8?W:blk):r2<.5?W:r2<.64?s:r2<.86&&w>2.5?D:blk;
      if(k===dk){O.g=S===3?[2,0]:S===0?[2,0]:[5,0];O.door=1;if(S===3)O.u=[9,0]}else if(i===fr&&S!==3&&m>2&&k===(h1(sd)<.5?0:m-1)&&h1(sd,5)<.55){O.g=S===0?[2,1]:[5,1];O.gar=1}}
+    if(b.shop&&!O.blank&&e.L>=3&&this.road(((A[0]+C[0])/2)+e.nx*7,((A[1]+C[1])/2)+e.nz*7)<8){O.g=[10,r2<.78?0:1];O.shop=1;O.door=0;O.gar=0}
     if(S===2){if(O.g[0]===5)O.g=[2,O.g[1]]}out.push(O)}});return b._hc={S,out}},
  /* פרטים תלת-ממדיים לבית אחד: g = {box(צבע,רוחב,גובה,עומק,x,y,z,ry,rx)} */
  *dress(b,X){const{S,out}=this.cells(b),hi=b.top-b.h,nf=Math.max(1,Math.round(b.h/3.1)),fh=b.h/nf,M=this.M,sd=b.cx*3.7+b.cz*1.3;let ac=S===3?99:2+(h1(sd,9)*2|0),per=h1(sd,11)<.55&&S!==3;
