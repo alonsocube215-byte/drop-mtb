@@ -1,6 +1,7 @@
 /* שבילי פשע ראש העין – מנוע הסטורי מוד.
    A = ה-API שהמשחק נותן (index.html). העולם הפתוח לא משתנה: לסיפור יש שמירה משלו, חנויות, דמויות, משימות, הליכה ברגל ומכות. */
 import yoelKit from './yoel.js';
+import gangKit from './gang.js';
 import propKit from './story-props.js';
 import { CHARS, GANG, SBIKES, LOC, ACTS, MISSIONS, vid } from './story-data.js';
 
@@ -67,6 +68,10 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
   const face = id => {
     const c = CHARS[id]; if (c.yoel) { const y = $('#yoSvg'); if (y) return y.outerHTML.replace('id="yoSvg"', '').replace(/id="m[AB]"/g, ''); }
     if (id === 'nar') return `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#20140a"/><path d="M14 58 34 26l10 14 7-9 15 27z" fill="#e2732a"/><circle cx="58" cy="20" r="7" fill="#f6c544"/></svg>`;
+    const L = GM.LOOK[id]; if (L) { /* פרצוף בתיבת הדיאלוג לפי הדמות של כל אחד מהחבורה */
+      const h = L.hair, cap = 'M24 34c-2-22 34-22 32 0-3-7-8-10-16-10s-13 3-16 10z', HP = { buzz: `<path d="${cap}" fill="${h}" opacity=".8"/>`, short: `<path d="${cap}M25 31q15-7 30 0v-5H25z" fill="${h}"/>`, side: `<path d="${cap}M24 33q4-11 30-7l2-6q-20-8-33 4z" fill="${h}"/>`, fringe: `<path d="M22 40C19 6 61 6 58 40l-2-8H24z" fill="${h}"/>`, curly: [[25, 27, 7], [30, 19, 8], [40, 15, 9], [50, 19, 8], [55, 27, 7], [33, 26, 6], [46, 26, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${h}"/><path d="M${x - r * .5} ${y}a${r * .5} ${r * .5} 0 0 1 ${r} 0" stroke="#0004" fill="none" stroke-width="1.4"/>`).join(''), slick: `<path d="M24 34c-2-20 30-26 32 0-3-8-7-11-15-12-6 1-12 4-17 12z" fill="${h}"/><path d="M30 20q9-9 22-1" stroke="${h}" stroke-width="5" fill="none"/>` };
+      return `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#24312b"/><path d="M8 80c2-18 14-24 32-24s30 6 32 24z" fill="${L.sh}"/>${L.jersey ? '<path d="M33 57q7 5 14 0" stroke="#b3202a" stroke-width="3" fill="none"/><path d="M14 66l9-6M66 66l-9-6" stroke="#141416" stroke-width="2.5"/>' : ''}<rect x="33" y="46" width="14" height="14" fill="${L.skin}"/><ellipse cx="40" cy="36" rx="14.5" ry="17.5" fill="${L.skin}"/>${HP[L.style]}<circle cx="34" cy="39" r="1.9" fill="#17110d"/><circle cx="46" cy="39" r="1.9" fill="#17110d"/><path d="M30 34h7M43 34h7" stroke="${h}" stroke-width="1.8"/><path d="M35 48q5 3 10 0" stroke="#17110d" stroke-width="1.6" fill="none"/>${L.stache ? `<path d="M35 45.5q5-2 10 0" stroke="${h}" stroke-width="1.6" fill="none" opacity=".65"/>` : ''}${L.glasses ? '<path d="M26 35.5h10.5v7.5H26zM43.5 35.5H54v7.5H43.5zM36.5 38.5h7" fill="#ffffff22" stroke="#0d0d0f" stroke-width="1.9"/>' : ''}${L.phones ? '<path d="M24 62q16 9 32 0" stroke="#15161a" stroke-width="3.5" fill="none"/><rect x="18" y="55" width="10" height="13" rx="4" fill="#15161a"/><rect x="52" y="55" width="10" height="13" rx="4" fill="#15161a"/>' : ''}</svg>`;
+    }
     const col = c.col, g = GANG.includes(id) || id === 'noam' || id === 'rival', girl = /^(f|k2)/.test(c.hum || '');
     return `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="${c.bad ? '#2a1516' : '#24312b'}"/><path d="M8 80c2-18 14-24 32-24s30 6 32 24z" fill="${col}"/><rect x="33" y="46" width="14" height="14" fill="${c.skin}"/><ellipse cx="40" cy="36" rx="15" ry="18" fill="${c.skin}"/>${girl ? `<path d="M22 60V32c0-24 36-24 36 0v28l-6-4V34c-8-2-16-5-24 0v22z" fill="${c.hair}"/>` : g ? `<path d="M22 30c0-25 36-25 36 0l2 4H20z" fill="${col}"/><path d="M28 17v13M40 14v15M52 17v13" stroke="#0008" stroke-width="3.5"/>` : `<path d="M24 32c-2-24 34-24 32 0-4-9-28-9-32 0z" fill="${c.hair}"/>`}${c.glasses ? '<path d="M27 37h11v7H27zM42 37h11v7H42zM38 39h4" fill="#ffffff30" stroke="#111" stroke-width="2"/>' : ''}<circle cx="34" cy="39" r="1.9" fill="#17110d"/><circle cx="46" cy="39" r="1.9" fill="#17110d"/>${c.bad ? '<path d="M29 33l8 2M51 33l-8 2M35 48q5-3 10 0" stroke="#17110d" stroke-width="2" fill="none"/>' : '<path d="M30 34h7M43 34h7M35 47q5 4 10 0" stroke="#17110d" stroke-width="1.8" fill="none"/>'}</svg>`;
   };
@@ -145,7 +150,7 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
   };
   const canTex = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   /* החנות של יואל לפי התמונות: שלט צהוב עם אופני פני-פרת'ינג, מסגרות טורקיז, עמודי פסיפס בורדו, רצפת עץ, אופניים תלויים בשורה וקיר קסדות. קיימת גם בעולם הפתוח */
-  const YO = yoelKit(A), COLS = [-6.6, -2.9, 2.9, 6.6], STAND = { x: -.2, y: .92, z: -3.75, r: .42 };
+  const GM = gangKit(A), YO = yoelKit(A), COLS = [-6.6, -2.9, 2.9, 6.6], STAND = { x: -.2, y: .92, z: -3.75, r: .42 };
   /* המודל של החנות. deep = עומק היסוד מתחת לרצפה, up = גובה המבנה מעל הרצפה */
   const shopModel = (deep, up) => {
     const g = new THREE.Group(), S = { g };
@@ -312,7 +317,7 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
 
   /* ---------- אנשים ---------- */
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const mkHuman = (id, seed = 7) => { const c = CHARS[id] || CHARS.thug, h = id === 'yoel' && A.PEO.ready ? YO.make() : A.makeHuman ? A.makePerson(rnd(1234 + seed * 77), /^k/.test(c.hum || ''), { id: id === 'thug' ? ['m1', 'm3'][seed % 2] : c.hum, sh: c.col, pa: c.bad ? '#1b1d21' : '#2a2f38', skin: c.skin }) : null; st.W.scene.add(h.g); if (!h.human) A.bakeActor(h.g); return { h, id, x: 0, y: 0, z: 0, psi: 0, sp: 0, act: null, at: 0 }; };
+  const mkHuman = (id, seed = 7) => { const c = CHARS[id] || CHARS.thug, h = id === 'yoel' && A.PEO.ready ? YO.make() : GM.has(id) ? GM.make(id) : A.makeHuman ? A.makePerson(rnd(1234 + seed * 77), /^k/.test(c.hum || ''), { id: id === 'thug' ? ['m1', 'm3'][seed % 2] : c.hum, sh: c.col, pa: c.bad ? '#1b1d21' : '#2a2f38', skin: c.skin }) : null; st.W.scene.add(h.g); if (!h.human) A.bakeActor(h.g); return { h, id, x: 0, y: 0, z: 0, psi: 0, sp: 0, act: null, at: 0 }; };
   const drawHuman = (q, dt) => { const h = h0(q); h.position.set(q.x, q.y, q.z); h.rotation.set(0, rotOf(q.psi), 0); q.h.anim(q.sp / 1.4, dt); poseHuman(q, dt); if (q.h.jaw) { const k = q.act === 'talk' ? .34 + .6 * Math.abs(Math.sin(q.at * 9.3) * Math.sin(q.at * 5.1 + .6)) : .3; q.jw = (q.jw || 0) + (k - (q.jw || 0)) * Math.min(1, dt * 16); q.h.jaw(q.jw); } };
   const h0 = q => q.h.g;
   /* תנוחות: נוספות על אנימציית ההליכה. זרועות: סיבוב שלילי ב-x = קדימה */
@@ -529,7 +534,7 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
     if (st._wm) return st._wm; const R = A.R, W = 176, H = 214, ids = ['noam', ...GANG], sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, .1, 30), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }), buf = new Uint8Array(W * H * 4), shots = [];
     sc.background = new THREE.Color('#b8bcbf'); sc.add(new THREE.HemisphereLight('#ffffff', '#6b6256', 2.4)); const dl = new THREE.DirectionalLight('#fff4e4', 3); dl.position.set(1.2, 2.6, 3); sc.add(dl);
     const cc = new THREE.Color(), oc = R.getClearColor(cc).clone(), oa = R.getClearAlpha(), ot = R.getRenderTarget();
-    ids.forEach((id, i) => { const c = CHARS[id]; let h = null; try { h = A.makePerson(rnd(1234 + (i + 1) * 77), false, { id: c.hum, sh: c.col, pa: '#2a2f38', skin: c.skin }); } catch (e) { } const cv = document.createElement('canvas'); cv.width = W; cv.height = H; shots.push(cv); if (!h) return; sc.add(h.g); if (!h.human) A.bakeActor(h.g); h.g.updateMatrixWorld(true);
+    ids.forEach((id, i) => { const c = CHARS[id]; let h = null; try { h = GM.make(id) || A.makePerson(rnd(1234 + (i + 1) * 77), false, { id: c.hum, sh: c.col, pa: '#2a2f38', skin: c.skin }); } catch (e) { } const cv = document.createElement('canvas'); cv.width = W; cv.height = H; shots.push(cv); if (!h) return; sc.add(h.g); if (!h.human) A.bakeActor(h.g); h.g.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(h.g), top = bb.max.y, zf = (bb.max.z + bb.min.z) / 2; cam.position.set(0, top - .2, zf + 1.45); cam.lookAt(0, top - .27, zf);
       R.setRenderTarget(rt); R.setClearColor('#b8bcbf', 1); R.clear(); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, W, H, buf); sc.remove(h.g);
       const x = cv.getContext('2d'), im = x.createImageData(W, H), g = v => Math.round(255 * Math.min(1, Math.pow(v / 255, 1 / 2.2)));
@@ -875,5 +880,5 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
   const open = () => { enter(); menuRender(); A.show('story'); };
   $('#bStory').onclick = open;
 
-  return Object.assign(st, { gain, juice, failStep, act, bods: () => [...st.gang.filter(r => r.shown !== false), ...(st.foes || [])], yoTick, owTick, owKey, shopOn, shopOff, shopTalk, shopLook, shopPreview, sh3, shop: () => A.G.W._yoel, frame, key, mini, back, placeYoel, exit, ready, restart, fromShop, open, play, advance, skipScene, nextLine, press, fk, mkPath, resolve, nav, YS, YG, loc2, setNight, dismount, mount, goTo, pathS, pathAt, MISSIONS, attack, menuRender, launch, VO });
+  return Object.assign(st, { face, wantedMat, gain, juice, failStep, act, bods: () => [...st.gang.filter(r => r.shown !== false), ...(st.foes || [])], yoTick, owTick, owKey, shopOn, shopOff, shopTalk, shopLook, shopPreview, sh3, shop: () => A.G.W._yoel, frame, key, mini, back, placeYoel, exit, ready, restart, fromShop, open, play, advance, skipScene, nextLine, press, fk, mkPath, resolve, nav, YS, YG, loc2, setNight, dismount, mount, goTo, pathS, pathAt, MISSIONS, attack, menuRender, launch, VO });
 }

@@ -956,7 +956,7 @@ const HSKIN=['#c99676','#b98362','#a87252','#d3a688','#8c5a3e','#6b4028'],HHAIR=
 function skelThrottle(sk,root){const u=sk.update;let n=Math.random()*8|0;sk.update=function(){const d=G?Math.abs(root.position.x-G.x)+Math.abs(root.position.z-G.z):0,k=root.parent===(G&&G.W&&G.W.scene)?(d>70?5:d>28?2:1):1;if(n++%k===0)u.call(this)}}
 function makeHuman(R1,kid,opt={}){const pick=a=>a[R1()*a.length|0],id=kid?(opt.id||pick(['k1','k2'])):opt.track?pick(['m1','m2','m2','m5']):opt.id||pick(['m1','m2','m3','m4','m5','f1','f2','f3','f4','f1','f2']),C=PEO.c[id],J=C.m.J,B=PEO.bones,g=new THREE.Group(),body=new THREE.Group();g.add(body);
  const par={pelvis:null,spine:'pelvis',chest:'spine',neck:'chest',head:'neck',uaL:'chest',faL:'uaL',hdL:'faL',thL:'pelvis',snL:'thL',ftL:'snL',uaR:'chest',faR:'uaR',hdR:'faR',thR:'pelvis',snR:'thR',ftR:'snR'},bn={};B.forEach((n,i)=>{const o=new THREE.Group(),q=par[n]?J[B.indexOf(par[n])]:[0,0,0];o.position.set(J[i][0]-q[0],J[i][1]-q[1],J[i][2]-q[2]);(par[n]?bn[par[n]]:body).add(o);bn[n]=o});
- const old=/4$|m4/.test(id),skin=opt.skin||pick(HSKIN),hair=old?pick(['#8b8780','#a5a19a','#5b5651']):pick(HHAIR),top=opt.sh||pick(SHIRT),bot=opt.pa||pick(PANTS),so=opt.so||pick(['#b9b9b5','#1b1c1e','#2a2c30','#8d8f8e','#3a4658']);
+ const old=/4$|m4/.test(id),skin=opt.skin||pick(HSKIN),hair=opt.hair||(old?pick(['#8b8780','#a5a19a','#5b5651']):pick(HHAIR)),top=opt.sh||pick(SHIRT),bot=opt.pa||pick(PANTS),so=opt.so||pick(['#b9b9b5','#1b1c1e','#2a2c30','#8d8f8e','#3a4658']);
  const geo=humanGeo(C,{0:skin,1:top,2:bot,3:so,4:'#b4b3ad'},hair,opt.kippa),sm=new THREE.SkinnedMesh(geo[0],humanMat());sm.castShadow=sm.receiveShadow=true;sm.boundingSphere=geo[0].boundingSphere.clone();sm.boundingBox=new THREE.Box3().setFromCenterAndSize(sm.boundingSphere.center,new THREE.Vector3(2,2,2));g.add(sm);g.updateMatrixWorld(true);const sk=new THREE.Skeleton(B.map(n=>bn[n]));sm.bind(sk,sm.matrixWorld.clone());skelThrottle(sk,g);g.userData.baked=sm;g.userData.lod=geo;
  const legs=[bn.thR,bn.thL],arms=[bn.uaR,bn.uaL];bn.thR.userData={knee:bn.snR,foot:bn.ftR};bn.thL.userData={knee:bn.snL,foot:bn.ftL};bn.uaR.userData.el=bn.faR;bn.uaL.userData.el=bn.faL;for(const a of arms)a.userData.el.rotation.x=-.12;
  const sc=kid?.9+R1()*.2:.95+R1()*.09;g.scale.setScalar(sc);const sw=opt.track?1.35:1,stride=C.m.H*sc/1.75;
@@ -3202,7 +3202,7 @@ MAPS.city={
  },
  spawns(){this.live=true;const t=this.tracks,sp=(k,i)=>({x:t[k].px[i],z:t[k].pz[i],psi:Math.atan2(-t[k].tx[i],t[k].tz[i])});const S=MAPS.shafir.spawns();
   const g=this.carRoads.find(r=>r.n==='גולדה מאיר'),gp=g?g.p[Math.floor(g.p.length/2)]:[-700,140];
-  return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI},{n:'Bilu Bikes (יואל)',x:-1903.4,z:-252,psi:6.17},{n:'גן המדרגות ליד שפיר',x:29,z:-60.5,psi:-1.35}]},
+  return[{n:'שפיר: רחבת המזרקות',...S[1]},{n:'שפיר: ראש המדרגות',...S[0]},{n:'הפאמפ טרק',...sp(0,0)},{n:'גולדה מאיר',x:gp[0]+9,z:gp[1],psi:-Math.PI/2},{n:'גינת תדהר',x:-60,z:205,psi:0},{n:'מגדל צדק',x:-2081.6,z:508,psi:Math.PI},{n:'Bilu Bikes (יואל)',x:-1903.4,z:-252,psi:6.17},{n:'5 קומות (ליד שפיר)',x:29,z:-60.5,psi:-1.35}]},
 };
 // ===== המעבר התת-קרקעי מתחת לחיים הרצוג (OSM: footway tunnel=yes), כמו בסרטון: רמפה יורדת מהפארק, תעלה עם קירות אבן חול, ותקרה מתחת לכביש =====
 const TN={A:[-150,242],d:[-.527,.852],n:[.852,.527],hw:2.2,D:4,s0:8,s1:43,s2:76,s3:102,c0:47,c1:75};
@@ -3630,7 +3630,7 @@ let OW_SI=0,OW_TK=0;async function startOW(mapId='pump',si=0){OW_SI=si;/* שתי
   __s.built=Math.round(performance.now()-__t0);owSpawn(W.spawns[si]||W.spawns[0]);__s.spawned=Math.round(performance.now()-__t0);
   resetRig(bm,rd);W.rig=new THREE.Group();W.rig.add(bm.group,rd.group);bakeOwn(bm,rd);bakeWorld(W);W.scene.add(W.rig);freezeStatic(W);W.fcull=buildFC(W);{const ys=new Set();for(const g of[].concat(W._yoel||[])){const o=g.isObject3D?g:g.g||g.group;if(o&&o.traverse)o.traverse(q=>ys.add(q))}for(const c of W.scene.children)if(!ys.has(c))freeGeo(c)}
   for(const k in ctrl)ctrl[k]=0;
-  $('#hudName').textContent=MAP.name+' · עולם פתוח';$('#prog').style.display='none';$('#mini').style.display='block';$('#mapBtn').style.display='block';$('#bMapP').style.display=$('#bTpP').style.display=$('#bTfP').style.display='';
+  $('#hudName').textContent=MAP.name+' · עולם פתוח';$('#prog').style.display='none';$('#mini').style.display='block';$('#mapBtn').style.display='none';$('#bMapP').style.display=$('#bTpP').style.display=$('#bTfP').style.display='';
   $('#tt').innerHTML=TRICKS.filter(t=>t.key).map(t=>`<button data-k="${t.key}" ${lvlOf(S.xp)<t.lvl?'disabled':''}>${t.key} ${esc(t.name)}</button>`).join('');
   $('#stName').textContent='עולם פתוח: '+MAP.name;$('#stDesc').textContent=MAP.desc+` (אופניים: ${B.name})`;
   $('#owTp').innerHTML=W.spawns.map((s,i)=>`<button data-sp="${i}">⟵ ${esc(s.n)}</button>`).join('');$('#owTp').style.display='flex';
@@ -4039,7 +4039,7 @@ function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o
 
 /* ---------- מפה גדולה: M או לחיצה על המיני-מפה. גרירה, זום, שמות רחובות, שכונות ומקומות ---------- */
 const BM={open:false,cx:0,cz:0,s:.6,drag:null};
-function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['גן המדרגות',49,-158],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285],['Bilu Bikes (יואל)',-1904,-258]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
+function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['5 קומות',49,-158],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285],['Bilu Bikes (יואל)',-1904,-258]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
 function bmOpen(on){if(on!==false&&inStory())return;if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
  if(BM.open){BM.cx=G.x;BM.cz=G.z;BM.s=MAP.id==='city'?.7:3;for(const k in ctrl)ctrl[k]=0;sndSet&&sndSet(0,false);
   const box=$('#bmPois');box.textContent='';for(const[n,x,z]of[...bmPois(),...(MAP.id==='city'?NBH.map(q=>[q[3],q[0],q[1]]):[])]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{BM.cx=x;BM.cz=z;BM.s=Math.max(BM.s,.9);bmDraw()};box.appendChild(b)}

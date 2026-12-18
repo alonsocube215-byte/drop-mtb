@@ -1,4 +1,4 @@
-/* גן המדרגות מצפון לשפיר (בין יגאל אלון לאלוף הרב גורן).
+/* 5 קומות מצפון לשפיר (בין יגאל אלון לאלוף הרב גורן).
    התוואי מ-OpenStreetMap ומתצלום אוויר, המדרגות, הקירות והמתקנים לפי סרטון הירידה של המשתמש. גובה כל מדרגה (15 ס"מ) והמפלסים: הערכה לפי ה-DEM. */
 const hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const pip=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c};
