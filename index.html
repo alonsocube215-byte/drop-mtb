@@ -2115,7 +2115,18 @@ let CARG=null;function carGeo(){if(CARG)return CARG;
  parts.push(paint(nx(new THREE.BoxGeometry(.06,.14,1).translate(2.12,.48,0)),.015,.015,.016),paint(nx(new THREE.BoxGeometry(.05,.12,.5).translate(-2.15,.6,0)),.75,.62,.05),paint(nx(new THREE.BoxGeometry(3.4,.16,1.6).translate(0,.3,0)),.012,.012,.013));
  const mk=(L,col)=>{const g=mergeGeo(L);g.userData.keep=true;return g},b2=()=>[paint(nx(body.clone()),1,1,1),paint(nx(roof.clone()),1,1,1)];
  CARG={b:mk(b2()),t:mk(parts.map(g=>g.clone())),m:mk([...b2(),...parts])};return CARG}
-let CARM=null;function carsAt(sc,cars){const MC=MAP.clean?MAP:G0W&&G0W.city?MAPS.city:null;if(MC)cars=MC.clean(cars,'car');if(!CARM){CARM=new THREE.MeshPhysicalMaterial({color:'#fff',vertexColors:true,roughness:.32,clearcoat:.9,clearcoatRoughness:.08,metalness:.15,envMapIntensity:1.2});CARM.userData.keep=true}instancedT(sc,carGeo().m,CARM,cars,true,420);
+/* רכבים חונים: אותם דגמים מפורטים של התנועה (האצ'בק, סדאן, SUV – פח, שמשות, פנסים, חישוקים), גלגלים בתוך אותה גיאומטריה (קריאת ציור אחת לכל סוג).
+   רחוק (>~300 מ'): הדגם הפשוט הישן באותו חומר (LOD דרך W.cull) */
+const PKG={};function pkGeo(k){if(PKG[k])return PKG[k];const TK=TRAF(),t=TK.types()[k],fx=new THREE.InstancedBufferAttribute(new Float32Array(8192*4),4),L=[t.geo.index?t.geo.toNonIndexed():t.geo.clone()],wh=t.wheel.index?t.wheel.toNonIndexed():t.wheel;
+ for(const a of[-1,1])for(const sd of[-1,1])L.push(wh.clone().rotateZ(Math.random()*6.28).translate(a*t.wb/2,t.R,sd*t.wz));const hi=mergeGeo(L);hi.setAttribute('aFx',fx);hi.userData.keep=true;
+ const C=carGeo(),uv=(g,f)=>{g=g.index?g.toNonIndexed():g.clone();const n=g.attributes.position.count,u=new Float32Array(n*2);for(let i=0;i<n;i++)u[i*2]=f;g.setAttribute('uv',new THREE.BufferAttribute(u,2));if(!g.attributes.normal)g.computeVertexNormals();return g};
+ const lo=mergeGeo([uv(C.b,1),uv(C.t,0)]);lo.setAttribute('aFx',fx);lo.userData.keep=true;return PKG[k]={hi,lo}}
+function parkedCars(sc,cars){const M=TRAF().mats().b,W=G0W,by={hatch:[],sedan:[],suv:[]};
+ for(const c of cars){const h=Math.abs(Math.sin(c.x*12.9898+c.z*78.233)*43758.5453)%1;(h<.42?by.hatch:h<.76?by.sedan:by.suv).push(c)}
+ for(const k in by){const a=by[k];if(!a.length)continue;const{hi,lo}=pkGeo(k);if(!W||a.length<120){sc.add(instanced(hi,M,a,true));continue}
+  const T=new Map();for(const q of a){const kk=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(kk))T.set(kk,[]);T.get(kk).push(q)}
+  for(const[kk,b]of T){const im=instanced(hi,M,b,true);sc.add(im);const[i,j]=kk.split(':').map(Number);(W.cull||(W.cull=[])).push({g:im,x:i*400+200,z:j*400+200,r:420,lod:[[im,im.geometry,lo]]})}}}
+let CARM=null;function carsAt(sc,cars){const MC=MAP.clean?MAP:G0W&&G0W.city?MAPS.city:null;if(MC)cars=MC.clean(cars,'car');if(!CARM){CARM=new THREE.MeshPhysicalMaterial({color:'#fff',vertexColors:true,roughness:.32,clearcoat:.9,clearcoatRoughness:.08,metalness:.15,envMapIntensity:1.2});CARM.userData.keep=true}parkedCars(sc,cars);
  // התנגשות: מלבן מסובב כמו הרכב (קופסה ישרה התנפחה ברחובות אלכסוניים ונכנסה לנתיב)
  for(const c of cars){const ux=Math.cos(c.ry),uz=-Math.sin(c.ry),vx=-uz,vz=ux,P=(a,b)=>[c.x+ux*a+vx*b,c.z+uz*a+vz*b];OWP.push({poly:[P(-2.1,-.9),P(2.1,-.9),P(2.1,.9),P(-2.1,.9)],top:c.y+1.55,kind:'car'})}}
 /* צי הרכב בישראל: רובו לבן, אפור וכסוף */const CARPAL=['#b4b6b6','#b4b6b6','#b4b6b6','#b4b6b6','#b0b2b0','#8f9396','#8f9396','#8a8d90','#54585c','#54585c','#3c4045','#17181a','#17181a','#1d2c44','#2b4a72','#6e1b18','#857a68'];
