@@ -594,6 +594,15 @@ function envFor(r,ti){
  t.userData.keep=true;E[ti]=t;return t;
 }
 const ENVS=new WeakMap();
+/* HDRI אמיתי (Poly Haven, wide_street_01, CC0): תאורה סביבתית והשתקפויות. השמש בתמונה נחתכת (יש DirectionalLight), הרוויה יורדת כדי שהצללים לא יכחילו, והממוצע מנורמל */
+const HDRI={k:1,sat:.5,cl:14,on:localStorage.getItem('drop-hdri')!=='0',env:new WeakMap()};
+function hdriEnv(r){if(!HDRI.on)return Promise.resolve(null);if(HDRI.env.has(r))return HDRI.env.get(r);
+ HDRI.d=HDRI.d||import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().setDataType(THREE.FloatType).loadAsync('env/street_1k.hdr')).then(t=>{const d=t.image.data;let sm=0;
+  for(let i=0;i<d.length;i+=4){let R=d[i],G=d[i+1],B=d[i+2];const L=.2126*R+.7152*G+.0722*B,c=L>HDRI.cl?HDRI.cl/L:1,l=L*c;d[i]=l+(R*c-l)*HDRI.sat;d[i+1]=l+(G*c-l)*HDRI.sat;d[i+2]=l+(B*c-l)*HDRI.sat;sm+=l}
+  const f=HDRI.k/(sm/(d.length/4));for(let i=0;i<d.length;i++)d[i]*=f;t.mapping=THREE.EquirectangularReflectionMapping;t.needsUpdate=true;return t});
+ const p=HDRI.d.then(t=>{const pm=new THREE.PMREMGenerator(r),e=pm.fromEquirectangular(t).texture;pm.dispose();e.userData.keep=true;return e}).catch(e=>{console.warn('hdri',e);return null});
+ HDRI.env.set(r,p);return p}
+window.__hdri={HDRI,hdriEnv,envFor};
 function newRenderer(canvas,o={}){
  const r=new THREE.WebGLRenderer(Object.assign({canvas,antialias:true,powerPreference:'high-performance'},o));
  r.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
@@ -3636,7 +3645,7 @@ function buildOW(r,mapId){
  const __b={},__m=(k)=>{const n=performance.now();if(__m.k)__b[__m.k]=Math.round(n-__m.t);__m.k=k;__m.t=n};window.__bt=__b;__m('init');OWB.length=0;OWC.length=0;OWR.length=0;OWP.length=0;OWIX=null;MAP=MAPS[mapId];MAP.init();__m('pre');
  const sc=new THREE.Scene(),th=THEMES[0];
  const fogC=new THREE.Color(th.sky[1]).lerp(new THREE.Color(th.sky[0]),.18);sc.fog=new THREE.Fog(fogC,120,650);
- sc.environment=envFor(r,0);
+ sc.environment=envFor(r,0);hdriEnv(r).then(t=>{if(t&&G0W&&G0W.scene===sc)sc.environment=t});
  const W={scene:sc,t3:{night:0},people:[],riders:[],jets:[],coins:[],cps:[],lamps:[],lights:[],map:MAP};
  const R1=rng(mapId==='pump'?77:2024);
  __m('build');G0W=W;W.cull=W.cull||[];const npc=MAP.build(sc,W,R1);__m('post-build');
