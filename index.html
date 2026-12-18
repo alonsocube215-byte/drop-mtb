@@ -980,7 +980,16 @@ function makeHuman(R1,kid,opt={}){const pick=a=>a[R1()*a.length|0],id=kid?(opt.i
   /* הליכה: ירך, ברך בשלב ההנפה, קרסול (עקב→בוהן), סיבוב אגן מול כתפיים */for(const[i,q]of[[0,1],[1,-1]]){const S=s*q,K=c*q,l=this.legs[i];l.rotation.x=(S*.46-.04)*v;l.userData.knee.rotation.x=(Math.max(0,K*-1)*.95+Math.max(0,-S)*.12)*v+.03;l.userData.foot.rotation.x=(Math.max(0,S)*.42-Math.max(0,-S)*.2+Math.max(0,-K)*.15)*v}
   this.arms[0].rotation.x=-s*.36*v*sw;this.arms[1].rotation.x=s*.36*v*sw;this.arms[0].userData.el.rotation.x=-.16-Math.max(0,s)*.26*v;this.arms[1].userData.el.rotation.x=-.16-Math.max(0,-s)*.26*v;
   this.body.position.y=(Math.abs(c)*.034-.02)*v*stride;this.bn.pelvis.rotation.y=-s*.1*v;this.bn.pelvis.rotation.z=c*.035*v*sw;this.bn.chest.rotation.y=s*.17*v*sw;this.bn.spine.rotation.z=-c*.03*v*sw;this.bn.head.rotation.y=-s*.06*v;this.bn.spine.rotation.x=.04*v;
-  this.it=(this.it||this.ph)+dt;const idle=1-v,t=this.it;if(idle>.01){this.body.rotation.z=Math.sin(t*.55)*.012*idle;this.bn.pelvis.rotation.z+=Math.sin(t*.55)*.05*idle;this.bn.spine.rotation.z-=Math.sin(t*.55)*.055*idle;this.bn.chest.rotation.x=Math.sin(t*1.7)*.012*idle;this.bn.head.rotation.y+=Math.sin(t*.37+1)*.4*idle;this.arms[0].rotation.x+=(-.05+Math.sin(t*.8)*.03)*idle;this.arms[1].rotation.x+=(-.05+Math.sin(t*.8+1)*.03)*idle}else this.body.rotation.z=0}}}
+  this.it=(this.it||this.ph)+dt;const idle=1-v,t=this.it;if(idle>.01){this.body.rotation.z=Math.sin(t*.55)*.012*idle;this.bn.pelvis.rotation.z+=Math.sin(t*.55)*.05*idle;this.bn.spine.rotation.z-=Math.sin(t*.55)*.055*idle;this.bn.chest.rotation.x=Math.sin(t*1.7)*.012*idle;this.bn.head.rotation.y+=Math.sin(t*.37+1)*.4*idle;this.arms[0].rotation.x+=(-.05+Math.sin(t*.8)*.03)*idle;this.arms[1].rotation.x+=(-.05+Math.sin(t*.8+1)*.03)*idle}else this.body.rotation.z=0;
+  /* אינרציה: הגוף נוטה קדימה בהאצה ואחורה בעצירה, נכנס לפנייה; הידיים והמרפקים מתנדנדים כמטוטלת עם השהיה; הראש מתייצב */
+  const P=this.g.position,st=this._d||(this._d={p:P.clone(),v:0,a:0,ry:this.g.rotation.y,lp:0,lpv:0,lr:0,lrv:0,x:[0,0,0,0],xv:[0,0,0,0],n:0});const J=[this.arms[0],this.arms[1],this.arms[0].userData.el,this.arms[1].userData.el];
+  const d=Math.hypot(P.x-st.p.x,P.z-st.p.z);let dy=this.g.rotation.y-st.ry;dy=Math.atan2(Math.sin(dy),Math.cos(dy));st.p.copy(P);st.ry=this.g.rotation.y;
+  if(!(dt>0&&dt<.2)||d>2||!st.n){st.n=1;st.v=d/Math.max(dt,1e-3)*0;st.a=0;st.lp=st.lpv=st.lr=st.lrv=0;for(let i=0;i<4;i++){st.x[i]=J[i].rotation.x;st.xv[i]=0}return}
+  const vv=d/dt;st.a+=(clamp((vv-st.v)/dt,-8,8)-st.a)*.15;st.v+=(vv-st.v)*.3;const lat=st.v*dy/dt,tp=clamp(st.a*.03,-.1,.1),tr=clamp(-lat*.045,-.14,.14);
+  st.lpv+=((tp-st.lp)*55-st.lpv*10)*dt;st.lp+=st.lpv*dt;st.lrv+=((tr-st.lr)*45-st.lrv*9)*dt;st.lr+=st.lrv*dt;
+  this.bn.spine.rotation.x+=st.lp;this.body.rotation.z+=st.lr;this.bn.head.rotation.x=-st.lp*.7;this.bn.head.rotation.z=-st.lr*.6;
+  for(let i=0;i<4;i++){const k=i<2?140:210,c=i<2?13:16;st.xv[i]+=((J[i].rotation.x-st.x[i])*k-st.xv[i]*c)*dt;st.x[i]+=st.xv[i]*dt;J[i].rotation.x=st.x[i]}
+  this.arms[0].rotation.z=clamp(lat*.02,-.12,.12);this.arms[1].rotation.z=clamp(lat*.02,-.12,.12)}}}
 /* גוף הרוכב: אותו שלד, מונע מתנוחת riderPose. מרחב האופניים: x קדימה, y למעלה, z ימינה */
 function riderBody(g,JC){const C=PEO.c.rider,J=C.m.J.map(a=>new THREE.Vector3(...a)),B=PEO.bones,ix=n=>B.indexOf(n),bones=B.map(()=>{const o=new THREE.Object3D();g.add(o);return o});
  const jc=new THREE.Color(JC),geo=humanGeo(C,{0:'#b98362',1:jc.clone().multiplyScalar(.62),2:'#1d2024',3:'#1a1b1d',4:'#77756c',11:'#b3b2ad',12:JC,13:'#0c0d0e',14:'#7a3a08',15:jc.clone().multiplyScalar(.8),16:'#bdbcb6',17:'#15181b'},'#17110d');
@@ -993,8 +1002,13 @@ function riderBody(g,JC){const C=PEO.c.rider,J=C.m.J.map(a=>new THREE.Vector3(..
  const orient=(i,d0,d1,f1)=>{basis(m1,d0,Z);basis(m2,d1,f1);bones[i].quaternion.setFromRotationMatrix(m2.multiply(m1.transpose()))};
  const ik=(a,b,l1,l2,pole)=>{const d=b.clone().sub(a);let D=d.length();d.divideScalar(D||1);D=Math.min(D,(l1+l2)*.998);const x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x)),pp=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();return{j:a.clone().addScaledVector(d,x).addScaledVector(pp,h),e:a.clone().addScaledVector(d,D),pp}};
  const D0={};for(const s of['L','R']){D0['ua'+s]=J[ix('fa'+s)].clone().sub(J[ix('ua'+s)]);D0['fa'+s]=J[ix('hd'+s)].clone().sub(J[ix('fa'+s)]);D0['th'+s]=J[ix('sn'+s)].clone().sub(J[ix('th'+s)]);D0['sn'+s]=J[ix('ft'+s)].clone().sub(J[ix('sn'+s)])}
- return{mesh:sm,proxy:px,lod:geo,L,set(p,yaw=0){const up=t.subVectors(p.sh,p.hip),ln=clamp(Math.atan2(up.x,up.y)+.27,-.6,1.75),hp=p.hip;
-  bones[0].position.set(hp.x,hp.y,hp.z||0);lean(0,ln*.72);lean(1,ln*.95);fk(1,0);lean(2,ln*1.1);fk(2,1);lean(3,ln*.55);fk(3,2);lean(4,ln*.16+.05);if(yaw)bones[4].quaternion.multiply(q.setFromAxisAngle(new V(0,1,0),yaw));fk(4,3);const out={};
+ /* מפרקים דינמיים: הראש (צוואר) והגו מגיבים לתאוצה של הגוף כמו מסה על קפיץ ובולם – הנהון בנחיתה ובבלימה, כיווץ הגב במכה, הטיית ראש בפנייה */
+ const DY={t:0,wp:new V(),v:new V(),a:new V(),n:[0,0,0,0],c:[0,0],ok:0},_wq=new Q(),_wv=new V(),X=new V(1,0,0);
+ const dyn=()=>{const now=performance.now()/1000,dt=now-DY.t;DY.t=now;g.getWorldPosition(_wv);if(!(dt>0&&dt<.1)||_wv.distanceTo(DY.wp)>3){DY.wp.copy(_wv);DY.v.set(0,0,0);DY.a.set(0,0,0);DY.n.fill(0);DY.c.fill(0);return}
+  const nv=_wv.clone().sub(DY.wp).divideScalar(dt);DY.wp.copy(_wv);const ac=nv.clone().sub(DY.v).divideScalar(dt);DY.v.lerp(nv,.6);g.getWorldQuaternion(_wq);ac.applyQuaternion(_wq.invert());ac.clampLength(0,60);DY.a.lerp(ac,.3);const A=DY.a,h=Math.min(dt,1/30),N=DY.n,Cc=DY.c;
+  for(let k=0;k<2;k++){const s=h/2,fp=-N[0]*190-N[1]*12+(-A.x*.9+A.y*1.5),fr=-N[2]*170-N[3]*11-A.z*1.4,fc=-Cc[0]*330-Cc[1]*17+(A.y*1.7-A.x*.5);N[1]+=fp*s;N[0]=clamp(N[0]+N[1]*s,-.35,.5);N[3]+=fr*s;N[2]=clamp(N[2]+N[3]*s,-.32,.32);Cc[1]+=fc*s;Cc[0]=clamp(Cc[0]+Cc[1]*s,-.1,.3)}};
+ return{mesh:sm,proxy:px,lod:geo,L,set(p,yaw=0){dyn();const nP=DY.n[0],nR=DY.n[2],cu=DY.c[0];const up=t.subVectors(p.sh,p.hip),ln=clamp(Math.atan2(up.x,up.y)+.27,-.6,1.75),hp=p.hip;
+  bones[0].position.set(hp.x,hp.y,hp.z||0);lean(0,ln*.72);lean(1,ln*.95+cu*.4);fk(1,0);lean(2,ln*1.1+cu);fk(2,1);lean(3,ln*.55+cu*.6+nP*.35);fk(3,2);lean(4,ln*.16+.05+nP);if(nR)bones[4].quaternion.premultiply(q.setFromAxisAngle(X,nR));if(yaw)bones[4].quaternion.multiply(q.setFromAxisAngle(new V(0,1,0),yaw));fk(4,3);const out={};
   for(const[s,z,h,f]of[['R',1,p.wR,p.fR],['L',-1,p.wL,p.fL]]){const u=ix('ua'+s),fa=ix('fa'+s),hd=ix('hd'+s);fk(u,2);const S=bones[u].position,r=ik(S,h,L.ua,L.fa,new V(-.35,-.15,z*1.05)),fr=r.pp.clone().negate();orient(u,D0['ua'+s],r.j.clone().sub(S),fr);bones[fa].position.copy(r.j);orient(fa,D0['fa'+s],r.e.clone().sub(r.j),fr);bones[hd].position.copy(r.e);bones[hd].quaternion.copy(bones[fa].quaternion);out[s]=r;
    const th=ix('th'+s),sn=ix('sn'+s),ft=ix('ft'+s);fk(th,0);const A=f.clone().add(new V(-.088,.066,0)),H=bones[th].position,k=ik(H,A,L.th,L.sn,(z>0?p.kR:p.kL)||new V(1,.3,z*.22));orient(th,D0['th'+s],k.j.clone().sub(H),k.pp);bones[sn].position.copy(k.j);orient(sn,D0['sn'+s],k.e.clone().sub(k.j),k.pp);bones[ft].position.copy(k.e);bones[ft].quaternion.setFromAxisAngle(Z,.06).multiply(R0)}
   return out}}}
@@ -1750,6 +1764,19 @@ function ragNew(o){/* o: q,pos (עולם), f,right, v,vy, type, side, post, rd *
  cr.M={kR:pt(.16,.3,.14),kL:pt(.16,.3,-.14),fR:pt(.08,-.12,.17),fL:pt(-.1,-.12,-.17),hR:pt(.3,.5,.33),hL:pt(.3,.5,-.33)};return cr}
 const _AX=V3(),_AY=V3(),_AZ=V3();
 function ragAxes(cr){const x=cr.R.x;_AY.copy(x[2]).add(x[3]).sub(x[0]).sub(x[1]).normalize();_AZ.copy(x[0]).sub(x[1]).add(x[2]).sub(x[3]);_AZ.addScaledVector(_AY,-_AZ.dot(_AY)).normalize();_AX.crossVectors(_AY,_AZ)}
+/* גבולות מפרקים (מסמכי טווח תנועה אנטומי): ירך – כפיפה עד ~125°, יישור לאחור עד ~25°, הרחקה עד ~45°, קירוב עד ~20°; כתף – כמעט חופשית קדימה ולמעלה, לאחור עד ~55°, לא חוצה את החזה.
+   בנוסף: ברכיים, כפות רגליים וידיים לא נכנסות לתוך הגו (קפסולה). מתקן מיקום (position-based), כמו שאר הרגדול */
+const _lj=V3(),_lh=V3();
+function ragCone(j,root,dn,f0,f1,a0,a1,sd,carry){const dx=j.x-root.x,dy=j.y-root.y,dz=j.z-root.z,L=Math.hypot(dx,dy,dz);if(L<1e-4)return;
+ const f=dx*_AX.x+dy*_AX.y+dz*_AX.z,u=dx*_AY.x+dy*_AY.y+dz*_AY.z,s=(dx*_AZ.x+dy*_AZ.y+dz*_AZ.z)*sd;
+ const ph=Math.atan2(f,-u*dn),sg=Math.hypot(f,u),ps=Math.atan2(s,sg),P=clamp(ph,f0,f1),S=clamp(ps,a0,a1);if(P===ph&&S===ps)return;
+ const cs=Math.cos(S)*L,nf=Math.sin(P)*cs,nu=-Math.cos(P)*cs*dn,ns=Math.sin(S)*L*sd;
+ _lj.set(root.x+_AX.x*nf+_AY.x*nu+_AZ.x*ns,root.y+_AX.y*nf+_AY.y*nu+_AZ.y*ns,root.z+_AX.z*nf+_AY.z*nu+_AZ.z*ns).sub(j).multiplyScalar(.6);j.add(_lj);if(carry)carry.addScaledVector(_lj,.5)}
+function ragLim(cr){const R=cr.R.x,M=cr.M;ragAxes(cr);
+ ragCone(M.kR.x,R[0],1,-.44,2.18,-.35,.8,1,M.fR.x);ragCone(M.kL.x,R[1],1,-.44,2.18,-.35,.8,-1,M.fL.x);
+ ragCone(M.hR.x,R[2],1,-.95,3.1,-.45,1.5,1);ragCone(M.hL.x,R[3],1,-.95,3.1,-.45,1.5,-1);
+ /* קפסולת הגו: מהאגן לכתפיים, רדיוס 13 ס"מ */_lh.copy(R[0]).add(R[1]).multiplyScalar(.5);const sx=(R[2].x+R[3].x)/2-_lh.x,sy=(R[2].y+R[3].y)/2-_lh.y,sz=(R[2].z+R[3].z)/2-_lh.z,LL=sx*sx+sy*sy+sz*sz||1;
+ for(const k of['kR','kL','fR','fL','hR','hL']){const p=M[k].x,t=clamp(((p.x-_lh.x)*sx+(p.y-_lh.y)*sy+(p.z-_lh.z)*sz)/LL,.12,.95),cx=_lh.x+sx*t,cy=_lh.y+sy*t,cz=_lh.z+sz*t,dx=p.x-cx,dy=p.y-cy,dz=p.z-cz,d=Math.hypot(dx,dy,dz),r=k[0]==='h'?.15:.14;if(d<r&&d>1e-4){const c=(r-d)/d*.7;p.x+=dx*c;p.y+=dy*c;p.z+=dz*c}}}
 function ragStep(cr,dt,ground){cr.acc=Math.min(cr.acc+dt,.06);cr.hit=0;cr.slide=0;cr.touch=false;const R=cr.R,M=cr.M,L=cr.L;
  while(cr.acc>=RH){cr.acc-=RH;cr.t+=RH;
   /* אופניים */{const z=_rB.set(0,0,1).applyQuaternion(cr.B.q),up=Math.abs(z.y)<.62,ax=up?V3(1,0,0).applyQuaternion(cr.B.q).setY(0).normalize():null;cr.ex=0;for(let i=0;i<cr.B.x.length;i++){const w=i<16;ragPt(cr,cr.B.x[i],cr.B.p[i],w?.02:.015,w?.75:.5,w?.34:.12,ground,w&&up?ax:null)}rigidLift(cr.B,cr.ex);rigidFit(cr.B)}
@@ -1757,7 +1784,7 @@ function ragStep(cr,dt,ground){cr.acc=Math.min(cr.acc+dt,.06);cr.hit=0;cr.slide=
   ragAxes(cr);/* שרירים: בהתחלה הידיים נשלחות קדימה לבלימה והרגליים נאספות; אחר כך הגוף משתחרר */const m=cr.t<.75?.05:.012,tg=(q,x,y,z,k)=>{const c=R.x,hx=(c[0].x+c[1].x)/2,hy=(c[0].y+c[1].y)/2,hz=(c[0].z+c[1].z)/2;const a=(hx+_AX.x*x+_AY.x*y+_AZ.x*z-q.x.x)*k,b=(hy+_AX.y*x+_AY.y*y+_AZ.y*z-q.x.y)*k,e=(hz+_AX.z*x+_AY.z*y+_AZ.z*z-q.x.z)*k;q.x.x+=a;q.x.y+=b;q.x.z+=e;q.p.x+=a*.93;q.p.y+=b*.93;q.p.z+=e*.93};
   const br=cr.t<.75;tg(M.hR,br?.42:.16,br?.5:.66,br?.3:.4,m);tg(M.hL,br?.42:.2,br?.52:.3,br?-.32:-.4,m);tg(M.kR,br?.3:.12,-.28,br?.15:.3,m);tg(M.kL,br?.26:.06,-.34,-.15,m);tg(M.fR,-.06,br?-.66:-.6,br?.18:.36,m*.6);tg(M.fL,-.12,-.72,-.18,m*.6);
   for(let it=0;it<4;it++){ragLink(M.kR.x,R.x[0],L.th,.75);ragLink(M.kL.x,R.x[1],L.th,.75);ragLink(M.fR.x,M.kR.x,L.sn,.55);ragLink(M.fL.x,M.kL.x,L.sn,.55);ragLink(M.hR.x,R.x[2],0,.85,.2,L.arm);ragLink(M.hL.x,R.x[3],0,.85,.2,L.arm);ragLink(M.fR.x,M.fL.x,0,.5,.16,1.2);ragLink(M.kR.x,M.kL.x,0,.5,.17,.8);ragLink(M.hR.x,M.hL.x,0,.5,.14,1.5);
-   /* ברך מתקפלת רק קדימה, ורגל לא עוברת דרך הבטן */for(const[k,f,h]of[[M.kR.x,M.fR.x,R.x[0]],[M.kL.x,M.fL.x,R.x[1]]]){const b=(k.x-(h.x+f.x)/2)*_AX.x+(k.y-(h.y+f.y)/2)*_AX.y+(k.z-(h.z+f.z)/2)*_AX.z;if(b<.05){const c=(.05-b)*.5;k.addScaledVector(_AX,c);f.addScaledVector(_AX,-c*.6)}ragLink(f,h,0,.8,.36,2)}}
+   /* ברך מתקפלת רק קדימה, ורגל לא עוברת דרך הבטן */for(const[k,f,h]of[[M.kR.x,M.fR.x,R.x[0]],[M.kL.x,M.fL.x,R.x[1]]]){const b=(k.x-(h.x+f.x)/2)*_AX.x+(k.y-(h.y+f.y)/2)*_AX.y+(k.z-(h.z+f.z)/2)*_AX.z;if(b<.05){const c=(.05-b)*.5;k.addScaledVector(_AX,c);f.addScaledVector(_AX,-c*.6)}ragLink(f,h,0,.8,.36,2)}ragLim(cr)}
   rigidFit(R);
   /* הרוכב והאופניים לא יושבים אחד בתוך השני */if(cr.t>.35){const dx=R.c.x-cr.B.c.x,dz=R.c.z-cr.B.c.z,d=Math.hypot(dx,dz)||1e-3;if(d<.85&&R.c.y-cr.B.c.y<.7){const k=(.85-d)*.012;for(const a of R.x){a.x+=dx/d*k;a.z+=dz/d*k}for(const a of cr.B.x){a.x-=dx/d*k*.7;a.z-=dz/d*k*.7}}}
  }}
