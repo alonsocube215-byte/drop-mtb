@@ -235,7 +235,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 .bmBar button.on{background:#e2732a;border-color:#ffb27d}#bmTp{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);width:min(380px,calc(100% - 24px));display:none;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:rgba(14,24,19,.94);color:#f4efe4;box-shadow:0 10px 34px rgba(0,0,0,.45);font:600 15px Heebo}#bmTp.on{display:flex}#bmTp b{font:700 16px Rubik}#bmTpL{display:flex;flex-direction:column;gap:6px;max-height:min(260px,36vh);overflow-y:auto}#bmTpL:empty{display:none}#bmTpL button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#1d2f25;color:#fff;font:600 15px Heebo;cursor:pointer;text-align:start}#bmTpL button.on{border-color:#ff9d4d;background:#4a2d17}#bmTpL button:disabled{opacity:.5;cursor:default}#bmTpL i{width:12px;height:12px;border-radius:50%;flex:none}#bmTpL small{margin-inline-start:auto;color:#b9c8bd;font-weight:500}.bmTpA{display:flex;gap:8px}.bmTpA button{flex:1;height:46px;border-radius:12px;border:0;font:700 16px Rubik;cursor:pointer;background:#24382d;color:#fff}#bmTpOk{background:#e2732a}#bmTpOk:disabled{opacity:.45;cursor:default}#bmTp button:focus-visible{outline:2px solid #f6c544}
 .bmPois{position:absolute;bottom:14px;left:12px;right:12px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.bmPois button{white-space:nowrap;flex:none;background:rgba(14,24,19,.85)}
 #mini{position:absolute;top:64px;left:14px;width:160px;height:160px;display:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5))}
-#mapBtn{position:absolute;top:230px;left:14px;width:160px;display:none;pointer-events:auto;cursor:pointer;padding:7px 8px;border:0;border-radius:12px;background:rgba(10,12,11,.72);color:#fff;font:700 14px Heebo;white-space:nowrap}#mapBtn:hover{background:#ff9d4d;color:#14100c}#mapBtn kbd{display:inline-block;padding:0 6px;margin-inline-end:4px;border-radius:5px;background:rgba(255,255,255,.2);font:inherit}body.storyOn #mapBtn,body.storyOn #bMapP,body.storyOn .tpP{display:none!important}
+#mapBtn{position:absolute;top:230px;left:14px;width:160px;display:none;pointer-events:auto;cursor:pointer;padding:7px 8px;border:0;border-radius:12px;background:rgba(10,12,11,.72);color:#fff;font:700 14px Heebo;white-space:nowrap}#mapBtn:hover{background:#ff9d4d;color:#14100c}#mapBtn kbd{display:inline-block;padding:0 6px;margin-inline-end:4px;border-radius:5px;background:rgba(255,255,255,.2);font:inherit}body.storyOn #mapBtn,body.storyOn #bMapP,body.storyOn .tpP,body.storyOn #bigMap .bmTpB,body.storyOn #bmTp{display:none!important}
 @media (pointer:coarse){#mini{width:110px;height:110px;top:110px}#mapBtn{top:226px;width:110px;font-size:12px;padding:8px 4px}#mapBtn kbd{display:none}}
 #load{position:absolute;inset:0;display:none;place-items:center;background:#09130f;font:700 20px Rubik;color:var(--mute)}
 #load.on{display:grid;z-index:60}#load>div{display:grid;justify-items:center;gap:14px}#load img{width:min(520px,80vw);height:auto;-webkit-mask:radial-gradient(closest-side,#000 74%,transparent 100%);mask:radial-gradient(closest-side,#000 74%,transparent 100%)}
@@ -3991,7 +3991,7 @@ function owRender(dt){
   if(!o.chase||!dt){CP.copy(tgt);if(!o.chase){LK.y=LK.p=0}o.chase=1}
   CP.lerp(tgt,Math.min(1,dt*4));LK.t+=dt;if(LK.t>2.2&&Math.abs(o.v)>1.5){const k=Math.exp(-dt*2.4);LK.y*=k;LK.p*=k}
   const ca=Math.cos(LK.y),sa=Math.sin(LK.y),dx=CP.x-P.x,dz=CP.z-P.z,up=CP.y-P.y,hd=Math.hypot(dx,dz)||1,an=clamp(Math.atan2(up,hd)+LK.p,-.08,1.2),R3=Math.hypot(hd,up),cx=(dx*ca-dz*sa)/hd,cz=(dx*sa+dz*ca)/hd,ch=Math.cos(an)*R3,cy=Math.sin(an)*R3;
-  let q=1;const turned=Math.abs(LK.y)+Math.abs(LK.p)>.02;if(turned)for(;q>.3;q-=.1)if(owH(P.x+cx*ch*q,P.z+cz*ch*q)<P.y+cy*q+.1)break;
+  let q=1;const turned=Math.abs(LK.y)+Math.abs(LK.p)>.02||CZ.k>1.05;if(turned)for(;q>.3;q-=.1)if(owH(P.x+cx*ch*q*CZ.k,P.z+cz*ch*q*CZ.k)<P.y+cy*q*CZ.k+.1)break;q*=CZ.k;
   cam.position.set(P.x+cx*ch*q,P.y+cy*q,P.z+cz*ch*q);const gy=owH(cam.position.x,cam.position.z)+.4;if(cam.position.y<gy)cam.position.y=gy;
   cam.lookAt(_v2.set(P.x+(_f.x*ca-_f.z*sa)*1.4,P.y+.55,P.z+(_f.x*sa+_f.z*ca)*1.4));
  }
@@ -4015,6 +4015,8 @@ function owRender(dt){
  if(W.fcull)fcullRun(W,cam);
  ppRender(W.scene,cam);R.shadowMap.autoUpdate=true;
 }
+/* הרצועות של כבישים ושבילים מצוירות קצת מעל base (‎.03–.06), אז הגלגלים 'שקעו'. הרמה ויזואלית בלבד לפי המשטח */
+const VLIFT={asphalt:.058,cycle:.053,pave:.04,dirt:.04,tpave:.02};const vLift=(x,z)=>VLIFT[owSurf(x,z)]||0;
 function g_rigPlace(o,p,head){
  const W=o.W,f=fw(o.psi),S=o.sus,sF=S?S.F.d:0,sR=S?S.R.d:0;
  // דחיסת הבולמים: הגלגלים עולים ביחס לשלדה, אז השלדה יורדת ומשנה זווית
@@ -4026,6 +4028,7 @@ function g_rigPlace(o,p,head){
  else{X=o.x;Y=o.y+.556;Z=o.z}
  // דריפט: כשהצמיגים מחליקים, האופניים מסתובבים קצת הצידה (האחורי בורח החוצה)
  o.drift=(o.drift||0)+(((o.ground&&!o.dead)?(o.slip||0)*(o.steerV||0)*.26:0)-(o.drift||0))*.15;
+ {const t=vLift(o.x,o.z);o.vl=o.vl===undefined?t:o.vl+(t-o.vl)*.2;Y+=o.vl}
  W.rig.position.set(X,Y,Z);W.rig.rotation.set(o.rollV-(o.footK||0)*.13,Math.PI/2-head-o.drift,p,'YZX');W.rig.updateMatrixWorld();
 }
 
@@ -4110,7 +4113,7 @@ function mpFrame(dt){const R=MP.room,o=G;if(!R||!o||!o.ow||!o.W)return;const W=o
 /* ---------- מפה גדולה: M או לחיצה על המיני-מפה. גרירה, זום, שמות רחובות, שכונות ומקומות ---------- */
 const BM={open:false,cx:0,cz:0,s:.6,drag:null};
 function bmPois(){const P=[];if(MAP.id==='city'){P.push(['שפיר סנטר',0,-60],['רחבת המזרקות',0,0],['5 קומות',49,-158],['גינת תדהר',TD.M[0],TD.M[1]],['המעבר התת-קרקעי',-178,285],['Bilu Bikes (יואל)',-1904,-258]);if(MAP.C&&MAP.C.pump)P.push(['פאמפ טרק',MAP.C.pump[0],MAP.C.pump[1]])}return P}
-function bmOpen(on){if(on!==false&&inStory())return;if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
+function bmOpen(on){/* בסטורי: מפה גדולה מותרת (רק לא באמצע סצנה), השתגרות חסומה ב-tpMode ומוסתרת ב-CSS */if(on!==false&&inStory()&&STORY.cut)return;if(MODE!=='ow'||!G||!G.W)return;BM.open=on===undefined?!BM.open:on;$('#bigMap').classList.toggle('on',BM.open);tpMode(null);
  if(BM.open){BM.cx=G.x;BM.cz=G.z;BM.s=MAP.id==='city'?.7:3;for(const k in ctrl)ctrl[k]=0;sndSet&&sndSet(0,false);
   const box=$('#bmPois');box.textContent='';for(const[n,x,z]of[...bmPois(),...(MAP.id==='city'?NBH.map(q=>[q[3],q[0],q[1]]):[])]){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{BM.cx=x;BM.cz=z;BM.s=Math.max(BM.s,.9);bmDraw()};box.appendChild(b)}
   bmDraw()}}
@@ -4178,6 +4181,9 @@ const MMV=new THREE.Vector3();function owHud(){const o=G;$('#hudPts').textConten
  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.arc(80,80,78,0,TAU);x.stroke()}
 
 /* ---------- input ---------- */
+/* זום בגלגלת העכבר במצלמת גוף שלישי (על האופניים וברגל, בעולם הפתוח ובסטורי) */
+const CZ={k:clamp(+(localStorage.getItem('drop-zoom')||1)||1,.45,2.6)};
+addEventListener('wheel',e=>{if(!$('#play').classList.contains('on')||MODE!=='ow'||BM.open||$('#shop').classList.contains('on'))return;if(e.target&&e.target.closest&&e.target.closest('#ovPause,#bigMap,.vol,#vol,#mini'))return;const fp=camMode!==1&&!(inStory()&&STORY.foot);if(fp)return;CZ.k=clamp(CZ.k*Math.exp(e.deltaY*.0012),.45,2.6);localStorage.setItem('drop-zoom',CZ.k.toFixed(3));e.preventDefault()},{passive:false});
 const KM={KeyW:'gas',KeyS:'brake',ShiftLeft:'brake',ArrowUp:'fwd',ArrowDown:'back',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 addEventListener('keydown',e=>{
  if(!$('#play').classList.contains('on'))return;
@@ -4380,7 +4386,7 @@ loadHands();loadPeople();
 const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);owGrass(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);owNPC(dt)};
 const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag}};
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
-const API={KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
+const API={CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,mpFrame,curBike,GAME_BIKES,curCond,ac,
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get OUT(){return OUT},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 window.__drop={TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
