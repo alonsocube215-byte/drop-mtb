@@ -1130,6 +1130,16 @@ function buildFC(W){const L=[],B=new THREE.Box3(),cm=new Map((W.cull||[]).map(c=
  for(const g of W.scene.children){if(g.isMesh||g.isLight||g===W.sky||g===W.rig||g.matrixAutoUpdate!==false)continue;let n=0,inst=false;g.traverse(o=>{if(o.isMesh)n++;if(o.isInstancedMesh||o.isPoints||o.isSprite)inst=true});if(n<2||inst)continue;
   B.setFromObject(g);if(B.isEmpty())continue;const s=B.getBoundingSphere(new THREE.Sphere());L.push({g,s,c:cm.get(g)})}return L}
 const _FC=new THREE.Frustum(),_FM=new THREE.Matrix4();
+/* LOD לכל עצם (לא לכל אריח): האריח תמיד מצייר את הגרסה הקלה; עד ILN מ' מהרוכב העצם עובר ל-InstancedMesh "קרוב" משותף עם הדגם המפורט, והעותק שלו באריח מכווץ לאפס */
+const ILN=70;
+function ilodRun(W,o){const L=W.ilod||(W.ilod={near:new Map()});for(const nm of L.near.values())nm.count=0;
+ for(const c of W.cull){if(!c.lod)continue;const tn=c.dv&&Math.hypot(Math.max(0,Math.abs(c.x-o.x)-200),Math.max(0,Math.abs(c.z-o.z)-200))<ILN;
+  for(const e of c.lod){const[im,hi,lo]=e;if(im.geometry!==lo)im.geometry=lo;if(!tn&&!e.z)continue;const A=im.instanceMatrix.array,O=e.o||(e.o=A.slice());let ch=false,z=0,nm=null;
+   for(let i=0;i<im.count;i++){const k=i*16,dx=O[k+12]-o.x,dz=O[k+14]-o.z;if(tn&&dx*dx+dz*dz<ILN*ILN){if(!nm){nm=L.near.get(hi);if(!nm){const g=new THREE.BufferGeometry();for(const n in hi.attributes)g.setAttribute(n,hi.attributes[n]);g.setIndex(hi.index);g.userData.keep=true;nm=new THREE.InstancedMesh(g,im.material,600);nm.setColorAt(0,new THREE.Color());nm.frustumCulled=false;nm.castShadow=nm.receiveShadow=true;nm.userData.dyn=1;nm.count=0;W.scene.add(nm);L.near.set(hi,nm)}}
+     if(nm.count<600){const j=nm.count++;nm.instanceMatrix.array.set(O.subarray(k,k+16),j*16);if(im.instanceColor)nm.instanceColor.array.set(im.instanceColor.array.subarray(i*3,i*3+3),j*3)}if(A[k+15]!==0){A.fill(0,k,k+16);ch=true}z++}
+    else if(A[k+15]===0&&O[k+15]!==0){A.set(O.subarray(k,k+16),k);ch=true}}
+   e.z=z;if(ch)im.instanceMatrix.needsUpdate=true}}
+ for(const nm of L.near.values()){nm.visible=nm.count>0;nm.instanceMatrix.needsUpdate=true;nm.instanceColor.needsUpdate=true}}
 function fcullRun(W,cam){cam.updateMatrixWorld();_FM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_FC.setFromProjectionMatrix(_FM);const o=G;
  for(const e of W.fcull){const dv=e.c?e.c.dv!==false:true;if(!dv){e.g.visible=false;continue}const s=e.s;e.g.visible=_FC.intersectsSphere(s)||Math.hypot(s.center.x-o.x,s.center.z-o.z)<s.radius+45}}
 const WIND={value:0};
@@ -2123,7 +2133,7 @@ const PKG={};function pkGeo(k){if(PKG[k])return PKG[k];const TK=TRAF(),t=TK.type
  const lo=mergeGeo([uv(C.b,1),uv(C.t,0)]);lo.setAttribute('aFx',fx);lo.userData.keep=true;return PKG[k]={hi,lo}}
 function parkedCars(sc,cars){const M=TRAF().mats().b,W=G0W,by={hatch:[],sedan:[],suv:[]};
  for(const c of cars){const h=Math.abs(Math.sin(c.x*12.9898+c.z*78.233)*43758.5453)%1;(h<.42?by.hatch:h<.76?by.sedan:by.suv).push(c)}
- for(const k in by){const a=by[k];if(!a.length)continue;const{hi,lo}=pkGeo(k);if(!W||a.length<120){sc.add(instanced(hi,M,a,true));continue}
+ for(const k in by){const a=by[k];if(!a.length)continue;const{hi,lo}=pkGeo(k);if(!W){sc.add(instanced(hi,M,a,true));continue}
   const T=new Map();for(const q of a){const kk=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(kk))T.set(kk,[]);T.get(kk).push(q)}
   for(const[kk,b]of T){const im=instanced(hi,M,b,true);sc.add(im);const[i,j]=kk.split(':').map(Number);(W.cull||(W.cull=[])).push({g:im,x:i*400+200,z:j*400+200,r:420,lod:[[im,im.geometry,lo]]})}}}
 let CARM=null;function carsAt(sc,cars){const MC=MAP.clean?MAP:G0W&&G0W.city?MAPS.city:null;if(MC)cars=MC.clean(cars,'car');if(!CARM){CARM=new THREE.MeshPhysicalMaterial({color:'#fff',vertexColors:true,roughness:.32,clearcoat:.9,clearcoatRoughness:.08,metalness:.15,envMapIntensity:1.2});CARM.userData.keep=true}parkedCars(sc,cars);
@@ -2190,7 +2200,7 @@ MAPS.pump={
  init(){
   this.defs=[
    // הגדול: מסלול אחד רציף (סרפנטינה) לפי תצלום האוויר: שמאל למטה, פניית U, ה"לשון" למעלה, סיכה, חזרה, U, וה-C הארוך בצד ימין
-   [[[-10,-7.1],[-13.6,-3.6],[-16.2,.6],[-18.6,5.6],[-20,9.4],[-19.5,12.1],[-15.3,10],[-10.6,6.5],[-5.9,1.7],[-2.3,-.6],[.3,0],[1.1,2.6],[-.6,5.9],[-4.7,9.4],[-9.4,13.5],[-13.3,17.1],[-14.1,19.1],[-11.5,20.3],[-7.1,17.7],[-1.7,14.4],[3.6,10.6],[8.3,7],[11.8,4.1],[12.4,1.1],[10.3,-.9],[5.9,-2.1],[0,-4.2],[-5.9,-6.2]].map(psc),{hw:1.25,amp:.5,wave:6,bank:1.4,table:{...(([x,z])=>({x,z}))(psc([6.07,-2.05])),up:2.3,top:2.5,down:1.7,h:.65}}],
+   [[[-10,-7.1],[-13.6,-3.6],[-16.2,.6],[-18.6,5.6],[-20,9.4],[-19.5,12.1],[-15.3,10],[-10.6,6.5],[-5.9,1.7],[-2.3,-.6],[.3,0],[1.1,2.6],[-.6,5.9],[-4.7,9.4],[-9.4,13.5],[-13.3,17.1],[-14.1,19.1],[-11.5,20.3],[-7.1,17.7],[-1.7,14.4],[3.6,10.6],[8.3,7],[11.8,4.1],[12.4,1.1],[10.3,-.9],[5.9,-2.1],[0,-4.2],[-5.9,-6.2]].map(psc),{hw:1.25,amp:.5,wave:6,bank:1.4,table:{...(([x,z])=>({x,z}))(psc([1.54,-3.63])),up:2.3,top:2.5,down:1.7,h:.65}}],
    // מסלול הילדים: טרפז ירוק כהה, נמוך
    [[[.6,-13.3],[4.7,-14.2],[10,-13.6],[15.4,-12.4],[15.7,-8.9],[14.8,-4.8],[12.4,-4.2],[9.6,-5],[7.1,-5.9],[4.6,-7.8],[2.4,-9.5],[.6,-11.8]].map(psc),{hw:.8,amp:.2,wave:3.4,bank:.55,lift:.18,slope:.9,surf:'pump2'}],
   ];
@@ -3694,7 +3704,7 @@ let OW_SI=0,OW_TK=0;async function startOW(mapId='pump',si=0){OW_SI=si;/* שתי
  /* הידיים נטענות עם פתיחת הדף; מחכים להן עד 4 שנ' כדי שלא יתחלפו באמצע */await Promise.race([Promise.all([loadHands(),loadPeople()]),new Promise(r=>setTimeout(r,4000))]);
  setTimeout(()=>{if(tk!==OW_TK)return;
   __s.gap=Math.round(performance.now()-__t0);ensureGL();if(G&&G.W)disposeWorld(G.W);G=null;/* שהעולם הישן ישתחרר מהזיכרון כבר בזמן הבנייה */
-  const B=curBike(),W=buildOW(R,mapId);R.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(3.4e6/(innerWidth*innerHeight))));cam.far=mapId==='city'?720:4000;cam.updateProjectionMatrix();if(mapId==='city'&&W.sky)W.sky.scale.setScalar(.68);qSet(QUAL.lvl);QG.hold=4; // הערפל מלא מ-650 מ', אין טעם לצייר רחוק יותר
+  const B=curBike(),W=buildOW(R,mapId);R.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(2.4e6/(innerWidth*innerHeight))));cam.far=mapId==='city'?720:4000;cam.updateProjectionMatrix();if(mapId==='city'&&W.sky)W.sky.scale.setScalar(.68);qSet(QUAL.lvl);QG.hold=4; // הערפל מלא מ-650 מ', אין טעם לצייר רחוק יותר
   const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B)),rd=GAME_RIDER||(GAME_RIDER=makeRider(MP.col||undefined));
   G={ow:true,W,B,C:curCond(),bm,rd,x:0,y:0,z:0,psi:0,v:0,vy:0,vh:0,a:0,w:0,wa:0,waV:0,slope:0,ground:true,airT:0,airRot:0,yawB:0,trick:null,combo:[],comboPts:0,pts:0,crashes:0,t:0,dead:false,deadT:0,land:null,landFx:0,shake:0,crank:0,aCam:0,leanV:0,leanS:0,steerV:0,rollV:0,vx:0,spin:[0,0],wt:[1,1],wheT:0,noseT:0,done:false,hard:0,T:{zones:[]},u:0,cp:0,li:-1,L:{theme:mapId==='pump'?0:2,name:MAP.name}};
   __s.built=Math.round(performance.now()-__t0);owSpawn(W.spawns[si]||W.spawns[0]);__s.spawned=Math.round(performance.now()-__t0);
@@ -3911,8 +3921,11 @@ function owStep(dt){
  susStep(o,dt);
  owNPC(dt);
 }
+const _v3n=new THREE.Vector3();
 function owNPC(dt){
  const o=G,W=o.W,R1=W.R1,F=MAP.fount;
+ /* מאחורי המצלמה = לא נראה (רק מי שקרוב נשאר בשביל הצל); רחוקים מונפשים כל פריים שני */
+ const cf=cam.getWorldDirection(_v3n),cx=cam.position.x,cz=cam.position.z,cl=Math.hypot(cf.x,cf.z)||1,fx=cf.x/cl,fz=cf.z/cl,seen=(x,z,dl)=>dl<14||(x-cx)*fx+(z-cz)*fz>-6;W._nf=(W._nf||0)+1;
  for(const p of W.people){
   if(p.stum>0){p.stum-=dt;p.p.g.rotation.x=Math.sin(Math.min(1,p.stum)*Math.PI)*.5;p.p.anim(0,dt);continue}
   p.p.g.rotation.x=0;
@@ -3927,13 +3940,13 @@ function owNPC(dt){
    else{vx=dx/d*p.spd;vz=dz/d*p.spd}}
   p.x+=vx*dt;p.z+=vz*dt;const sp=Math.hypot(vx,vz);
   if(sp>.05)p.p.g.rotation.y=Math.atan2(vx,vz);
-  if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<150){p.p.g.visible=true;if(p.p.g.userData.baked){const b=p.p.g.userData.baked,L=p.p.g.userData.lod;b.castShadow=dpl<32;if(L){const q=L[dpl>15?1:0];if(b.geometry!==q)b.geometry=q}}p.p.g.position.set(p.x,owGround(p.x,p.z).h,p.z);p.p.anim(sp/1.3,dt)}else p.p.g.visible=false;
+  if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<150&&seen(p.x,p.z,dpl)){p.p.g.visible=p.p.g.matrixWorldAutoUpdate=true;if(p.p.g.userData.baked){const b=p.p.g.userData.baked,L=p.p.g.userData.lod;b.castShadow=dpl<32;if(L){const q=L[dpl>15?1:0];if(b.geometry!==q)b.geometry=q}}p.p.g.position.set(p.x,owGround(p.x,p.z).h,p.z);if(dpl<40)p.p.anim(sp/1.3,dt);else if((W._nf+(p.wi|0))%2===0)p.p.anim(sp/1.3,dt*2)}else p.p.g.visible=p.p.g.matrixWorldAutoUpdate=false;
  }
  for(const s2 of W.scoots||[]){
   const L=s2.L,tg=L[(s2.wi+1)%L.length],dx=tg[0]-s2.x,dz=tg[1]-s2.z,d=Math.hypot(dx,dz);
   const near=Math.hypot(o.x-s2.x,o.z-s2.z);let sp=s2.spd;if(near<4)sp*=.3;
   if(d<1.2){s2.wi=(s2.wi+1)%L.length}else{s2.x+=dx/d*sp*dt;s2.z+=dz/d*sp*dt;const want=-Math.atan2(dz,dx);let e=((want-s2.g.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;s2.g.rotation.y+=e*Math.min(1,dt*4)}
-  s2.g.visible=near<150;if(s2.g.visible)s2.g.position.set(s2.x,owGround(s2.x,s2.z).h,s2.z);
+  s2.g.visible=s2.g.matrixWorldAutoUpdate=near<150&&seen(s2.x,s2.z,near);if(s2.g.visible)s2.g.position.set(s2.x,owGround(s2.x,s2.z).h,s2.z);
   s2.wt-=dt;if(s2.wt<0&&s2.wa===0){s2.wa=1.2+R1()*1.5;s2.wt=6+R1()*12}if(s2.wa>0)s2.wa=Math.max(0,s2.wa-dt);
   const tw=s2.wa>0?.32+Math.sin(o.t*3)*.05:0;s2.tilt.rotation.z+=(tw-s2.tilt.rotation.z)*Math.min(1,dt*6);
   if(near<.8&&o.ground&&Math.abs(o.v)>2.5&&!o.dead)crash('התנגשת בקורקינט!',.5);
@@ -3958,7 +3971,12 @@ function owNPC(dt){
 const _OSND={vx:0,ground:true,dead:false,done:false,C:null,T:{zones:[]},x:0,u:0};
 function owRender(dt){
  const o=G,W=o&&o.W;if(!W||!o.ow)return;
- if(W.cull&&((W._cf=(W._cf||0)+1)%12===0))for(const c of W.cull){c.dv=Math.abs(c.x-o.x)+Math.abs(c.z-o.z)<c.r;c.g.visible=c.dv;if(c.lod&&c.dv){const far=Math.max(Math.abs(c.x-o.x),Math.abs(c.z-o.z))>300;if(c.far!==far){c.far=far;for(const[im,hi,lo]of c.lod){im.geometry=far?lo:hi;im.castShadow=!far}}}}
+ if(W.cull&&((W._cf=(W._cf||0)+1)%12===0)){for(const c of W.cull){c.dv=Math.abs(c.x-o.x)+Math.abs(c.z-o.z)<c.r;c.g.visible=c.dv;c.g.matrixWorldAutoUpdate=c.dv;if(c.dv&&!(W.moving&&W.moving.has(c.g))){/* קבוצה שכולה קפואה ולא השתנתה – לא לטייל בעץ בכל פריים */if(c.g.updateMatrixWorld===_NOOP){if(c.g.children.length!==c.fzC){delete c.g.updateMatrixWorld;c.fzN=-1}}else if(!c.fzX&&(c.fzT=(c.fzT||0)+1)<40){let n=0,au=0;c.g.traverse(q=>{n++;if(q.matrixAutoUpdate||q.isSkinnedMesh)au++});if(au>20)c.fzX=1;else if(!au&&n===c.fzN){c.g.updateMatrixWorld(true);c.g.updateMatrixWorld=_NOOP;c.fzC=c.g.children.length}else c.fzN=n}}if(c.lod&&c.dv){const far=Math.max(Math.abs(c.x-o.x),Math.abs(c.z-o.z))>300;if(c.far!==far){c.far=far;for(const[im]of c.lod)im.castShadow=!far}}}ilodRun(W,o);
+  /* שקוף+דו-צדדי: three מצייר פעמיים ומסמן needsUpdate בכל ציור (בדיקת תוכנית מחדש) – מעבר אחד מספיק */
+  /* אריחים סטטיים גדולים שכולם מעבר לטווח הציור: מחוץ לשכבה 0 (לא נבדקים בכלל, גם לא בצל) */
+  if(W._dcN!==W.scene.children.length){W._dcN=W.scene.children.length;const S=W._dcS||(W._dcS=new WeakSet());W._dc=(W._dc||[]).filter(e=>e[0].parent===W.scene);for(const c of W.scene.children){if(S.has(c))continue;S.add(c);/* תוספת: רק חדשים */if(!c.isMesh||c.isInstancedMesh||c.isSkinnedMesh||c===W.sky||!c.geometry)continue;const g=c.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere.radius<30)continue;c.updateMatrixWorld();W._dc.push([c,g.boundingSphere.clone().applyMatrix4(c.matrixWorld)])}}
+  {const lim=cam.far+30;for(const[c,s]of W._dc){const far=Math.hypot(s.center.x-o.x,s.center.z-o.z)-s.radius>lim;c.layers.mask=far?2:1}}
+  if(W._fspN!==W.scene.children.length){W._fspN=W.scene.children.length;const S=W._fspS||(W._fspS=new WeakSet());for(const c of W.scene.children){if(S.has(c))continue;S.add(c);c.traverse(q=>{const M=q.material;if(M)for(const m of Array.isArray(M)?M:[M])if(m.transparent&&m.side===THREE.DoubleSide)m.forceSinglePass=true})}}}
  const head=o.psi+o.yawB,psi=Math.PI/2-head,f=fw(o.psi);
  _f.set(f.x,0,f.z);
  const p=o.ground?o.slope+o.wa:o.a;
