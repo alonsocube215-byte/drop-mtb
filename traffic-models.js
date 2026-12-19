@@ -117,9 +117,17 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx;varying float vFl;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;float tF=floor(vFl+.5);if(tF>5.5&&tF<6.5)roughnessFactor=.06;else if(tF>6.5)roughnessFactor=.8;else if(tF<.5)roughnessFactor=.55;')
         .replace('#include <emissivemap_fragment>', 'if(tF>1.5&&tF<2.5)totalEmissiveRadiance+=vec3(1.,.04,.02)*(.1+vFx.x*2.2);else if(tF>2.5&&tF<3.5)totalEmissiveRadiance+=vec3(1.,.36,.02)*vFx.y*2.;else if(tF>3.5&&tF<4.5)totalEmissiveRadiance+=vec3(1.,.36,.02)*vFx.z*2.;else if(tF>4.5&&tF<5.5)totalEmissiveRadiance+=vec3(1.,.95,.82)*(.3+vFx.w*2.5);')
-        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif(tF<.5||tF>6.5)material.clearcoat=0.;\n#endif');
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif(tF<.5||tF>6.5)material.clearcoat=0.;\n#endif')
+        /* השתקפות אופק בצבע ובזכוכית: שמיים למעלה, קרקע כהה למטה, קו אופק בהיר; פרנל; לפי עוצמת השמש (בלילה כמעט כלום) */
+        .replace('#include <opaque_fragment>', `{float tR=floor(vFl+.5);if((tR>.5&&tR<1.5)||(tR>5.5&&tR<6.5)){vec3 Vv=normalize(vViewPosition);vec3 Rw=inverseTransformDirection(reflect(-Vv,normal),viewMatrix);float fr=.04+.96*pow(1.-clamp(dot(normal,Vv),0.,1.),5.);
+ vec3 env=mix(vec3(.05,.05,.048),vec3(.62,.68,.78),smoothstep(-.02,.06,Rw.y))+vec3(.5,.48,.44)*exp(-pow((Rw.y-.01)/.035,2.));float sk=.15;
+ #if NUM_DIR_LIGHTS>0
+ sk=clamp(dot(directionalLights[0].color,vec3(.3,.59,.11))/3.2,.05,1.2);
+ #endif
+ float k=(tR<1.5?.55:.85)*sk;outgoingLight=mix(outgoingLight,env*sk*2.2,clamp(fr*k,0.,.85));}}
+#include <opaque_fragment>`);
     };
-    b.customProgramCacheKey = () => 'traffic1'; const w = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 }); b.userData.keep = w.userData.keep = true; return MAT = { b, w };
+    b.customProgramCacheKey = () => 'traffic2'; const w = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 }); b.userData.keep = w.userData.keep = true; return MAT = { b, w };
   };
   /* טנדר דאבל-קבינה. לא נוסע בתנועה הרגילה, רק בסטורי מוד */
   let PK = null; const pickup = () => { if (PK) return PK; const q = carBody({ L: 5.25, W: 1.86, hood: 1.12, belt: 1.16, roof: 1.79, f: [1.42, .74], r: [-.74, -.6], bp: .3, bp2: -.5, wb: 3.12, R: .37, c: .12, sus: .13, ty: .83, th: .2, py: .56, bed: 1 }); q.wheel = wheelG(q.R, q.ww, 6); return PK = q; };
