@@ -2270,7 +2270,7 @@ MAPS.pump={
   const sh=mat('#f2f2ee',{roughness:.6,side:THREE.DoubleSide}),pl=mat('#6b6f75',{metalness:.6,roughness:.4});
   const roof=new THREE.Mesh(new THREE.BoxGeometry(10,.15,8),sh);roof.position.set(35,3.6,-24);roof.rotation.z=.06;roof.castShadow=true;sc.add(roof);
   for(const [x,z] of [[30.5,-27.5],[39.5,-27.5],[30.5,-20.5],[39.5,-20.5]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,3.6,8),pl);p.position.set(x,1.8,z);p.castShadow=true;sc.add(p);OWB.push({x0:x-.12,x1:x+.12,z0:z-.12,z1:z+.12,top:3.6,kind:'pole'})}
-  const can=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,6,24,1,true,0,Math.PI),mat('#f4f4f0',{side:THREE.DoubleSide}));can.rotation.z=Math.PI/2;can.position.set(23.75,2.6,-17);can.castShadow=true;sc.add(can);
+  const can=canopyMesh();can.rotation.z=Math.PI/2;can.position.set(23.75,2.6,-17);can.castShadow=true;sc.add(can);
   fenceAlong(sc,offPoly(lot,3.3),[[-12,-17.7],[27.7,-14.8],[-25,13]]);
   // ספסלים ותאורה לאורך השביל ההיקפי
   const off=(i,d)=>{const [ax,az]=lot[i],[bx,bz]=lot[(i+1)%lot.length],mx=(ax+bx)/2,mz=(az+bz)/2,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);let nx=dz/l,nz=-dx/l;if(pip(lot,mx+nx,mz+nz)){nx=-nx;nz=-nz}return{x:mx+nx*d,z:mz+nz*d,ry:-Math.atan2(dz,dx)+(nz>0?Math.PI:0)}};
@@ -2669,6 +2669,17 @@ function gpDress(sc,W){const C=this.C,D=Dress(this,sc),R=D.R,Y=(x,z)=>this.base(
   const on=(dy,b)=>[PY[0]+RN[0]*dy+RU[0]*b,PY[1]+RN[1]*dy+RU[1]*b],pa=-Math.atan2(RN[1],RN[0]);for(let b=-62;b<=66;b+=2.75){if(Math.abs(b-2)<6||R()>.82)continue;const[x,z]=on(b<-12?5.5:16.4,b);if(this.blocked(x,z)===null&&!OWP.some(q=>q.kind!=='car'&&pip(q.poly,x,z)))D.car(x,z,pa)}
   /* מפרשי המסעדה ליד המגדל המזרחי */const br=new THREE.MeshStandardMaterial({color:'#4a3229',roughness:.9,side:THREE.DoubleSide}),tri=(A,B,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...A,...B,...c],3));g.computeVertexNormals();const o=new THREE.Mesh(g,br);o.castShadow=true;sc.add(o)};const b=(x,z)=>this.base(x,z);tri([22,b(22,34)+4.6,34],[33,b(33,39)+3.1,39],[27,b(27,47)+4.4,47]);tri([31,b(31,30)+4.4,30],[43,b(43,38)+3.2,38],[33,b(33,42)+4.8,42]);for(const[x,z,h]of[[22,34,4.6],[27,47,4.4],[31,30,4.4]]){sc.add(cyl(V3(x,b(x,z),z),V3(x,b(x,z)+h,z),.07,.07,WD,8));post(x,z,h,.08)}const hl=D.line([[19,33],[29,27.5],[42,33]],1);D.hedge(hl,0,.7,0,hl.L,1,'#566a35')}
  D.flush()}
+/* מכולת אשפה ירוקה (1100 ל'): גוף מתרחב כלפי מעלה עם צלעות, מכסה מקומר, ידיות וגלגלים; צבע קודקוד = צבע + AO מזויף בתחתית */
+function dumpGeo(){const parts=[],col=(g,c,ao=0)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,C=new Float32Array(p.count*3),k=new THREE.Color(c);for(let i=0;i<p.count;i++){const f=ao?THREE.MathUtils.clamp(.55+(p.getY(i)-.2)*.6,.55,1):1;C[i*3]=k.r*f;C[i*3+1]=k.g*f;C[i*3+2]=k.b*f}g.setAttribute('color',new THREE.BufferAttribute(C,3));g.deleteAttribute('uv');parts.push(g)};
+ const G='#27502e',D='#1c1e1f';const b=new THREE.BoxGeometry(1.3,1.0,.95,6,4,1);const P=b.attributes.position;for(let i=0;i<P.count;i++){const y=P.getY(i),t=(y+.5);P.setX(i,P.getX(i)*(.9+.1*t));P.setZ(i,P.getZ(i)*(.86+.14*t))}b.computeVertexNormals();b.translate(0,.78,0);col(b,G,1);
+ for(let i=-2;i<=2;i++){const r=new THREE.BoxGeometry(.06,.82,.05).translate(i*.24,.8,.5);col(r,G,1);const r2=r.clone().translate(0,0,-1);col(r2,G,1)}
+ col(new THREE.BoxGeometry(1.42,.07,1.08).translate(0,1.3,0),G);const lid=new THREE.CylinderGeometry(.55,.55,1.36,14,1,false,0,Math.PI);lid.rotateZ(Math.PI/2);lid.scale(1,.22,1);lid.translate(0,1.33,0);col(lid,'#2a5631');
+ for(const s of[-1,1]){col(new THREE.CylinderGeometry(.025,.025,.5,6).rotateZ(Math.PI/2).translate(s*.45,1.16,.56),D);col(new THREE.BoxGeometry(.1,.09,.08).translate(s*.71,1.0,0),D)}
+ for(const x of[-.5,.5])for(const z of[-.34,.34]){col(new THREE.CylinderGeometry(.09,.09,.06,10).rotateX(Math.PI/2).translate(x,.1,z),D);col(new THREE.BoxGeometry(.08,.16,.08).translate(x,.22,z),'#3a3d3f')}
+ return mergeGeo(parts)}
+/* סככה חצי-גלילית מפח גלי (הייתה גליל לבן חלק שנשרף בשמש): גלים לאורך ההיקף, צבע לבן-אפור ≤0.5, קצת מתכתי */
+let CANG=null;function canopyMesh(){if(!CANG){const g=new THREE.CylinderGeometry(2.2,2.2,6,144,1,true,0,Math.PI),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),a=Math.atan2(x,z),r=2.2+.035*Math.sin(a*72);P.setX(i,Math.sin(a)*r);P.setZ(i,Math.cos(a)*r)}g.computeVertexNormals();g.userData.keep=true;
+ CANG={g,m:new THREE.MeshStandardMaterial({color:'#9fa29f',roughness:.42,metalness:.45,side:THREE.DoubleSide})}}const o=new THREE.Mesh(CANG.g,CANG.m);o.receiveShadow=true;return o}
 /* פח בטון עגול: גוף בטון מחוספס עם חריצים, שפה כהה ופתח (במקום קופסה לבנה) */
 let BINM=null;function binC(add,x,y,z){if(!BINM){const b=new THREE.CylinderGeometry(.29,.26,.8,22,4);const p=b.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),k=1-.05*Math.max(0,Math.cos(a*11))**8;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}b.computeVertexNormals();b.translate(0,.4,0);
   const r=new THREE.TorusGeometry(.27,.035,6,22).rotateX(Math.PI/2).translate(0,.8,0),h=new THREE.CircleGeometry(.24,18).rotateX(-Math.PI/2).translate(0,.76,0);BINM={b,r,h,mb:dm('#7f7b73',[0,0,0,0],[.4,.8]),mr:mat('#3b3a37',{roughness:.6,metalness:.4}),mh:mat('#101010',{roughness:1})}}
@@ -3195,8 +3206,8 @@ MAPS.city={
       prev=[X,y,Z,dx,dz];
       if(RP()<.3){const bx2=X+dx*2.5,bz2=Z+dz*2.5;if(this.blocked(bx2,bz2)===null&&!(C.rb||[]).some(q=>Math.hypot(q[0]-bx2,q[1]-bz2)<q[2]+3)&&!this.onRd(bx2,bz2,.7))bins.push({x:bx2,y:this.base(bx2,bz2,true)+this.curb(bx2,bz2),z:bz2,sx:1,ry:-Math.atan2(dz,dx),c:WHITE})}}
      acc+=L}}
-   if(poles.length){const pg=new THREE.CylinderGeometry(.11,.16,8,7).translate(0,4,0),ag=new THREE.BoxGeometry(1.4,.08,.08),bg=mergeGeo([new THREE.BoxGeometry(1.4,1.15,1.05).translate(0,.75,0),new THREE.BoxGeometry(1.45,.08,1.1).translate(0,1.36,0)]);
-    sc.add(instanced(pg,mat('#a9a69e',{roughness:.85}),poles,true),instanced(ag,mat('#4b4f53',{roughness:.6,metalness:.4}),arms,false),instanced(bg,mat('#2f6b3a',{roughness:.6}),bins,true));
+   if(poles.length){const pg=new THREE.CylinderGeometry(.11,.16,8,7).translate(0,4,0),ag=new THREE.BoxGeometry(1.4,.08,.08),bg=dumpGeo();
+    sc.add(instanced(pg,mat('#a9a69e',{roughness:.85}),poles,true),instanced(ag,mat('#4b4f53',{roughness:.6,metalness:.4}),arms,false),instanced(bg,mat('#fff',{roughness:.55,vertexColors:true}),bins,true));
     const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wire,3));sc.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:'#1d1f21'})));
     for(const p of poles)OWB.push({x0:p.x-.18,x1:p.x+.18,z0:p.z-.18,z1:p.z+.18,top:p.y+8,kind:'pole'});for(const b of bins)OWB.push({x0:b.x-.7,x1:b.x+.7,z0:b.z-.7,z1:b.z+.7,top:b.y+1.4,kind:'bin'})}
    this.poleN=poles.length;this.binN=bins.length}
@@ -3243,7 +3254,7 @@ MAPS.city={
   __T('// ---- הפאמפ טרק: גדר, ספסלים וסככה (המ');
   // ---- הפאמפ טרק: גדר, ספסלים וסככה (המסלולים עצמם בשטח)
   {const PX=this.PX,PZ=this.PZ;
-   const can=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,6,24,1,true,0,Math.PI),mat('#f4f4f0',{side:THREE.DoubleSide}));can.rotation.z=Math.PI/2;can.position.set(PX+23.75,this.offP+2.6,PZ-17);sc.add(can)}
+   const can=canopyMesh();can.rotation.z=Math.PI/2;can.position.set(PX+23.75,this.offP+2.6,PZ-17);sc.add(can)}
   __T('// ---- תחנות אוטובוס');
   // ---- תחנות אוטובוס
   const shelM=mat('#d9dde2',{metalness:.5,roughness:.4}),glassM=new THREE.MeshStandardMaterial({color:'#bcd4e0',transparent:true,opacity:.35,depthWrite:false}),signT=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#1d5fa8';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 40px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('🚌',w/2,h/2-12);x.font='bold 26px Arial';x.direction='rtl';x.fillText('תחנה',w/2,h/2+34)});
