@@ -532,13 +532,13 @@ function asphaltWear(m){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.r
 varying vec3 vWP;float asR=1.;float ah(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float an(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ah(i),ah(i+vec2(1,0)),f.x),mix(ah(i+vec2(0,1)),ah(i+vec2(1,1)),f.x),f.y);}`).replace('#include <map_fragment>',`#include <map_fragment>
   {float u=vMapUv.x;float tr=0.;for(int k=0;k<4;k++){float c=.17+float(k)*.22;tr+=exp(-pow((u-c)/.035,2.));}
-   float grain=an(vWP.xz*9.)*.5+an(vWP.xz*31.)*.5;float patchA=step(.78,an(floor(vWP.xz/3.5)*.73));
+   float grain=an(vWP.xz*9.)*.5+an(vWP.xz*31.)*.5;float patchA=smoothstep(.6,.78,an(vWP.xz*.11+vec2(an(vWP.xz*.4)*1.7,0.)))*.8;/* כתמי גוון אורגניים (היו ריבועים של 3.5 מ') */
    diffuseColor.rgb*=(1.-.13*tr*(.6+.4*an(vWP.xz*.15)))*(.9+.2*grain)*(1.-.12*patchA);
    /* בלאי: טלאים עם תפר, סדקים דקים, פסי איטום שחורים וכתמי שמן; בעיר הוותיקה יותר (Mapillary) */
    float old=clamp(step(vWP.x,-1600.)+step(vWP.z,-250.),0.,1.),nr=1.-smoothstep(25.,70.,length(vWP-cameraPosition));
    vec2 pc=floor(vWP.xz/2.6),pf=fract(vWP.xz/2.6);float ph=ah(pc*.91+3.),pw=.25+.5*ah(pc+7.),pv=.2+.6*ah(pc+11.);
-   float inP=step(ph,mix(.1,.24,old))*step(abs(pf.x-.5),pw)*step(abs(pf.y-.5),pv);float seam=inP*(1.-smoothstep(.0,.05,min(pw-abs(pf.x-.5),pv-abs(pf.y-.5))));
-   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.78+.08*ah(pc+1.)),inP);diffuseColor.rgb*=1.-.45*seam*nr;
+   float inP=step(ph,mix(.025,.07,old))*step(abs(pf.x-.5),pw)*step(abs(pf.y-.5),pv);float seam=inP*(1.-smoothstep(.0,.05,min(pw-abs(pf.x-.5),pv-abs(pf.y-.5))));
+   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.86+.08*ah(pc+1.)),inP);diffuseColor.rgb*=1.-.3*seam*nr;
    float cm=smoothstep(mix(.7,.55,old),.82,an(vWP.xz*.07+9.)),cn=an(vWP.xz*.9)+.5*an(vWP.xz*2.3);float cr=(1.-smoothstep(.0,.008,abs(cn-.75)))*cm*nr*.6*mix(.5,1.,old);
    float wg=(an(vWP.xz*.35+4.)-.5)*.03;float tar=0.;for(int k=0;k<3;k++){float c=.25+float(k)*.25+wg;tar=max(tar,(1.-smoothstep(.006,.016,abs(u-c)))*smoothstep(.45,.62,an(vWP.xz*.06+float(k)*5.)));}tar*=mix(.45,1.,old);
    float oil=smoothstep(.62,.9,an(vWP.xz*vec2(.9,.35)+5.))*exp(-pow((u-.5)/.12,2.))*.5;
@@ -1269,7 +1269,7 @@ let GRS=null;function grassSet(){if(GRS)return GRS;let sd=17;const r=()=>(sd=(sd
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')};m.customProgramCacheKey=()=>'grass5';return GRS={lawn:mk(26,.36,.0042),m}}
 const GRASSR={value:20};
 /* מים: גלים קטנים שזזים עם הזמן (נורמל מסכום גלי סינוס במרחב העולם), משקפים את ה-HDRI */
-function waterMat(){const m=new THREE.MeshStandardMaterial({color:'#2f3a30',roughness:.07,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2});
+function waterMat(){const m=new THREE.MeshStandardMaterial({color:'#262b1f',roughness:.16,metalness:.05,envMapIntensity:.5,polygonOffset:true,polygonOffsetFactor:-2});/* נחל עכור: פחות מראה, יותר עומק */
  m.onBeforeCompile=sh=>{sh.uniforms.uT=WIND;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uT;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   {vec2 g=vec2(0.),p=vWP.xz;for(int i=0;i<5;i++){float fi=float(i);vec2 d=vec2(cos(fi*1.7+.3),sin(fi*2.3+.9));float f=1.6+fi*1.35;g+=d*cos(dot(d,p)*f+uT*(1.3+fi*.45))*.05;}
@@ -1308,8 +1308,13 @@ const WILDR={value:34};let WSET=null;function wildSet(){if(WSET)return WSET;let 
   {vec3 ip=vec3(instanceMatrix[3]);float k=position.y*position.y;float ph=uWind*1.7+ip.x*.4+ip.z*.3;transformed.x+=sin(ph)*.05*k;transformed.z+=cos(ph*.8+1.)*.04*k;float d=distance(ip.xz,cameraPosition.xz);transformed*=1.-smoothstep(uGR*.8,uGR,d);}`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',`{vec2 dx=dFdx(vMapUv)*vec2(2048.,1024.),dy=dFdy(vMapUv)*vec2(2048.,1024.);float lod=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));diffuseColor.a*=1.+lod*.35;}
   #include <alphatest_fragment>`).replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')};m.customProgramCacheKey=()=>'wild2';
- const rg=jitter(new THREE.DodecahedronGeometry(1,1),.32,1.3);rg.userData.keep=true;const rm=dm('#fff',[0,.25,0,0],[0,.75]);rm.userData.keep=true;return WSET={tall:cards(1,5,1.2,1,.45),thorn:cards(0,6,1.35,1.15,.8),rock:rg,m,rm}}
+ const rg=ROCK.geo||jitter(new THREE.DodecahedronGeometry(1,1),.32,1.3);rg.userData.keep=true;const rm=ROCK.geo?dm('#a39a8a',[0,.3,0,0],[0,.35],{vertexColors:true}):dm('#fff',[0,.25,0,0],[0,.75]);rm.userData.keep=true;return WSET={tall:cards(1,5,1.2,1,.45),thorn:cards(0,6,1.35,1.15,.8),rock:rg,m,rm}}
 const WCA=new Map(),WST=.95;
+/* סלע סרוק אמיתי (Poly Haven boulder_01, CC0), מוקטן ל-946 משולשים בכלי meshoptimizer; הצבע מהסריקה (כולל AO) בצבע קודקוד, מנורמל לממוצע 1 ורוויה חלקית – כך הגוונים הקיימים נשארים צבע הבסיס */
+const ROCK={geo:null,on:localStorage.getItem('drop-rock')!=='0'};
+ROCK.p=ROCK.on?fetch('models/rock.bin').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(!b)return;const h=new Uint32Array(b,0,2),nv=h[0],ni=h[1],P=new Float32Array(b,8,nv*3),N=new Float32Array(b,8+nv*12,nv*3),C8=new Uint8Array(b,8+nv*24,nv*4),I=new Uint16Array(b.slice(8+nv*28,8+nv*28+ni*2));
+ const C=new Float32Array(nv*3);let m=0;for(let i=0;i<nv;i++)m+=(C8[i*4]*.3+C8[i*4+1]*.59+C8[i*4+2]*.11)/255;m/=nv;for(let i=0;i<nv;i++){const r=C8[i*4]/255/m,g=C8[i*4+1]/255/m,bb=C8[i*4+2]/255/m,y=r*.3+g*.59+bb*.11;const k=.72*Math.min(1.25,y)/(y||1);/* ממוצע .72 ותקרה – אחרת פני השמש נשרפים ללבן (כלל הרוויה) */C[i*3]=(y+(r-y)*.55)*k;C[i*3+1]=(y+(g-y)*.55)*k;C[i*3+2]=(y+(bb-y)*.55)*k}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();g.userData.keep=true;ROCK.geo=g}).catch(e=>console.warn('rock',e)):Promise.resolve();
 function wildAt(ix,iz){const st=WST,h=Math.abs(Math.sin(ix*41.31+iz*17.77)*43758.5453)%1,f2=(h*57.31)%1,f3=(h*191.7)%1,f4=(h*733.1)%1,x=(ix+(f2-.5)*.9)*st,z=(iz+(f3-.5)*.9)*st;const LB=MAP.lotBB;if(LB&&x>LB[0]&&x<LB[1]&&z>LB[2]&&z<LB[3]&&dPoly(MAP.lotW,x,z)<4||LB&&pip(MAP.lotW,x,z))return null;const s0=MAP.surfNat?MAP.surfNat(x,z):null;if(s0!=='field'&&s0!=='scrub'&&s0!=='dirt')return null;const D=vnoise(x*.055+3,z*.055-9),K=vnoise(x*.021-7,z*.021+4);
  let nt=0;for(const c of MAP.cell(x,z)){if(c.ws){/* לא בתוך נחל רבה */const[[ax,az],[bx,bz]]=c.ws,dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<2.4)return null}const r=c.r;if(!r||c.k===undefined)continue;const[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t)-r.w/2,nat=r.t==='path'||r.t==='track';if(d<(nat?-.12:.5)+(r.w>=6&&!r.ow?2.6:0))return null;if(nat&&d<1.6)nt=1}
  let k=-1;const a2=.035+.1*ss(.5,.85,K)+(nt?.1:0),a1=a2+.05+.3*ss(.42,.78,D);if(f4<a2)k=2;else if(f4<a1)k=1;else if(f4<a1+.2+.6*ss(.2,.6,1-D))k=0;if(k<0||s0==='dirt'&&k===0&&f2<.55)return null;if(MAP.blocked(x,z)!==null||MAP.shW(x,z)>.5||MAP.deckAt(x,z))return null;if(MAP.nw)for(const q of MAP.nw)if((x-q[0])**2+(z-q[1])**2<q[2]*q[2])return null;if(MAP.onMed(x,z)||(MAP.curb(x,z)||0)>.02||junF(x,z)>-.4)return null;
@@ -3165,9 +3170,9 @@ MAPS.city={
   {const sh=[],rk=[],RS=(()=>{let s=31337;return()=>(s=(s*16807)%2147483647)/2147483647})(),E=this.E,B=this.C.bound;const inB=(x,z)=>!B||pip(B,x,z);
    for(let z=E.z0;z<E.z1;z+=10)for(let x=E.x0;x<E.x1;x+=10){const X=x+RS()*7,Z=z+RS()*7;/* בדיקה זולה ראשונה (רעש), גבול העיר אחרון */if(vnoise(X*.013+5.3,Z*.013-2.1)<=.5)continue;if(this.surfNat(X,Z)!=='scrub'||this.shW(X,Z)>.3)continue;if(this.roadAt(X,Z)||this.blocked(X,Z)!==null)continue;let bad=false;for(const c of this.cell(X,Z))if(c.lot||c.mo){bad=true;break}if(bad||!inB(X,Z))continue;
     /* גוש של שניים: החורש גדל בקבוצות, וכך יש פחות בדיקות בטעינה */for(let q=0;q<2;q++){const qx=X+(q?RS()*3-1.5:0),qz=Z+(q?RS()*3-1.5:0),y=this.base(qx,qz,true);if(RS()<.7)sh.push({x:qx,y:y-.1,z:qz,sx:.5+RS()*.9,sy:.35+RS()*.4,ry:RS()*TAU,c:new THREE.Color(RS()<.5?'#55603a':'#6b6d45').multiplyScalar(.8+RS()*.35)});else rk.push({x:qx,y:y-.05,z:qz,sx:.25+RS()*RS()*1.3,sy:.16+RS()*.42,ry:RS()*TAU,c:new THREE.Color('#8d8571').multiplyScalar(.8+RS()*.35)})}}
-   const sg=new THREE.IcosahedronGeometry(1,0);sg.translate(0,.5,0);const rg=new THREE.DodecahedronGeometry(1,0);
+   const sg=new THREE.IcosahedronGeometry(1,0);sg.translate(0,.5,0);const rg=ROCK.geo||new THREE.DodecahedronGeometry(1,0);
    // חלוקה לאריחים של 400 מ' כדי שהמצלמה תדלג על מה שמחוץ לשדה הראייה
-   const sm=(()=>{const m=leafMat().clone();m.color.setRGB(1.9,1.85,1.6);m.onBeforeCompile=leafMat().onBeforeCompile;m.customProgramCacheKey=()=>'leaf2';return m})(),rm=mat('#fff',{roughness:.9,flatShading:true}),tile=(arr,g,m)=>{const T=new Map();for(const q of arr){const k=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(k))T.set(k,[]);T.get(k).push(q)}for(const[k,a]of T){const im=instanced(g,m,a,false);sc.add(im);const[i,j]=k.split(':').map(Number);(W.cull||(W.cull=[])).push({g:im,x:i*400+200,z:j*400+200,r:550})}};
+   const sm=(()=>{const m=leafMat().clone();m.color.setRGB(1.9,1.85,1.6);m.onBeforeCompile=leafMat().onBeforeCompile;m.customProgramCacheKey=()=>'leaf2';return m})(),rm=ROCK.geo?mat('#a39a8a',{roughness:.9,vertexColors:true}):mat('#fff',{roughness:.9,flatShading:true}),tile=(arr,g,m)=>{const T=new Map();for(const q of arr){const k=Math.floor(q.x/400)+':'+Math.floor(q.z/400);if(!T.has(k))T.set(k,[]);T.get(k).push(q)}for(const[k,a]of T){const im=instanced(g,m,a,false);sc.add(im);const[i,j]=k.split(':').map(Number);(W.cull||(W.cull=[])).push({g:im,x:i*400+200,z:j*400+200,r:550})}};
    sg.userData.keep=rg.userData.keep=true;tile(sh.filter(q=>!this.onRd(q.x,q.z,1)&&!(C.rb||[]).some(b=>Math.hypot(b[0]-q.x,b[1]-q.z)<b[2]+1)).map(q=>({...q,c:q.c.clone().multiplyScalar(2.1)})),treeSet().bush,treeSet().m);tile(rk.filter(q=>!this.onRd(q.x,q.z,1)),rg,rm);this.scrubN=sh.length+rk.length}
   __T('oldpoles');// ---- העיר הוותיקה: עמודי חשמל עם כבלים עיליים ומכולות אשפה ירוקות (Street View 2012)
   // עמוד לא על אספלט של כביש אחר (צמתים)
@@ -3734,7 +3739,7 @@ function buildOW(r,mapId){
 /* ---------- מצב עולם פתוח ---------- */
 let OW_SI=0,OW_TK=0;async function startOW(mapId='pump',si=0){OW_SI=si;/* שתי כניסות במקביל: רק האחרונה בונה */const tk=++OW_TK;const __s={},__t0=performance.now();window.__st=__s;
  MODE='ow';show('play');$('#load').classList.add('on');
- if(mapId==='city'){try{await loadCity();if(tk!==OW_TK)return;__s.load=Math.round(performance.now()-__t0)}catch(e){$('#loadT').textContent='לא הצלחתי לטעון את המפה ('+e.message+')';return}}
+ if(mapId==='city'){try{await Promise.all([loadCity(),ROCK.p]);if(tk!==OW_TK)return;__s.load=Math.round(performance.now()-__t0)}catch(e){$('#loadT').textContent='לא הצלחתי לטעון את המפה ('+e.message+')';return}}
  ['ovPause','ovEnd','ovStart'].forEach(id=>$('#'+id).classList.remove('on'));playing=false;
  /* הידיים נטענות עם פתיחת הדף; מחכים להן עד 4 שנ' כדי שלא יתחלפו באמצע */await Promise.race([Promise.all([loadHands(),loadPeople()]),new Promise(r=>setTimeout(r,4000))]);
  setTimeout(()=>{if(tk!==OW_TK)return;
