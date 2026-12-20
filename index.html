@@ -335,7 +335,7 @@ const REPAIRS=[
 /* ---------- save ---------- */
 const KEY='drop-mtb-v1';
 const newCond=()=>({chain:100,brakes:100,tire:100,susp:100,flat:false,derail:false,bent:false});
-/* אירועי עולם (events.js) */const EVH={},PRH={};
+/* אירועי עולם (events.js) */const EVH={},PRH={},CRH={};
 const fresh=()=>({money:120,xp:0,owned:['kaktus'],cur:'kaktus',bikes:{kaktus:newCond()},friend:0,met:false,done:{},haggle:false});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -1700,7 +1700,7 @@ function tryTrick(k){
  if(g.ground||g.airT<.12)return;
  g.trick={d,t:0};
 }
-function earn(pts){if(MODE!=='ow'||pts<=0)return;S.xp+=Math.round(pts/8);/* בסטורי הכסף מגיע רק ממשימות; טריקים נותנים ניסיון */if(inStory()){STORY.gain(pts);save();return}if(EVH.pts)EVH.pts(pts);if(PRH.on)PRH.on('pts',pts);const m=Math.max(1,Math.round(pts/10));S.money+=m;save();pop(`+${m} ₪`,'#5fd38a');const el=$('#hudMoney');if(el)el.textContent=S.money}
+function earn(pts){if(MODE!=='ow'||pts<=0)return;S.xp+=Math.round(pts/8);/* בסטורי הכסף מגיע רק ממשימות; טריקים נותנים ניסיון */if(inStory()){STORY.gain(pts);save();return}if(EVH.pts)EVH.pts(pts);if(PRH.on)PRH.on('pts',pts);if(CRH.on)CRH.on('pts',pts);const m=Math.max(1,Math.round(pts/10));S.money+=m;save();pop(`+${m} ₪`,'#5fd38a');const el=$('#hudMoney');if(el)el.textContent=S.money}
 function landScore(rotv,air){
  const g=G,lv=lvlOf(S.xp);const r=rotv/TAU,n=Math.floor(Math.abs(r)+.25);
  if(n>=1){const tr=n>=2?TRICKS.find(t=>t.flip===2):TRICKS.find(t=>t.flip===(r<0?-1:1));
@@ -1942,7 +1942,7 @@ let loopT=-1;/* מונע שתי לולאות במקביל באותו פריים 
 function loop(now){
  if(!playing||now===loopT)return;loopT=now;
  if(MODE==='ow'&&!BM.open)qTick(now-last);const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
- if(MODE==='ow'){if(inStory())STORY.frame(BM.open?0:dt);else{if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt);if(EVH.frame)EVH.frame(dt);if(PRH.frame)PRH.frame(dt);if(STORY&&dt)STORY.owTick(dt)}}else{step(dt);if(!G)return;render3D(dt);hud()}
+ if(MODE==='ow'){if(inStory())STORY.frame(BM.open?0:dt);else{if(!BM.open)owStep(dt);owRender(BM.open?0:dt);owHud();mpFrame(dt);if(EVH.frame)EVH.frame(dt);if(PRH.frame)PRH.frame(dt);if(CRH.frame)CRH.frame(dt);if(STORY&&dt)STORY.owTick(dt)}}else{step(dt);if(!G)return;render3D(dt);hud()}
  if(playing)requestAnimationFrame(loop);
 }
 function resize(){if(!R)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -4517,6 +4517,7 @@ const API={CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 import('./events.js').then(m=>m.default(API,EVH)).catch(e=>console.error('events',e));
 import('./progress.js').then(m=>m.default(API,EVH,PRH)).catch(e=>console.error('progress',e));
+import('./career.js').then(m=>m.default(API,EVH,CRH)).catch(e=>console.error('career',e));
 window.__drop={TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)},view:(x,y,z,tx,ty,tz)=>{cam.fov=60;cam.updateProjectionMatrix();cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);R.render(G.W.scene,cam)}};
 </script>
 </body>

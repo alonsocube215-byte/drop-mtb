@@ -48,7 +48,9 @@ export default function (API, EVH) {
     if (!C || !C.DEFS[d.t] || !Array.isArray(d.rew)) return;
     d.rew = d.rew.map(v => Math.max(0, Math.min(1000, Math.round(+v) || 0)));
     res = d; resT = Date.now();
+    { const e = (L.ev || []).find(q => q.id === d.id); if (e && typeof e.s === 'number') d.s = e.s } /* המסלול, לשיאים */
     if (EVH.res) try { EVH.res(d, !!room()) } catch (e) { console.error(e) }
+    if (EVH.subs) for (const f of EVH.subs) try { f(d, !!room()) } catch (e) { console.error(e) }
     if (d.rew.some(v => v > 0)) { if (active()) payout(d); else pend.push(d) }
   }
 
