@@ -1,6 +1,10 @@
 import { Room, Client } from "colyseus";
 import { Schema, MapSchema, type } from "@colyseus/schema";
 import { hashId, loadProfile, storeProfile, validateSave, Profile } from "./profiles";
+import * as path from "path";
+// world events: the same plain-JS core runs here and in the browser (works from dist/ and from src/)
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const EVCORE: any = require(path.join(__dirname, "..", "src", "eventsCore.js"));
 
 // Public roster: names/colours/bikes only. Positions are NOT in the synced state;
 // they are sent per-client as "snap" messages filtered by distance (interest management).
@@ -42,6 +46,8 @@ export class WorldRoom extends Room<WorldState> {
   private profiles = new Map<string, Profile | null>();
   private lastSave = new Map<string, number>();
   private lastWhere = new Map<string, number>();
+  private ev: any = new EVCORE.Host();
+  private evTick = 0;
 
   onCreate(options: { code?: string }) {
     this.setState(new WorldState());
@@ -54,6 +60,21 @@ export class WorldRoom extends Room<WorldState> {
     this.onMessage("save", (client, raw: any) => this.onSave(client, raw));
 
     this.onMessage("where", (client) => this.onWhere(client));
+    // world events: join/leave an event, trick points during a score event
+    this.onMessage("evJoin", (client, raw: any) => {
+      if (!this.budget(client) || !raw || typeof raw.id !== "string") return;
+      const nm = this.state.players.get(client.sessionId)?.name || "רוכב";
+      if (this.ev.join(client.sessionId, this.pids.get(client.sessionId) || client.sessionId, nm, raw.id.slice(0, 24))) this.evBroadcast();
+    });
+    this.onMessage("evLeave", (client, raw: any) => {
+      if (!this.budget(client) || !raw || typeof raw.id !== "string") return;
+      if (this.ev.leave(client.sessionId, raw.id.slice(0, 24))) this.evBroadcast();
+    });
+    this.onMessage("evList", (client) => { if (this.budget(client)) client.send("ev", this.ev.list(Date.now())) });
+    this.onMessage("evPts", (client, raw: any) => {
+      if (!this.budget(client) || !raw) return;
+      this.ev.pts(client.sessionId, num(raw.p, 0, 5000) ?? 0, Date.now());
+    });
 
     // per-second message budget (anti-flood): 30 msgs/s per client
     this.clock.setInterval(() => this.msgCount.clear(), 1000);
@@ -66,6 +87,7 @@ export class WorldRoom extends Room<WorldState> {
     const p = new PlayerInfo();
     this.applyProfile(p, options || {});
     this.state.players.set(client.sessionId, p);
+    client.send("ev", this.ev.list(Date.now()));
     // persistent progress: load by hashed secret key and send it back to this player only
     const id = hashId(options?.pid);
     if (id) {
@@ -98,6 +120,7 @@ export class WorldRoom extends Room<WorldState> {
       try { await this.allowReconnection(client, 20); return; } catch { /* timed out */ }
     }
     this.state.players.delete(client.sessionId);
+    this.ev.drop(client.sessionId);
     this.poses.delete(client.sessionId);
     this.pids.delete(client.sessionId); this.profiles.delete(client.sessionId); this.lastSave.delete(client.sessionId);
     this.lastTeleport.delete(client.sessionId); this.lastWhere.delete(client.sessionId);
@@ -169,11 +192,21 @@ export class WorldRoom extends Room<WorldState> {
         : null,
       t: now,
     });
+    if (m === "city") this.ev.pose(client.sessionId, x, z, now);
+  }
+
+  // event list goes to everyone only when it changed (phases, joins, checkpoints); results only to participants
+  private evBroadcast() { this.broadcast("ev", this.ev.list(Date.now())) }
+  private evStep() {
+    const now = Date.now();
+    if (this.ev.tick(now)) this.evBroadcast();
+    for (const [id, msg] of this.ev.flush()) this.clients.find(c => c.sessionId === id)?.send("evr", msg);
   }
 
   // Interest management: each client only receives riders within VIEW_RADIUS on the same map
   private sendSnaps() {
     const now = Date.now();
+    if (++this.evTick >= SNAP_HZ) { this.evTick = 0; this.evStep() } // events: once a second
     for (const client of this.clients) {
       const me = this.poses.get(client.sessionId);
       const out: any[] = [];
