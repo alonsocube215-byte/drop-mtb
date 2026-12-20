@@ -13,6 +13,7 @@ export default function (API, EVH) {
   let asked = 0;
   const myId = () => room() ? EVH.room.sessionId : 'me';
   const now = () => Date.now() + off;
+  EVH.now = () => (seen ? now() : Date.now()); EVH.srv = () => !!seen; /* שעון השרת לאתגרים */
   const D = e => C.DEFS[e.t];
   const start = e => C.startOf(e.t, e.s);
   const mine = () => L.ev.find(e => e.ph !== 'done' && e.p.some(p => p[0] === myId()));
@@ -47,6 +48,7 @@ export default function (API, EVH) {
     if (!C || !C.DEFS[d.t] || !Array.isArray(d.rew)) return;
     d.rew = d.rew.map(v => Math.max(0, Math.min(1000, Math.round(+v) || 0)));
     res = d; resT = Date.now();
+    if (EVH.res) try { EVH.res(d, !!room()) } catch (e) { console.error(e) }
     if (d.rew.some(v => v > 0)) { if (active()) payout(d); else pend.push(d) }
   }
 
@@ -213,6 +215,8 @@ ${res.place && d.kind === 'route' ? `<div>הזמן שלך: ${mm(res.v)}${res.t =
     }
   };
 
+  /* בסטורי, בחנות ובתפריט הלולאה לא קוראת ל-frame: מסתירים בנפרד */
+  setInterval(() => { if (!active()) { P.style.display = 'none'; B.style.display = 'none'; R.style.display = 'none' } }, 300);
   /* ---- כל פריים (רק בעולם הפתוח) ---- */
   EVH.frame = dt => {
     if (!C) return;
