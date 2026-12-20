@@ -4,6 +4,7 @@ import { Server, matchMaker } from "colyseus";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { WorldRoom } from "./WorldRoom";
 import { initDb, dbEnabled } from "./profiles";
+import { initSocial } from "./social";
 
 const PORT = Number(process.env.PORT || 2567);
 // Comma-separated list of allowed web origins (e.g. https://alonsocube215-byte.github.io). Empty = allow all (dev).
@@ -42,7 +43,7 @@ const gameServer = new Server({
 // One room type; rooms are separated by an invitation code ("world" = the public room)
 gameServer.define("world", WorldRoom).filterBy(["code"]);
 
-initDb().catch(e => console.error("[profiles] init failed", e));
+initDb().catch(e => console.error("[profiles] init failed", e)).finally(() => initSocial());
 gameServer.listen(PORT).then(() => {
   console.log(`[drop-mtb] multiplayer server on :${PORT} (origins: ${ORIGINS.join(", ") || "any"})`);
 });

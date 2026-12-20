@@ -2,6 +2,7 @@ import { Room, Client } from "colyseus";
 import { Schema, MapSchema, type } from "@colyseus/schema";
 import { hashId, loadProfile, storeProfile, validateSave, Profile } from "./profiles";
 import * as path from "path";
+import * as SO from "./social";
 // world events: the same plain-JS core runs here and in the browser (works from dist/ and from src/)
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const EVCORE: any = require(path.join(__dirname, "..", "src", "eventsCore.js"));
@@ -12,6 +13,7 @@ export class PlayerInfo extends Schema {
   @type("string") name = "רוכב";
   @type("string") color = "#f2c230";
   @type("string") bike = "kaktus";
+  @type("string") crew = ""; // crew name tag (social.ts)
 }
 
 export class WorldState extends Schema {
@@ -48,6 +50,7 @@ export class WorldRoom extends Room<WorldState> {
   private lastWhere = new Map<string, number>();
   private ev: any = new EVCORE.Host();
   private evTick = 0;
+  private ghostReq = new Map<string, { r: string; t: number }>(); // sessionId -> route record waiting for its ghost upload
 
   onCreate(options: { code?: string }) {
     this.setState(new WorldState());
@@ -64,7 +67,8 @@ export class WorldRoom extends Room<WorldState> {
     this.onMessage("evJoin", (client, raw: any) => {
       if (!this.budget(client) || !raw || typeof raw.id !== "string") return;
       const nm = this.state.players.get(client.sessionId)?.name || "רוכב";
-      if (this.ev.join(client.sessionId, this.pids.get(client.sessionId) || client.sessionId, nm, raw.id.slice(0, 24))) this.evBroadcast();
+      const key = this.pids.get(client.sessionId), c = key ? SO.crewOf(key) : null;
+      if (this.ev.join(client.sessionId, key || client.sessionId, nm, raw.id.slice(0, 24), c?.id, c?.name)) this.evBroadcast();
     });
     this.onMessage("evLeave", (client, raw: any) => {
       if (!this.budget(client) || !raw || typeof raw.id !== "string") return;
@@ -74,6 +78,46 @@ export class WorldRoom extends Room<WorldState> {
     this.onMessage("evPts", (client, raw: any) => {
       if (!this.budget(client) || !raw) return;
       this.ev.pts(client.sessionId, num(raw.p, 0, 5000) ?? 0, Date.now());
+    });
+
+    // ---- social: crews, leaderboards, ghosts (social.ts). All on request; nothing streamed ----
+    const K = (client: Client) => this.pids.get(client.sessionId);
+    const err = (client: Client, e: string) => client.send("crewErr", { e });
+    const nameOf = (client: Client) => this.state.players.get(client.sessionId)?.name || "רוכב";
+    this.onMessage("crewGet", (client) => { if (!this.budget(client)) return; const k = K(client); const c = k ? SO.crewOf(k) : null; client.send("crew", c && k ? { ...SO.crewView(c, this.online()), you: SO.short(k) } : null); if (k) client.send("crewInvs", SO.pendingInvites(k)); });
+    this.onMessage("crewNew", (client, raw: any) => {
+      if (!this.budget(client)) return; const k = K(client); if (!k) return err(client, "אין חיבור לשמירה – אי אפשר לפתוח חבורה");
+      const r = SO.crewNew(k, nameOf(client), raw?.n); if (typeof r === "string") return err(client, r); this.pushCrew(r);
+    });
+    this.onMessage("crewInv", (client, raw: any) => {
+      if (!this.budget(client)) return; const k = K(client); if (!k) return;
+      const to = this.clients.find(c => c.sessionId === raw?.to), tk = to && K(to);
+      if (!to || !tk || tk === k) return err(client, "הרוכב לא מחובר עם שמירה");
+      const r = SO.crewInvite(k, tk); if (typeof r === "string") return err(client, r);
+      to.send("crewInvs", SO.pendingInvites(tk)); client.send("crewOk", { m: "ההזמנה נשלחה ל" + nameOf(to) });
+    });
+    this.onMessage("crewYes", (client, raw: any) => {
+      if (!this.budget(client)) return; const k = K(client); if (!k) return;
+      const r = SO.crewAccept(k, nameOf(client), raw?.id); if (typeof r === "string") return err(client, r); this.pushCrew(r);
+    });
+    this.onMessage("crewNo", (client, raw: any) => { if (!this.budget(client)) return; const k = K(client); if (k) { SO.crewDecline(k, raw?.id); client.send("crewInvs", SO.pendingInvites(k)); } });
+    this.onMessage("crewOut", (client) => {
+      if (!this.budget(client)) return; const k = K(client); if (!k) return;
+      const c = SO.crewLeave(k); this.tagOf(k, ""); client.send("crew", null); if (c && c.members.length) this.pushCrew(c);
+    });
+    this.onMessage("crewKick", (client, raw: any) => {
+      if (!this.budget(client)) return; const k = K(client); if (!k) return;
+      const r = SO.crewKick(k, raw?.m); if (typeof r === "string") return err(client, r);
+      this.tagOf(r.k, ""); for (const c of this.clients) if (K(c) === r.k) c.send("crew", null); this.pushCrew(r.c);
+    });
+    this.onMessage("lbGet", (client, raw: any) => { if (!this.budget(client)) return; const r = SO.topOf(raw?.b, K(client) || client.sessionId); if (r) client.send("lb", r); });
+    this.onMessage("ghostGet", async (client, raw: any) => { if (!this.budget(client)) return; const g = await SO.ghostGet(raw?.r); client.send("ghost", g ? { r: raw.r, ...g } : { r: String(raw?.r || "").slice(0, 20) }); });
+    this.onMessage("ghostPut", (client, raw: any) => {
+      if (!this.budget(client)) return; const q = this.ghostReq.get(client.sessionId), k = K(client);
+      if (!q || !k || !raw || raw.r !== q.r) return; this.ghostReq.delete(client.sessionId);
+      const [t, s] = q.r.split(":"), cp = EVCORE.spotOf(t, Number(s));
+      const ok = SO.ghostPut(k, nameOf(client), q.r, q.t, raw.d, cp[0], cp[cp.length - 1]);
+      client.send("crewOk", { m: ok ? "הרוח שלך נשמרה כשיא המסלול" : "" });
     });
 
     // per-second message budget (anti-flood): 30 msgs/s per client
@@ -96,6 +140,8 @@ export class WorldRoom extends Room<WorldState> {
         this.pids.set(client.sessionId, id); // saving is enabled only after a successful load, so a DB hiccup can't overwrite progress
         this.profiles.set(client.sessionId, prof);
         client.send("progress", prof ? { data: prof.data, updatedAt: prof.updatedAt } : { data: null });
+        SO.crewRename(id, p.name); const c = SO.crewOf(id); if (c) { p.crew = c.name; client.send("crew", { ...SO.crewView(c, this.online()), you: SO.short(id) }); }
+        const inv = SO.pendingInvites(id); if (inv.length) client.send("crewInvs", inv);
       } catch (e) { console.error("[profiles] load failed", e); client.send("progress", { data: null, error: true }); }
     }
   }
@@ -123,7 +169,15 @@ export class WorldRoom extends Room<WorldState> {
     this.ev.drop(client.sessionId);
     this.poses.delete(client.sessionId);
     this.pids.delete(client.sessionId); this.profiles.delete(client.sessionId); this.lastSave.delete(client.sessionId);
-    this.lastTeleport.delete(client.sessionId); this.lastWhere.delete(client.sessionId);
+    this.lastTeleport.delete(client.sessionId); this.lastWhere.delete(client.sessionId); this.ghostReq.delete(client.sessionId);
+  }
+
+  private online() { return new Set(this.pids.values()); }
+  private tagOf(k: string, name: string) { for (const [sid, pk] of this.pids) if (pk === k) { const p = this.state.players.get(sid); if (p) p.crew = name; } }
+  // crew changed: every member in this room gets the new view and name tag (members elsewhere refresh with crewGet)
+  private pushCrew(c: SO.Crew) {
+    const on = this.online(), view = SO.crewView(c, on), ks = new Set(c.members.map(m => m.k));
+    for (const cl of this.clients) { const k = this.pids.get(cl.sessionId); if (k && ks.has(k)) { cl.send("crew", { ...view, you: SO.short(k) }); const p = this.state.players.get(cl.sessionId); if (p) p.crew = c.name; } }
   }
 
   private budget(client: Client): boolean {
@@ -199,8 +253,16 @@ export class WorldRoom extends Room<WorldState> {
   private evBroadcast() { this.broadcast("ev", this.ev.list(Date.now())) }
   private evStep() {
     const now = Date.now();
+    this.ev.np = Math.max(1, [...this.poses.values()].filter(p => p.m === "city" && now - p.t < 10000).length); // group events only with 2+ riders
     if (this.ev.tick(now)) this.evBroadcast();
-    for (const [id, msg] of this.ev.flush()) this.clients.find(c => c.sessionId === id)?.send("evr", msg);
+    for (const [id, msg] of this.ev.flush()) {
+      // leaderboards from the validated result (also for riders who already disconnected); keys never leave the server
+      let rid: string | null = null; try { rid = SO.recordResult(msg); } catch (e) { console.error("[social] record", e); }
+      delete msg._k; delete msg._n; delete msg._c;
+      const cl = this.clients.find(c => c.sessionId === id); if (!cl) continue;
+      cl.send("evr", msg);
+      if (rid) { this.ghostReq.set(id, { r: rid, t: msg.v }); cl.send("ghostReq", { r: rid }); }
+    }
   }
 
   // Interest management: each client only receives riders within VIEW_RADIUS on the same map

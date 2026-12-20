@@ -17,6 +17,8 @@ export default function (API, EVH) {
   const D = e => C.DEFS[e.t];
   const start = e => C.startOf(e.t, e.s);
   const mine = () => L.ev.find(e => e.ph !== 'done' && e.p.some(p => p[0] === myId()));
+  /* לרוחות ולחבורות (social.js) */
+  EVH.cur = () => { const e = mine(); return e && C ? { id: e.id, t: e.t, s: e.s, ph: e.ph, go: e.go, D: C.DEFS[e.t] } : null }; EVH.core = () => C;
   const meP = e => e && e.p.find(p => p[0] === myId());
   const mm = ms => { ms = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(ms / 60) + ':' + String(ms % 60).padStart(2, '0') };
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -45,6 +47,7 @@ export default function (API, EVH) {
   function result(d) {
     if (!d || typeof d.id !== 'string') return;
     if (d.dns) { API.pop('לא הגעת לקו הזינוק בזמן', '#ff9d4d'); return }
+    if (d.cancel) { API.pop('האירוע בוטל: לא היו מספיק רוכבים', '#ff9d4d'); return }
     if (!C || !C.DEFS[d.t] || !Array.isArray(d.rew)) return;
     d.rew = d.rew.map(v => Math.max(0, Math.min(1000, Math.round(+v) || 0)));
     res = d; resT = Date.now();
@@ -130,6 +133,7 @@ export default function (API, EVH) {
       } else if (e.ph === 'live') {
         if (t - goFlash < 1200 && goFlash) { s = 'צא!'; big = true }
         else if (p && p[5]) s = 'נפסלת (שיגור או זמן לא אמין)';
+        else if (d.coop) s = `${d.name} · נאספו ${e.g || 0}/${sp.length - 1} (שלך ${p ? p[2] : 0}) · ${mm(t - e.go)}`;
         else if (d.kind === 'route') s = p && p[3] ? `סיימת: ${mm(p[3])} · מחכים לאחרים` : `${d.name} · נקודה ${p ? p[2] : 0}/${sp.length - 1} · ${mm(t - e.go)}`;
         else { const inA = dist(here, sp) < sp[2] + 10; s = `${d.name} · ${p ? p[4] : 0}/${d.target} נק' · נשאר ${mm(e.end - t)}${inA ? '' : ' · חזור לזירה!'}` }
       }

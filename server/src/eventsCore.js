@@ -18,6 +18,10 @@
     checkpoint: { name: 'אתגר נקודות ביקורת', desc: 'לאסוף את כל הנקודות בפארק, בכל סדר שבא לכם.', kind: 'route', src: 'park', any: true, diff: 2, dur: 210, cpR: 10, rew: [200, 140, 6], mp: true, col: '#3fbf7f' },
     technical:  { name: 'שביל טכני', desc: 'שבילי עפר ומדרגות. אסור לפספס נקודה.', kind: 'route', src: 'trail', diff: 3, dur: 220, cpR: 10, rew: [240, 170, 8], mp: true, col: '#a8743a' },
     timetrial:  { name: 'נגד השעון', desc: 'שביל אופניים ארוך. מתחת לזמן היעד = פרס מלא.', kind: 'route', src: 'cyc', diff: 2, dur: 200, cpR: 14, par: 0, rew: [220, 150, 6], mp: true, col: '#2f8de4' },
+    /* פעילויות קבוצתיות (רק כשיש 2+ רוכבים בחדר; min = משתתפים לפחות בזינוק). team = לפי חבורה (בלי חבורה = קבוצה של אחד), coop = כולם יחד */
+    teamtt:     { name: 'נגד השעון קבוצתי', desc: 'כל חבורה רוכבת יחד. זמן הקבוצה = ממוצע הרוכבים שלה (+30 שנ\' לכל מי שלא סיים).', kind: 'route', src: 'cyc', diff: 2, dur: 220, cpR: 14, team: 1, min: 2, rew: [240, 170, 9], mp: true, col: '#1fb5c9' },
+    crewbattle: { name: 'קרב חבורות', desc: 'הנקודות של כל חברי החבורה בזירה מצטברות. החבורה עם הכי הרבה מנצחת.', kind: 'score', src: 'area', diff: 2, dur: 90, target: 4000, team: 1, min: 2, rew: [240, 170, 9], mp: true, col: '#e0457b' },
+    explore:    { name: 'סיור קבוצתי', desc: 'כולם יחד: לאסוף את כל הנקודות בפארק. כל נקודה שמישהו אוסף נספרת לכולם.', kind: 'route', src: 'park', any: true, coop: 1, diff: 1, dur: 240, cpR: 12, min: 2, rew: [180, 140, 7], mp: true, col: '#7bc96f' },
   };
   const TYPES = Object.keys(DEFS);
   const OPEN_MS = 90000, RES_MS = 40000, MAX_LIVE = 4, START_R = 25, MAX_P = 12, CD_MS = 10000;
@@ -38,11 +42,11 @@
   class Host {
     constructor(o = {}) {
       this.rnd = o.rnd || Math.random; this.ev = new Map(); this.recent = []; this.seq = 0; this.out = []; this.paid = new Set();
-      this.tag = (o.tag || Date.now().toString(36)).slice(-6); this.lastSpawn = 0; this.ver = 0;
+      this.tag = (o.tag || Date.now().toString(36)).slice(-6); this.lastSpawn = 0; this.ver = 0; this.np = 1; /* np = רוכבים בחדר (קובע אם יש פעילויות קבוצתיות) */
     }
     pick(now) {
       const busyT = new Set([...this.ev.values()].map(e => e.t)), busyS = new Set([...this.ev.values()].map(e => e.src + e.s));
-      const T = TYPES.filter(t => !busyT.has(t) && this.recent[0] !== t);
+      const T = TYPES.filter(t => !busyT.has(t) && this.recent[0] !== t && (DEFS[t].min || 1) <= this.np);
       for (let k = 0; k < 20 && T.length; k++) {
         const t = T[Math.floor(this.rnd() * T.length)], L = SPOTS[DEFS[t].src], s = Math.floor(this.rnd() * L.length);
         const key = DEFS[t].src + s;
@@ -68,7 +72,7 @@
           }
           if (now >= e.go) {
             for (const [id, p] of e.P) if (!p.near) { e.P.delete(id); this.out.push([id, { id: e.id, dns: 1 }]) }
-            if (!e.P.size) { this.ev.delete(e.id); this.ver++; continue }
+            if (e.P.size < (D.min || 1)) { for (const id of e.P.keys()) this.out.push([id, { id: e.id, cancel: 1 }]); this.ev.delete(e.id); this.ver++; continue } /* לא מספיק רוכבים */
             e.ph = 'live'; this.ver++;
           }
         } else if (e.ph === 'live') {
@@ -82,29 +86,47 @@
     }
     finish(e, now) {
       const D = DEFS[e.t], L = [...e.P.entries()].map(([id, p]) => ({ id, p }));
-      let rk;
-      if (D.kind === 'route') rk = L.filter(a => a.p.at).sort((a, b) => a.p.at - b.p.at);
-      else rk = L.filter(a => a.p.sc > 0 && !a.p.dq).sort((a, b) => b.p.sc - a.p.sc);
+      let rk, tq = null, tpl = null;
+      if (D.team) {
+        /* קבוצות: route = ממוצע זמנים + 30 שנ' לכל מי שלא סיים; score = סכום */
+        const T = new Map(); for (const a of L) { const k = a.p.tm; if (!T.has(k)) T.set(k, { lb: a.p.cn || a.p.nm, m: [] }); T.get(k).m.push(a.p) }
+        const ts = [...T.entries()].map(([k, o]) => {
+          const fin = o.m.filter(p => p.at && !p.dq);
+          const v = D.kind === 'route' ? (fin.length ? fin.reduce((s, p) => s + p.at, 0) / fin.length + 30000 * (o.m.length - fin.length) : 0) : o.m.reduce((s, p) => s + (p.dq ? 0 : p.sc), 0);
+          return { k, lb: o.lb, v, n: o.m.length };
+        }).filter(o => o.v > 0).sort((a, b) => D.kind === 'route' ? a.v - b.v : b.v - a.v);
+        tpl = new Map(ts.map((o, i) => [o.k, i])); tq = new Map(ts.map(o => [o.k, o.v]));
+        rk = L.filter(a => tpl.has(a.p.tm)).sort((a, b) => tpl.get(a.p.tm) - tpl.get(b.p.tm));
+        e.res = ts.slice(0, 8).map(o => [o.lb + (o.n > 1 ? ' (' + o.n + ')' : ''), Math.round(o.v)]);
+      } else if (D.coop) {
+        rk = L.filter(a => a.p.at && !a.p.dq && a.p.cp > 0).sort((a, b) => b.p.cp - a.p.cp);
+        e.res = rk.slice(0, 8).map(a => [a.p.nm, a.p.cp]);
+      } else {
+        if (D.kind === 'route') rk = L.filter(a => a.p.at).sort((a, b) => a.p.at - b.p.at);
+        else rk = L.filter(a => a.p.sc > 0 && !a.p.dq).sort((a, b) => b.p.sc - a.p.sc);
+        e.res = rk.slice(0, 8).map(a => [a.p.nm, D.kind === 'route' ? a.p.at : a.p.sc]);
+      }
       const par = parOf(e.t, e.s);
-      e.res = rk.slice(0, 8).map(a => [a.p.nm, D.kind === 'route' ? a.p.at : a.p.sc]);
       e.ph = 'done'; e.done = now; this.ver++;
       for (const { id, p } of L) {
-        const place = rk.findIndex(a => a.id === id);
+        const place = D.team ? (tpl.has(p.tm) ? tpl.get(p.tm) : -1) : D.coop ? (rk.some(a => a.id === id) ? 0 : -1) : rk.findIndex(a => a.id === id);
         let rew = [0, 0, 0];
         if (place >= 0) {
-          const q = D.kind === 'score' ? p.sc / D.target : e.t === 'timetrial' ? (p.at / 1000 <= par ? 1 : .5) : 1;
+          const q = D.team && D.kind === 'score' ? tq.get(p.tm) / D.target : D.kind === 'score' ? p.sc / D.target : e.t === 'timetrial' ? (p.at / 1000 <= par ? 1 : .5) : 1;
           const k = p.key + ':' + e.id;
           if (!this.paid.has(k)) { this.paid.add(k); rew = reward(e.t, place, q) }
           if (this.paid.size > 5000) this.paid = new Set([...this.paid].slice(-2500));
         }
-        this.out.push([id, { id: e.id, t: e.t, place: place >= 0 ? place + 1 : 0, of: L.length, v: D.kind === 'route' ? p.at || 0 : p.sc, dq: p.dq || 0, rew, res: e.res, par }]);
+        /* _k/_n = מפתח ושם לטבלאות בשרת (נמחקים לפני שליחה) */
+        this.out.push([id, { id: e.id, t: e.t, s: e.s, place: place >= 0 ? place + 1 : 0, of: D.team ? tpl.size : L.length, v: D.coop ? p.cp : D.kind === 'route' ? p.at || 0 : p.sc, dq: p.dq || 0, rew, res: e.res, par, team: D.team ? 1 : 0, coop: D.coop ? 1 : 0, _k: p.key, _n: p.nm, _c: p.crew || '' }]);
       }
     }
-    join(id, key, nm, evId) {
+    join(id, key, nm, evId, crew, cn) {
       const e = this.ev.get(evId);
       if (!e || e.ph !== 'open' || e.P.has(id) || e.P.size >= MAX_P) return false;
       for (const o of this.ev.values()) if (o.ph !== 'done' && o.P.has(id)) return false; /* אירוע אחד בכל פעם */
-      e.P.set(id, { key: String(key || id), nm: String(nm || 'רוכב').slice(0, 16), cp: 0, got: [], at: 0, sc: 0, dq: 0, near: false, lx: null, lz: 0, lt: 0 });
+      e.P.set(id, { key: String(key || id), nm: String(nm || 'רוכב').slice(0, 16), cp: 0, got: [], at: 0, sc: 0, dq: 0, near: false, lx: null, lz: 0, lt: 0,
+        crew: crew ? String(crew) : '', cn: cn ? String(cn).slice(0, 20) : '', tm: crew ? 'c:' + crew : 'k:' + String(key || id) });
       this.ver++; return true;
     }
     leave(id, evId) { const e = this.ev.get(evId); if (e && e.ph === 'open' && e.P.delete(id)) { this.ver++; return true } return false }
@@ -120,6 +142,12 @@
         if (p.dq || p.at) continue;
         if (D.kind === 'score') { const a = spotOf(e.t, e.s); p.inA = Math.hypot(x - a[0], z - a[1]) < a[2] + 10; continue }
         const cp = spotOf(e.t, e.s);
+        if (D.coop) { /* סיור קבוצתי: נקודה אחת לכולם */
+          e.got = e.got || [];
+          for (let i = 1; i < cp.length; i++) if (!e.got.includes(i) && Math.hypot(x - cp[i][0], z - cp[i][1]) < D.cpR) { e.got.push(i); p.cp++; this.ver++ }
+          if (e.got.length >= cp.length - 1) for (const q of e.P.values()) if (!q.dq && !q.at) q.at = Math.max(1, now - e.go);
+          continue;
+        }
         if (D.any) {
           for (let i = 1; i < cp.length; i++) if (!p.got.includes(i) && Math.hypot(x - cp[i][0], z - cp[i][1]) < D.cpR) { p.got.push(i); p.cp = p.got.length; this.ver++ }
           if (p.got.length >= cp.length - 1) this.arrive(e, p, now);
@@ -147,7 +175,7 @@
     /* הרשימה הציבורית (קטנה): בלי מיקומים של שחקנים */
     list(now) {
       return { now, ev: [...this.ev.values()].map(e => ({ id: e.id, t: e.t, s: e.s, ph: e.ph, go: e.go, end: e.end, done: e.done,
-        p: [...e.P.entries()].map(([id, p]) => [id, p.nm, p.cp, p.at || 0, Math.round(p.sc), p.dq]), res: e.res })) };
+        p: [...e.P.entries()].map(([id, p]) => [id, p.nm, p.cp, p.at || 0, Math.round(p.sc), p.dq, p.cn || '']), res: e.res, g: e.got ? e.got.length : undefined })) };
     }
   }
   return { SPOTS, DEFS, TYPES, Host, routeLen, spotOf, startOf, parOf, reward, CD_MS, START_R };

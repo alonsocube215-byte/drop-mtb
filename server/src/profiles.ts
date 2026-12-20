@@ -14,6 +14,8 @@ pool?.on("error", e => console.error("[profiles] idle connection lost:", e.messa
 let ready = false;
 const mem = new Map<string, Profile>();
 export const dbEnabled = () => ready; // true only after the database actually answered
+export const dbPool = () => (ready ? pool : null); // shared with social.ts (crews, leaderboards, ghosts)
+export const dbConfigured = !!pool;
 
 export async function initDb(): Promise<void> {
   if (!pool) { console.log("[profiles] no DATABASE_URL – using in-memory store"); return; }

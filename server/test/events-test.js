@@ -21,9 +21,9 @@ async function join(name) {
 
 (async () => {
   const A = await join("אלון"), B = await join("נועם");
-  for (let i = 0; i < 80 && !(A.list && A.list.ev.some(e => CORE.DEFS[e.t].kind === "route" && e.ph === "open")); i++) await sleep(250);
+  for (let i = 0; i < 80 && !(A.list && A.list.ev.some(e => CORE.DEFS[e.t].kind === "route" && !CORE.DEFS[e.t].team && !CORE.DEFS[e.t].coop && e.ph === "open")); i++) await sleep(250);
   ok(A.list && A.list.ev.length > 0, "server sends the event list on join");
-  const ev = A.list.ev.find(e => CORE.DEFS[e.t].kind === "route" && e.ph === "open");
+  const ev = A.list.ev.find(e => CORE.DEFS[e.t].kind === "route" && !CORE.DEFS[e.t].team && !CORE.DEFS[e.t].coop && e.ph === "open");
   ok(!!ev, "a route event is open: " + (ev && ev.t));
   for (let i = 0; i < 20 && !(B.list && B.list.ev.some(e => e.id === ev.id)); i++) await sleep(250);
   ok(B.list && B.list.ev.some(e => e.id === ev.id), "both players see the same event");
