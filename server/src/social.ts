@@ -166,6 +166,9 @@ const TEST_CREW = /^חבורת [a-z0-9]{4}$/;
 function purgeTests() {
   const ks = new Set<string>();
   for (const m of boards.values()) for (const [k, r] of m) if (TEST_CREW.test(r.c) || TEST_CREW.test(r.nm)) ks.add(k);
+  /* the first production run (before crew names were stored): exactly these rows */
+  for (const [k, r] of boards.get("race:timetrial:2") || []) if (r.nm === "אלון" && r.v === 74140) ks.add(k);
+  for (const [b, m] of boards) if (b === "wk:" + week(Date.UTC(2026, 11, 20, 12))) for (const [k, r] of m) if ((r.nm === "אלון" && r.v === 10) || (r.nm === "נועם" && r.v === 7)) ks.add(k);
   for (const k of ks) forget(k);
   if (ks.size) console.log(`[social] removed ${ks.size} test entries`);
 }
