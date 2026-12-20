@@ -25,6 +25,7 @@ async function join(name) {
   ok(A.list && A.list.ev.length > 0, "server sends the event list on join");
   const ev = A.list.ev.find(e => CORE.DEFS[e.t].kind === "route" && e.ph === "open");
   ok(!!ev, "a route event is open: " + (ev && ev.t));
+  for (let i = 0; i < 20 && !(B.list && B.list.ev.some(e => e.id === ev.id)); i++) await sleep(250);
   ok(B.list && B.list.ev.some(e => e.id === ev.id), "both players see the same event");
   const cp = CORE.spotOf(ev.t, ev.s);
   A.room.send("evJoin", { id: ev.id }); B.room.send("evJoin", { id: ev.id }); A.room.send("evJoin", { id: ev.id });
