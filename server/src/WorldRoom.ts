@@ -9,6 +9,9 @@ const EVCORE: any = require(path.join(__dirname, "..", "src", "eventsCore.js"));
 
 // Public roster: names/colours/bikes only. Positions are NOT in the synced state;
 // they are sent per-client as "snap" messages filtered by distance (interest management).
+const envNum = (k: string, d: number) => { const v = Number(process.env[k]); return Number.isFinite(v) && v > 0 ? v : d };
+const ENV_CFG = { seed: envNum("DROP_ENV_SEED", 20261220) | 0, day: envNum("DROP_DAY_SEC", 2880), nf: envNum("DROP_NIGHT_FRAC", .3), wb: envNum("DROP_WX_SEC", 720) };
+
 export class PlayerInfo extends Schema {
   @type("string") name = "רוכב";
   @type("string") color = "#f2c230";
@@ -133,6 +136,8 @@ export class WorldRoom extends Room<WorldState> {
     this.applyProfile(p, options || {});
     this.state.players.set(client.sessionId, p);
     client.send("ev", this.ev.list(Date.now()));
+    /* עולם דינמי: הגדרות השעון ומזג האוויר המשותפים (פעם אחת; הלקוח מחשב לבד לפי שעון השרת) */
+    client.send("env", ENV_CFG);
     // persistent progress: load by hashed secret key and send it back to this player only
     const id = hashId(options?.pid);
     if (id) {
