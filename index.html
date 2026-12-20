@@ -2804,6 +2804,31 @@ function pubBuild(sc){const C=this.C,L=this.pubL||[];if(!L.length)return;const M
   const sm=new THREE.Mesh(mergeGeo(gs),new THREE.MeshStandardMaterial({map:st,roughness:.6}));sc.add(sm);
   sc.add(instanced(new THREE.CylinderGeometry(.035,.035,1.95,6).translate(0,.975,0),mat('#8d9398',{metalness:.6,roughness:.4}),pp,true))}
  this.pubN={fence:posts.length,signs:signs.length}}
+/* תמרורי "תן זכות קדימה" (301): רחוב משני שנכנס לכביש ראשי, בלי רמזור ובלי כיכר. ב-OSM כמעט אין תמרורים, אז זו הערכה לפי סוג הכביש.
+   הכל instanced: עמוד, פנים (טקסטורה), גב. בטל: localStorage drop-ysign='0' */
+function yieldSigns(sc){try{if(localStorage.getItem('drop-ysign')==='0')return}catch(e){}
+ const M=this,C=M.C,RK={trunk:5,trunk_link:4,primary:5,primary_link:4,secondary:4,secondary_link:3,tertiary:3,tertiary_link:2,unclassified:2,road:2,residential:1,living_street:0,service:0};
+ const R=M.carRoads||C.roads.filter(r=>r.ids&&r.p.length>1&&r.t in RK),at=new Map();for(const r of R)r.ids.forEach((id,i)=>{let a=at.get(id);if(!a)at.set(id,a=[]);a.push([r,i])});
+ const SG=C.signals||[],RB=C.rb||[],out=[],Y=(x,z)=>M.base(x,z)+(M.curb?M.curb(x,z)||0:0),dup=[];
+ for(const[id,L]of at){if(L.length<2)continue;const p=L[0][0].p[L[0][1]];
+  if(SG.some(s=>Math.abs(s[0]-p[0])<35&&Math.abs(s[1]-p[1])<35))continue;if(RB.some(b=>Math.hypot(b[0]-p[0],b[1]-p[1])<b[2]+18))continue;
+  let mx=0,mw=0;for(const[r]of L){const k=RK[r.t]??0;if(k>mx){mx=k;mw=r.w}}if(mx<2)continue;
+  for(const[r,i]of L){const k=RK[r.t]??0;if(k>1||mx-k<2||r.t==='service')continue;
+   for(const d of r.ow?[-1]:[-1,1]){const j=i+d;if(j<0||j>=r.p.length)continue;const q=r.p[j],dx=p[0]-q[0],dz=p[1]-q[1],l=Math.hypot(dx,dz);if(l<6)continue;
+    const ux=dx/l,uz=dz/l,b=Math.min(l-2,mw/2+3),sd=r.w/2+.7;/* נוסעים לכיוון הצומת: ימין = (-uz,ux) */
+    const x=p[0]-ux*b-uz*sd,z=p[1]-uz*b+ux*sd;
+    if(M.onRd(x,z,.35)||M.blocked(x,z)!==null||dup.some(o=>Math.hypot(o[0]-x,o[1]-z)<4))continue;dup.push([x,z]);
+    out.push({x,y:Y(x,z),z,ry:Math.atan2(-ux,-uz),sx:1,c:WHITE})}}}
+ if(!out.length){M.ysN=0;return}
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),tri=(m)=>{g.beginPath();g.moveTo(64,124-m*1.2);g.lineTo(4+m,10+m*.6);g.lineTo(124-m,10+m*.6);g.closePath()};
+ g.fillStyle='#c8102e';tri(0);g.fill();g.fillStyle='#f2f2ee';tri(17);g.fill();
+ const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+ const F=new THREE.PlaneGeometry(.9,.9).translate(0,2.05,.03),Bk=new THREE.PlaneGeometry(.9,.9).rotateY(Math.PI).translate(0,2.05,.02);
+ sc.add(instanced(F,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.5,color:'#9a9a9a'}),out,false));
+ sc.add(instanced(Bk,new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,roughness:.6,color:'#5c6064'}),out,false));
+ sc.add(instanced(new THREE.CylinderGeometry(.03,.03,2.4,6).translate(0,1.2,0),mat('#8d9398',{metalness:.6,roughness:.4}),out,true));
+ for(const o of out)OWB.push({x0:o.x-.05,x1:o.x+.05,z0:o.z-.05,z1:o.z+.05,top:o.y+2.4,kind:'pole'});
+ M.ysN=out.length;M.ysL=out}
 function goproCity(sc,W){const C=this.C,Y=(x,z)=>this.base(x,z)+(this.curb(x,z)||0),put=(g,x,y,z,ry,m)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;sc.add(o);return o};
  /* שבזי: קיר אבן מסותתת גס עם קופינג, ומאחוריו משוכה (צד צפון, x -1058..-918) */
  {const L=[];for(const r of C.roads)if(r.sty==='cob'&&r.w<.5)for(const[x,z]of r.p)if(x>-1062&&x<-914)L.push([Math.max(x,-1058),z-.5]);L.sort((a,b)=>b[0]-a[0]);const q0=C.roads.find(r=>r.sty==='cob'&&r.w<.5&&r.p.some(([x])=>x>-1010&&x<-1000));if(q0){const a=q0.p.reduce((m,p)=>p[0]<m[0]?p:m);L.push([-1058,a[1]-.5])}const wl=[],cp=[],hd=[];for(let k=0;k<L.length-1;k++){const[ax,az]=L[k],[bx,bz]=L[k+1],D=Math.hypot(bx-ax,bz-az),n=Math.round(D/2),ry=-Math.atan2(bz-az,bx-ax);for(let i=0;i<n;i++){const t=(i+.5)/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;if(D<.5||this.blocked(x,z)!==null||this.roadNear(x,z,-.05))continue;const y=this.base(x,z),l=D/n+.02,c=Math.cos(ry),s=Math.sin(ry);wl.push({x,y:y+.2,z,sx:l,sy:1.3,sz:.42,ry,c:WHITE});cp.push({x,y:y+.89,z,sx:l,sy:.09,sz:.54,ry,c:WHITE});hd.push({x:x,y:y+.75,z:z-.85,sx:l+.2,sy:1.5,sz:1.1,ry,c:new THREE.Color('#46532e')});
@@ -3298,7 +3323,7 @@ MAPS.city={
     for(const p of poles)OWB.push({x0:p.x-.18,x1:p.x+.18,z0:p.z-.18,z1:p.z+.18,top:p.y+8,kind:'pole'});for(const b of bins)OWB.push({x0:b.x-.7,x1:b.x+.7,z0:b.z-.7,z1:b.z+.7,top:b.y+1.4,kind:'bin'})}
    this.poleN=poles.length;this.binN=bins.length}
   __T('// ---- פארקים: דשא ועצים');
-  castleBuild.call(this,sc);cityDetails.call(this,sc,W);goproCity.call(this,sc,W);pubBuild.call(this,sc);geExtras.call(this,sc);cityStairs.call(this,sc);gpDress.call(this,sc,W);gpDress2.call(this,sc,W);
+  castleBuild.call(this,sc);cityDetails.call(this,sc,W);goproCity.call(this,sc,W);pubBuild.call(this,sc);yieldSigns.call(this,sc);geExtras.call(this,sc);cityStairs.call(this,sc);gpDress.call(this,sc,W);gpDress2.call(this,sc,W);
   // ---- פארקים: דשא ועצים
   const trees=[],palms=[];
   /* נחלים (OSM waterway): ערוץ עפר, מים רדודים, עצי איקליפטוס ושיחים בגדות – כמו בצילום הרחפן של נחל רבה לאורך שדרות בגין */
