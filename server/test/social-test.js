@@ -67,9 +67,13 @@ const wait = async (f, ms = 4000) => { for (let i = 0; i < ms / 100 && !f(); i++
   ok(!A.lb["x;drop"], "unknown board ignored");
   ok(await wait(() => A.crew.st.win === 1 && A.crew.st.ev === 2, 3000) || (A.room.send("crewGet"), await wait(() => A.crew.st.ev === 2)), "crew stats: " + JSON.stringify(A.crew.st));
 
+  // test riders remove themselves from the boards (also keeps production clean)
+  A.room.send("lbForget"); B.room.send("lbForget"); await sleep(500); A.lb = {}; A.room.send("lbGet", { b: "races" }); await wait(() => A.lb.races);
+  ok(!A.lb.races.rows.some(r => r[0] === A.greq.r && r[1] === "אלון" && r[2] === "חבורת " + tag), "lbForget removed the test record");
   // leader leaves -> B becomes leader; B leaves -> crew deleted
   A.room.send("crewOut"); ok(await wait(() => A.crew === null && B.crew && B.crew.m.length === 1 && B.crew.leader === B.crew.m[0][0]), "leader left, B is the new leader");
   B.room.send("crewOut"); ok(await wait(() => B.crew === null), "last member left");
+  A.lb = {}; A.room.send("lbGet", { b: "cwk" }); await wait(() => A.lb.cwk); ok(!A.lb.cwk.rows.some(r => r[1] === "חבורת " + tag), "disbanded crew left the crew boards");
   A.room.leave(); B.room.leave(); C.room.leave();
   console.log(fails ? `${fails} FAILED` : "ALL PASS"); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

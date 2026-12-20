@@ -110,6 +110,7 @@ export class WorldRoom extends Room<WorldState> {
       const r = SO.crewKick(k, raw?.m); if (typeof r === "string") return err(client, r);
       this.tagOf(r.k, ""); for (const c of this.clients) if (K(c) === r.k) c.send("crew", null); this.pushCrew(r.c);
     });
+    this.onMessage("lbForget", (client) => { const k = K(client); if (k && this.budget(client)) { SO.forget(k); client.send("crewOk", { m: "הוסרת מהטבלאות" }); } });
     this.onMessage("lbGet", (client, raw: any) => { if (!this.budget(client)) return; const r = SO.topOf(raw?.b, K(client) || client.sessionId); if (r) client.send("lb", r); });
     this.onMessage("ghostGet", async (client, raw: any) => { if (!this.budget(client)) return; const g = await SO.ghostGet(raw?.r); client.send("ghost", g ? { r: raw.r, ...g } : { r: String(raw?.r || "").slice(0, 20) }); });
     this.onMessage("ghostPut", (client, raw: any) => {

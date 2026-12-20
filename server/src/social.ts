@@ -30,6 +30,7 @@ export async function initSocial(): Promise<void> {
     const wk = week();
     for (const r of (await pool.query("SELECT b,k,nm,c,v FROM boards WHERE b NOT LIKE 'wk:%' AND b NOT LIKE 'cwk:%' OR b IN ($1,$2,$3,$4)", ["wk:" + wk, "wk:" + (wk - 1), "cwk:" + wk, "cwk:" + (wk - 1)])).rows)
       board(r.b).set(r.k, { nm: r.nm, c: r.c, v: Number(r.v) });
+    purgeTests();
     loaded = true; console.log(`[social] PostgreSQL ready: ${crews.size} crews, ${boards.size} boards`);
   } catch (e: any) { console.error("[social] init failed, retrying:", e.message); setTimeout(initSocial, 15000); }
 }
@@ -74,7 +75,7 @@ export const crewDecline = (k: string, id: unknown) => invites.set(k, (invites.g
 export function crewLeave(k: string): Crew | null {
   const c = crewOf(k); if (!c) return null;
   c.members = c.members.filter(m => m.k !== k); byKey.delete(k);
-  if (!c.members.length) { crews.delete(c.id); delCrew(c.id); return c; }
+  if (!c.members.length) { crews.delete(c.id); delCrew(c.id); forget(c.id); return c; }
   if (c.leader === k) c.leader = c.members[0].k; // the longest-standing member takes over
   saveCrew(c); return c;
 }
@@ -152,6 +153,21 @@ export async function ghostGet(rid: unknown): Promise<{ nm: string; t: number; d
   let g = ghosts.get(rid);
   if (!g) { const p = dbPool(); if (p) { try { const r = (await p.query("SELECT k,nm,t,d FROM ghosts WHERE r=$1", [rid])).rows[0]; if (r) { g = { k: r.k, nm: r.nm, t: Number(r.t), d: r.d }; ghosts.set(rid, g); } } catch (e: any) { console.error("[social] ghost read", e.message); } } }
   return g ? { nm: g.nm, t: g.t, d: g.d } : null;
+}
+// a player (or a disbanded crew) leaves every board; their record ghosts go too
+export function forget(k: string) {
+  if (!k) return;
+  for (const m of boards.values()) m.delete(k);
+  for (const [r, g] of ghosts) if (g.k === k) ghosts.delete(r);
+  save("DELETE FROM boards WHERE k=$1", [k]); save("DELETE FROM ghosts WHERE k=$1", [k]);
+}
+// one-time cleanup of rows written by test/social-test.js against production on 20.12.2026 (crew "חבורת " + 4 random chars)
+const TEST_CREW = /^חבורת [a-z0-9]{4}$/;
+function purgeTests() {
+  const ks = new Set<string>();
+  for (const m of boards.values()) for (const [k, r] of m) if (TEST_CREW.test(r.c) || TEST_CREW.test(r.nm)) ks.add(k);
+  for (const k of ks) forget(k);
+  if (ks.size) console.log(`[social] removed ${ks.size} test entries`);
 }
 // test hook
 export const _reset = () => { crews.clear(); byKey.clear(); boards.clear(); ghosts.clear(); invites.clear(); };
