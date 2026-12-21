@@ -3967,6 +3967,9 @@ function owLand(){
  /* ניתור קצר באמצע וילי/נוז לא מפיל את הגלגל, כל עוד מחזיקים */const kw=!o.dead&&o.airT<.5&&((ctrl.back&&!ctrl.fwd&&diff>.1)||(ctrl.fwd&&!ctrl.back&&diff<-.1))?clamp(diff,-.3,.7):0;
  o.a=th+kw;o.w=0;o.wa=kw;o.waV=0;o.vy=0;o.airT=0;o.airRot=0;
 }
+/* מדרגה בודדת (עד 60 ס"מ) אף פעם לא מפילה (בקשת המשתמש). 0 = קיר אמיתי, 1 = נמוך אבל צר (ספסל): נעצרים, 2 = יש משטח מעליה: קופצים עליה */
+const LEDGE=.6;function owLedge(o,f,y){let H=y;for(const d of[.2,.4,.6,.8])H=Math.max(H,owH(o.x+f.x*d,o.z+f.z*d));if(H-y>LEDGE)return 0;return owH(o.x+f.x*1.1,o.z+f.z*1.1)>H-.25&&owH(o.x+f.x*1.5,o.z+f.z*1.5)>H-.25?2:1}
+function owStepUp(o,f){let H=o.y;for(const d of[.2,.4,.6,.8])H=Math.max(H,owH(o.x+f.x*d,o.z+f.z*d));const v=o.v;o.a=o.slope+o.wa;o.w=0;o.wa=0;o.waV=0;o.clr=false;o.toY=undefined;o.ground=false;o.airT=-.3;o.airRot=0;o.vh=v*.8;o.vy=Math.sqrt(2*OWG*(H-o.y+.1));o.y+=.02;o.shake=Math.max(o.shake,.4);if(o.sus)o.sus.F.hit=Math.max(o.sus.F.hit||0,1.2)}
 function owSub(h,M,st){
  const o=G,B=o.B,c=o.dead?{}:ctrl,bst=o.bst||0,top=B.speed*K*M.spd*(1+.42*bst),f=fw(o.psi);
  if(o.ground){
@@ -3983,7 +3986,7 @@ function owSub(h,M,st){
   /* קפיצת גובה חדה (יותר מ-35 ס"מ ב-20 ס"מ) היא קיר ולא מדרון: מתנגשים בה עם הגלגל, לא מטפסים */
   const cliff=(sg,top)=>{if(top-o.y<.32)return false;let p=top;for(const d of[.4,.2,0]){const q=d?owH(o.x+f.x*d*sg,o.z+f.z*d*sg):o.y;if(p-q>.3)return true;p=q}return false};
   const wF=cliff(1,hF),wR=cliff(-1,hR);
-  if(wF&&o.v>.05&&!o.dead){const v0=o.v;if(v0>3.4&&!(o.inv>0)){crash('נכנסת בקיר!',v0/top*.9);o.v*=-.12}else{if(v0>.6)o.shake=Math.max(o.shake,.25);o.v=-Math.min(1.2,v0*.25)}}else if(wR&&o.v<-.05)o.v=Math.min(.6,-o.v*.25);
+  if(wF&&o.v>.05&&!o.dead){const v0=o.v,lg=owLedge(o,f,o.y);if(lg===2&&v0>2){owStepUp(o,f);return}if(!lg&&v0>3.4&&!(o.inv>0)){crash('נכנסת בקיר!',v0/top*.9);o.v*=-.12}else{if(v0>.6)o.shake=Math.max(o.shake,.25);o.v=-Math.min(1.2,v0*.25)}}else if(wR&&o.v<-.05)o.v=Math.min(.6,-o.v*.25);
   if(wF)hF=Math.min(hF,o.y+(o.y-Math.min(hR,o.y)));if(wR)hR=Math.max(Math.min(hR,o.y),o.y-.0);
   /* שפה של דרופ (יותר מ-30 ס"מ בבת אחת): הגלגל הקדמי באוויר, אז ממשיכים ישר ולא "גולשים" למטה. ככה אפשר לעשות קליר לדאבל */
   if(o.v>2.4&&o.y-hF>.3&&!wF){let p=o.y,lip=false;for(const d of[.2,.4,.6]){const q=owH(o.x+f.x*d,o.z+f.z*d);if(p-q>.3){lip=true;break}p=q}if(lip)hF=o.y+(o.y-hR)}
@@ -4007,9 +4010,9 @@ function owSub(h,M,st){
   if(o.wa>0&&nw<=0&&lb>-.2){o.wa=0;o.waV=0}else if(o.wa<0&&nw>=0&&lb<.2){o.wa=0;o.waV=0}else o.wa=nw;
   /* אי אפשר ליפול מוילי או מנוז מנואל (בקשת המשתמש): הזווית נעצרת בגבול */if(o.wa>.85){o.wa=.85;if(o.waV>0)o.waV=0}else if(o.wa<-.5){o.wa=-.5;if(o.waV<0)o.waV=0}
   const nx=o.x+f.x*o.v*h*Math.cos(th),nz=o.z+f.z*o.v*h*Math.cos(th),ng=owH(nx,nz);
-  if(ng-o.y>.33){if(Math.abs(o.v)>4.2&&!o.dead)crash('נכנסת בקיר!',Math.abs(o.v)/top*.9);else if(!o.dead)o.shake=Math.max(o.shake,.3);o.v*=-.2;return}
-  // עלייה על אבן שפה בלי להרים את הגלגל הקדמי: מכה, איבוד מהירות (פחות עם בולם ארוך), ובמהירות גבוהה על הארדטייל – עף מעל הכידון
-  if(ng-o.y>.08&&o.wa<.12&&Math.abs(o.v)>1.2&&!o.dead&&(o.curbT||0)<=0){const tF=o.sus?o.sus.F.T:.1,k=clamp((ng-o.y)/.15,0,1.5);o.curbT=.25;const v0=Math.abs(o.v);o.v*=1-k*clamp(.22-tF*.7,.06,.2);o.shake=Math.max(o.shake,.25+k*.2);if(v0>7+tF*15&&k>.8&&o.wa<=0&&o.wa>-.1&&!o.kick)crash('עפת מעל הכידון!',.9)}
+  if(ng-o.y>.33){const lg=o.v>0&&!o.dead?owLedge(o,f,o.y):0;if(lg===2&&o.v>2){owStepUp(o,f);return}if(!lg&&Math.abs(o.v)>4.2&&!o.dead)crash('נכנסת בקיר!',Math.abs(o.v)/top*.9);else if(!o.dead)o.shake=Math.max(o.shake,.3);o.v*=-.2;return}
+  // עלייה על אבן שפה בלי להרים את הגלגל הקדמי: מכה, איבוד מהירות (פחות עם בולם ארוך); אף פעם לא התרסקות
+  if(ng-o.y>.08&&o.wa<.12&&Math.abs(o.v)>1.2&&!o.dead&&(o.curbT||0)<=0){const tF=o.sus?o.sus.F.T:.1,k=clamp((ng-o.y)/.15,0,1.5);o.curbT=.25;const v0=Math.abs(o.v);o.v*=1-k*clamp(.22-tF*.7,.06,.2);o.shake=Math.max(o.shake,.25+k*.2);}
   const ball=o.y+o.vy*h-.5*OWG*h*h;
   const stick=(surf==='pump'||surf==='pump2')&&o.leanS>-.3?.09:.02;
   if(ng<ball-stick&&Math.abs(o.v)>.5){o.ground=false;o.clr=o.wa>.08;o.toY=o.y;o.toSurf=surf;if(o.leanS<-.3&&(surf==='pump'||surf==='pump2'))o.vy+=1.2*-o.leanS;o.vh=o.v*Math.cos(th);o.a=th+o.wa;o.w=o.waV*.6;o.x=nx;o.z=nz;o.y=ball;o.vy-=OWG*h;o.airT=0;o.airRot=0;o.wa=0;o.waV=0;return}
@@ -4021,7 +4024,7 @@ function owSub(h,M,st){
   o.a+=o.w*h;o.airRot+=o.w*h;o.airT+=h;if(!o.dead&&o.airT>.18)o.yawB+=st*(o.kick?2:7.8)*h;/* ירידה קטנה מאבן שפה היא לא סיבוב */
   o.spin[0]+=o.vh/.31*h*.98;o.spin[1]+=o.vh/.31*h*.98;
   const ng=owH(o.x,o.z);
-  if(ng>o.y+.42){o.x-=f.x*o.vh*h*2;o.z-=f.z*o.vh*h*2;if(Math.abs(o.vh)>5&&!o.dead)crash('נכנסת בקיר!',1);o.vh*=-.25}
+  if(ng>o.y+.42){o.x-=f.x*o.vh*h*2;o.z-=f.z*o.vh*h*2;const g0=owH(o.x,o.z),lg=o.dead||o.vh<=0?0:owLedge(o,f,g0);if(lg===2&&o.vh>2){o.vy=Math.max(o.vy,Math.sqrt(2*OWG*Math.max(.1,ng-o.y+.1)));o.vh*=.8;o.y=Math.max(o.y,ng-.4)}else{if(!lg&&Math.abs(o.vh)>5&&!o.dead)crash('נכנסת בקיר!',1);o.vh*=-.25}}
   else if(o.y<=ng)owLand();
  }
 }
