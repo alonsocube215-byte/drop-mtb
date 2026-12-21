@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="drop-ver" content="20261221-104909">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -4588,6 +4589,7 @@ const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THR
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
 const API={QUAL,PP,CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,inStory:()=>inStory(),mpFrame,curBike,GAME_BIKES,curCond,ac,
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get OUT(){return OUT},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
+import('./update.js').catch(e=>console.error('update',e));
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 import('./events.js').then(m=>m.default(API,EVH)).catch(e=>console.error('events',e));
 import('./progress.js').then(m=>m.default(API,EVH,PRH)).catch(e=>console.error('progress',e));
