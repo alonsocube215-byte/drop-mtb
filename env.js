@@ -3,16 +3,15 @@
      כך כל השחקנים רואים אותו דבר בלי שום תעבורה רציפה. בלי שרת: אותו לוח זמנים לפי שעון המחשב.
    - רק בעולם הפתוח (לא בסטורי, לא בחנות). פיזיקה ושטח לא משתנים – רק אור, שמיים, ערפל, גשם וחומרים רטובים.
    - בלי אורות חדשים בזמן ריצה: הפנס והאורות הקרובים נוצרים ב-attach (בסוף buildOW) בעוצמה 0.
-   - העדפות מקומיות: localStorage 'drop-env' = {t,w,fx,on}. כשמחוברים לשרת משותף t/w נעולים על 'auto'. */
+   - בתפריט ההשהיה יש רק שורת מצב (שעה ומזג אוויר), שמחושבת מהשעון גם כשהמשחק עצור. איכות האפקטים לפי הגדרת הגרפיקה. */
 export default (A, EVH, ENH, ENVU) => {
   const THREE = A.THREE, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
   const CFG = { seed: 20261220, day: 2880, nf: .3, wb: 720 }; /* day = שניות ליום שלם, nf = חלק הלילה במחזור, wb = אורך בלוק מזג אוויר */
   const WX = ['clear', 'cloudy', 'rain', 'fog'], WXH = { clear: 'בהיר', cloudy: 'מעונן', rain: 'גשם קל', fog: 'ערפל' };
   /* פרמטרים לכל מזג אוויר: כיסוי עננים, חושך עננים, גשם, ערפל, הנחתת שמש */
   const WP = { clear: [0, 0, 0, 0, 0], cloudy: [.3, .3, 0, 0, .62], rain: [.42, .65, 1, .3, .82], fog: [.15, .2, 0, 1, .62] };
-  let P = { t: 'auto', w: 'auto', fx: 'auto', on: 1 }; try { Object.assign(P, JSON.parse(localStorage.getItem('drop-env') || '{}')) } catch (e) { }
+  const P = { t: 'auto', w: 'auto', fx: 'auto', on: 1 }; /* תמיד לפי השעון המשותף (הבחירה הידנית הוסרה מהתפריט); משתנה רק דרך dbg.set לבדיקות */ try { localStorage.removeItem('drop-env') } catch (e) { }
   let OFF = false; try { OFF = localStorage.getItem('drop-envd') === '0' } catch (e) { }
-  const save = () => { try { localStorage.setItem('drop-env', JSON.stringify(P)) } catch (e) { } };
   const st = { W: null, base: null, h: 12, hT: 12, wx: [0, 0, 0, 0, 0], wet: 0, rain: null, pools: null, spot: null, pts: [], lamps: [], room: null, active: false, cl: [0, 0], name: 'clear' };
   const now = () => (EVH && EVH.srv && EVH.srv() ? EVH.now() : Date.now()) / 1000;
   const locked = () => !!(EVH && EVH.srv && EVH.srv());
@@ -136,31 +135,17 @@ export default (A, EVH, ENH, ENVU) => {
     st.pts.forEach((p, k) => { const i = near[k][0]; if (i < 0) { p.intensity = 0; return; } const q = pl[i]; p.position.set(q[0], q[1] - 1, q[2]); p.intensity = ENVU.uNight.value * 90; });
   };
 
-  /* ---------- הגדרות בתפריט ההשהיה ---------- */
+  /* ---------- שורת מצב בתפריט ההשהיה ---------- */
   const hh = h => { const m = Math.floor((h % 1) * 60), H = Math.floor(h) % 24; return (H < 10 ? '0' : '') + H + ':' + (m < 10 ? '0' : '') + m; };
   let box = null;
-  const mkUI = () => {
-    const card = document.querySelector('#ovPause .card'); if (!card || box) return;
-    box = document.createElement('div'); box.id = 'envP';
-    box.innerHTML = `<div class="btns" id="envT"><span style="opacity:.75">שעה:</span><button data-et="auto">משותפת</button><button data-et="dawn">זריחה</button><button data-et="day">צהריים</button><button data-et="sunset">שקיעה</button><button data-et="night">לילה</button></div>
-<div class="btns" id="envW"><span style="opacity:.75">מזג אוויר:</span><button data-ew="auto">משותף</button><button data-ew="clear">בהיר</button><button data-ew="cloudy">מעונן</button><button data-ew="rain">גשם</button><button data-ew="fog">ערפל</button></div>
-<div class="btns" id="envF"><span style="opacity:.75">אפקטים:</span><button data-ef="auto">אוטומטי</button><button data-ef="high">גבוה</button><button data-ef="mid">בינוני</button><button data-ef="low">נמוך</button><button id="envOn" role="switch"></button></div>
-<p id="envN" style="margin:.2em 0 0;opacity:.8;font-size:.9em"></p>`;
-    const ref = card.querySelector('#catQ'); if (ref) ref.after(box); else card.appendChild(box);
-    box.querySelectorAll('[data-et]').forEach(b => b.onclick = () => { if (locked()) return; P.t = b.dataset.et; save(); ui(); });
-    box.querySelectorAll('[data-ew]').forEach(b => b.onclick = () => { if (locked()) return; P.w = b.dataset.ew; save(); ui(); });
-    box.querySelectorAll('[data-ef]').forEach(b => b.onclick = () => { P.fx = b.dataset.ef; save(); ui(); });
-    box.querySelector('#envOn').onclick = () => { P.on = P.on === 0 ? 1 : 0; save(); ui(); };
-  };
   const ui = () => {
-    mkUI(); if (!box) return; const lk = locked(), show = !!(st.W && A.G && A.G.W === st.W && !A.inStory());
-    box.style.display = show ? '' : 'none'; if (!show) return;
-    box.querySelectorAll('[data-et]').forEach(b => { b.classList.toggle('pri', (lk ? 'auto' : P.t) === b.dataset.et); b.disabled = lk && b.dataset.et !== 'auto'; });
-    box.querySelectorAll('[data-ew]').forEach(b => { b.classList.toggle('pri', (lk ? 'auto' : P.w) === b.dataset.ew); b.disabled = lk && b.dataset.ew !== 'auto'; });
-    box.querySelectorAll('[data-ef]').forEach(b => b.classList.toggle('pri', P.fx === b.dataset.ef));
-    const on = box.querySelector('#envOn'); on.textContent = P.on === 0 ? 'גשם וערפל: כבוי' : 'גשם וערפל: פועל'; on.setAttribute('aria-checked', P.on === 0 ? 'false' : 'true');
-    box.querySelector('#envN').textContent = `עכשיו ${hh(st.h)} · ${WXH[st.name] || ''}` + (lk ? ' · בשרת המשותף השעה ומזג האוויר זהים לכולם' : '');
+    if (!box) { const card = document.querySelector('#ovPause .card'); if (!card) return; box = document.createElement('p'); box.id = 'envN'; box.style.cssText = 'margin:.2em 0 0;opacity:.8;font-size:.9em'; const ref = card.querySelector('#catQ'); if (ref) ref.after(box); else card.appendChild(box); }
+    const show = !!(st.W && A.G && A.G.W === st.W && !A.inStory()); box.style.display = show ? '' : 'none'; if (!show) return;
+    const s = now(), lk = locked(), h = lk || P.t === 'auto' ? hourAt(s) : FIX[P.t] || 12, w = lk || P.w === 'auto' ? wxMix(s).name : P.w;
+    box.textContent = `עכשיו ${hh(h)} · ${WXH[w] || ''}`;
   };
+  /* בהשהיה הלולאה של המשחק עוצרת, לכן השורה מתעדכנת מטיימר משלה (רק כשהתפריט פתוח) */
+  if (!OFF) setInterval(() => { const o = document.getElementById('ovPause'); if (o && o.classList.contains('on')) ui(); }, 500);
   /* הגדרות מהשרת (פעם אחת בכניסה). רק מספרים סבירים */
   ENH.wire = (room) => { st.room = room; try { room.onMessage('env', d => { if (!d || typeof d !== 'object') return; for (const k of ['seed', 'day', 'nf', 'wb']) { const v = Number(d[k]); if (Number.isFinite(v)) CFG[k] = v; } CFG.day = clamp(CFG.day, 120, 86400); CFG.nf = clamp(CFG.nf, .05, .6); CFG.wb = clamp(CFG.wb, 60, 7200); CFG.seed = CFG.seed | 0; }); } catch (e) { } };
   ENH.dbg = { st, CFG, P, hourAt, wxAt, wxMix, set: (t, w) => { if (t !== undefined) P.t = t; if (w !== undefined) P.w = w; }, now, locked };
