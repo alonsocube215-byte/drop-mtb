@@ -85,7 +85,7 @@ const P={BB:[-4430,-3500,-4190,-2600],ST,M:null,ras:null,
   let bi=0;const named={};
   const free=(x,z)=>M.blocked(x,z)===null&&!M.onRd(x,z,.3);
   const roadD=(x,z,re)=>{let d=1e9;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const c of M.cell(x+a*10,z+b*10)){const r=c.r;if(!r||c.k===undefined||!re.test(r.t))continue;const[ax,az]=r.p[c.k],[cx,cz]=r.p[c.k+1],dx=cx-ax,dz=cz-az,t=cl(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,hyp(x-ax-dx*t,z-az-dz*t))}return d};
-  for(const b of M.bl){if(K.LD.due())await K.LD.p();if(!b.ind||b.area<150)continue;bi++;const p=ccw(b.p),E=edges(p);let lo=1e9,hi=-1e9;for(const[x,z]of p){const h=base(x,z);lo=Math.min(lo,h);hi=Math.max(hi,h)}
+  for(const b of M.bl){if(K.LD&&K.LD.due())await K.LD.p();if(!b.ind||b.area<150)continue;bi++;const p=ccw(b.p),E=edges(p);let lo=1e9,hi=-1e9;for(const[x,z]of p){const h=base(x,z);lo=Math.min(lo,h);hi=Math.max(hi,h)}
    const g0=lo-.6,H=Math.abs(Math.floor(b.cx*3.7+b.cz*9.1)),amot=/AMOT/.test(b.n||''),part=/פרטנר/.test(b.n||''),asp=/אספן/.test(b.n||'');
    const ty=b.nf?'office':amot||part?'green':asp?'stone':b.area>5200?'metal':b.area>2700?['metal','denis','panel','stone'][H%4]:b.area>1200?['stone','panel','beton','green','beton'][H%5]:['beton','stone'][H%2];
    const floors=b.nf?(b.area>1400?9:4):ty==='metal'?1:ty==='denis'?3:b.area<400?2:3+(H>>2)%2,gh=ty==='metal'?5.4:4.4,fh=ty==='metal'?7:ty==='panel'?4:3.8,top=hi+gh+(ty==='metal'?5.6:(floors-1)*fh);b.top=top+.6;b.h=top-hi;
