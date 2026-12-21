@@ -188,7 +188,7 @@ export default function (API, EVH, SOH) {
   btn.addEventListener('pointerdown', e => { e.stopPropagation(); panel(!open) });
   addEventListener('keydown', e => {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.code === 'KeyG' && active()) { panel(!open); e.preventDefault() } else if (e.code === 'Escape' && open) { panel(false); e.stopImmediatePropagation() }
+    if (e.code === 'KeyG' && active() && API.riding()) { panel(!open); e.preventDefault() } else if (e.code === 'Escape' && open) { panel(false); e.stopImmediatePropagation() }
   }, true);
 
   /* ---------- כל פריים ---------- */

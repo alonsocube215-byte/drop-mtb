@@ -88,7 +88,7 @@ export default function (API, EVH) {
     lastUI = 0;
   });
   addEventListener('keydown', ev => {
-    if (ev.code !== 'KeyJ' || ev.repeat || !active() || !C || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+    if (ev.code !== 'KeyJ' || ev.repeat || !active() || !API.riding() || !C || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
     const e = near(); if (e) join(e.id);
   });
   /* אירוע פתוח שאני עומד בנקודת ההתחלה שלו */

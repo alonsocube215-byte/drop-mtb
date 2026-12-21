@@ -211,7 +211,7 @@ export default function (API, EVH, CRH) {
   btn.addEventListener('pointerdown', e => { e.stopPropagation(); panel(!open) });
   addEventListener('keydown', e => {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.code === 'KeyK' && active()) { panel(!open); e.preventDefault() } else if (e.code === 'Escape' && open) { panel(false); e.stopImmediatePropagation() }
+    if (e.code === 'KeyK' && active() && API.riding()) { panel(!open); e.preventDefault() } else if (e.code === 'Escape' && open) { panel(false); e.stopImmediatePropagation() }
   }, true);
   setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open) panel(false) } }, 300);
   CRH.dbg = { K, SP, LG, Q, onRes, feed, draw, panel, SESS };
