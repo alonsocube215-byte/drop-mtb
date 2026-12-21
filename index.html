@@ -3953,7 +3953,7 @@ function owLand(){
  o.ground=true;o.y=owH(o.x,o.z);
  if(o.sus){const sh=clamp(.5+diff*1.6,.12,.88),k=Math.max(0,impact)*.62;o.sus.R.hit=k*sh*2*.9;o.sus.F.hit=k*(1-sh)*2*.9;o.sus.R.hp=o.sus.F.hp=null}
  if(o.airT>.12&&!o.dead)o.landFx=Math.max(o.landFx,Math.min(1.5,impact/6));
- if(o.yawB){const n=Math.round(o.yawB/TAU),r=o.yawB-n*TAU;if(Math.abs(r)>.6&&o.airT<.42){o.psi+=r*.3;o.yawB=0}else if(Math.abs(r)>.6&&!(o.kick&&Math.abs(r)<1.5)){crash('נחתת עקום!');o.yawB=0}else{if(n&&!o.dead){const tr=TRICKS.find(t=>t.spin===Math.min(2,Math.abs(n)));if(lvlOf(S.xp)>=tr.lvl){o.combo.push(tr.name);o.comboPts+=tr.pts}else pop(`${tr.name}! (נקודות מדרגה ${tr.lvl})`,'#ccc')}o.psi+=r;o.yawB=0}}
+ if(o.yawB){const n=Math.round(o.yawB/TAU),r=o.yawB-n*TAU;/* עד 60° לכל צד = נחיתה טובה, ממשיכים לכיוון שנחתת (בקשת המשתמש) */const YL=Math.PI/3;if(Math.abs(r)>YL&&o.airT<.42){o.psi+=r*.3;o.yawB=0}else if(Math.abs(r)>YL&&!(o.kick&&Math.abs(r)<1.5)){crash('נחתת עקום!');o.yawB=0}else{if(n&&!o.dead){const tr=TRICKS.find(t=>t.spin===Math.min(2,Math.abs(n)));if(lvlOf(S.xp)>=tr.lvl){o.combo.push(tr.name);o.comboPts+=tr.pts}else pop(`${tr.name}! (נקודות מדרגה ${tr.lvl})`,'#ccc')}o.psi+=r;o.yawB=0}}
  if(o.dead){}
  else if(o.trick&&o.tkS>1){o.trick=null;pop('כמעט! הטריק לא נסגר','#ffb199')}/* סיפור, משימה 28: עמית מספיק לחזור לפדלים */
  else if(o.trick)crash('נחתת באמצע טריק!');
