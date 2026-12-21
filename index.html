@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="drop-ver" content="20261221-213817">
+<meta name="drop-ver" content="20261221-221008">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -3835,7 +3835,7 @@ let _TRF=null;const TRAF=()=>_TRF||(_TRF=trafficKit({THREE,mergeGeo,smoothN,PEO,
 const TRX={avoid:[],cam:null,max:120,dens:1,far:420,night:false,hit:null};
 function owTraffic(dt){const o=G,W=o.W;if(!W.traffic)return;const av=TRX.avoid;av.length=0;const f=fw(o.psi),st=inStory()?STORY:null;av.push({x:o.x,z:o.z,r:.45,vx:f.x*o.v,vz:f.z*o.v});
  for(const p of W.people)if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<130)av.push({x:p.x,z:p.z,r:.35,soft:1});for(const g of MP.ghosts.values())if(g.g.visible)av.push({x:g.g.position.x,z:g.g.position.z,r:.45});if(st)for(const b of st.bods())av.push({x:b.x,z:b.z,r:.45,soft:1});
- TRX.cam=cam;TRX.max=[130,120,100,80][clamp(QUAL.lvl|0,0,3)];TRX.dens=st&&st.S&&(st.S.race||st.S.chase||st.S.time||st.S.rip||st.S.harass||st.S.round)?.55:1;TRX.night=!!(st&&st.night);TRX.shut=st&&st.S&&st.x&&((st.S.race||st.S.chase||st.S.rip||st.S.tail||st.S.spot||st.S.round)&&st.x.T||(st.S.ramps||st.S.harass)&&st.x.T0)||null;TRX.far=Math.min(430,QUAL.far||430);
+ TRX.cam=cam;TRX.max=[130,120,100,80][clamp(QUAL.lvl|0,0,3)];TRX.dens=st&&st.S&&(st.S.race||st.S.chase||st.S.time||st.S.rip||st.S.harass||st.S.round)?.55:1;TRX.night=st?(st.night?1:0):Math.max(ENVU.uNight.value,ENVU.uWet.value*.5);TRX.shut=st&&st.S&&st.x&&((st.S.race||st.S.chase||st.S.rip||st.S.tail||st.S.spot||st.S.round)&&st.x.T||(st.S.ramps||st.S.harass)&&st.x.T0)||null;TRX.far=Math.min(430,QUAL.far||430);
  TRX.hit=(v,P,fx,fz)=>{const dx=o.x-P.x,dz=o.z-P.z;if(Math.abs(dx)+Math.abs(dz)>14||o.dead||(st&&st.foot)||o.inv>0||Math.abs(o.y-P.y)>1.6)return;if(Math.abs(dx*fx+dz*fz)<v.T.len/2+.35&&Math.abs(-dx*fz+dz*fx)<v.T.wid/2+.3&&(Math.abs(o.v)>1||v.spd>2))crash('נפגעת מרכב!',.9)};
  TRAF().step(W,dt,o,TRX)}
 
@@ -4607,7 +4607,7 @@ import('./progress.js').then(m=>m.default(API,EVH,PRH)).catch(e=>console.error('
 import('./career.js').then(m=>m.default(API,EVH,CRH)).catch(e=>console.error('career',e));
 import('./social.js').then(m=>m.default(API,EVH,SOH)).catch(e=>console.error('social',e));
 import('./env.js').then(m=>{m.default(API,EVH,ENH,ENVU);if(G&&G.W&&ENH.attach&&!G.W._envA){G.W._envA=1;ENH.attach(G.W)}}).catch(e=>console.error('env',e));
-window.__drop={LD,LDW,ENH,ENVU,TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)}};
+window.__drop={mergeGeo,smoothN,riderBody,LD,LDW,ENH,ENVU,TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)}};
 </script>
 </body>
 </html>

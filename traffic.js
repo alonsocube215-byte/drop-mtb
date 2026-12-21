@@ -4,6 +4,7 @@ import { models } from './traffic-models.js';
 export default function (A) {
   const { THREE } = A, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const { types, mats, PAL, MP, pickup } = models(A);
+  /* צבעי תא של משאיות */ const TC = ['#b4b6b6', '#b4b6b6', '#b4b6b6', '#8f9396', '#1d4a86', '#6e1b18', '#9a7418'];
 
   /* ---------- גרף ---------- */
   const RANK = { trunk: 5, trunk_link: 4, primary: 5, primary_link: 4, secondary: 4, secondary_link: 3, tertiary: 3, tertiary_link: 2, unclassified: 2, road: 2, residential: 1, living_street: 0 };
@@ -104,7 +105,7 @@ export default function (A) {
       const s = Math.random() * l.L, i = clamp(s / l.ds | 0, 0, l.n), x = l.X[i], z = l.Z[i], dx = x - px, dz = z - pz, d = Math.hypot(dx, dz); if (d < (close ? 28 : 95) || d > 400) continue; if (!close && d < 210 && (dx * fx + dz * fz) / d > .35) continue;
       const t = pick(D, l.rank >= 3), T = types()[t]; if (l.L < T.len * .5) continue; let ok = true; for (const o of D.V) if (o !== v && o.on && Math.hypot(o.g.position.x - x, o.g.position.z - z) < (o.T.len + T.len) / 2 + 7) { ok = false; break; } if (!ok) continue;
       Object.assign(v, { on: true, t, T, big: !!T.big, q: [l], s, end: false, wait: 0, pat: 0, last: -1, br: 0, ln: 0, spin: 0, st: 0, hd: undefined, tgt: undefined, block: null, lane: l, ls: s, blink: 0 });
-      v.vf = .86 + Math.random() * .26; v.acc = v.big ? 1.1 : T.two ? 2.6 : 1.9; v.col = new THREE.Color(T.two ? MP[Math.random() * MP.length | 0] : v.big ? '#b4b6b6' : PAL[Math.random() * PAL.length | 0]); v.rc = new THREE.Color(PAL[4 + Math.random() * (PAL.length - 4) | 0]).multiplyScalar(1.5).lerp(new THREE.Color('#fff'), .45);
+      v.vf = .86 + Math.random() * .26; v.acc = v.big ? 1.1 : T.two ? 2.6 : 1.9; v.col = new THREE.Color(T.two ? MP[Math.random() * MP.length | 0] : t === 'truck' ? TC[Math.random() * TC.length | 0] : v.big ? '#b4b6b6' : PAL[Math.random() * PAL.length | 0]); v.rc = new THREE.Color(PAL[4 + Math.random() * (PAL.length - 4) | 0]).multiplyScalar(1.5).lerp(new THREE.Color('#fff'), .45);
       extend(v); v.spd = Math.min(l.V[i], 8) * .7; v.g.position.set(x, MB(x, z), z); const w = dirAt(l, i); v.fx = w[0]; v.fz = w[1]; return true;
     }
     return false;
@@ -176,14 +177,14 @@ export default function (A) {
       const seen = d < 240 && ((P.x - px) * fx + (P.z - pz) * fz) / (d || 1) > .2; if (d > 450 || v.pat > 45 && d > 60 && !seen || v.pat > 22 && d > 150 && !(v.ap && v.ap.sig)) { gone(v); continue; }
       /* מיקום לפי שני הסרנים: הכיוון משתנה ברצף, כמו רכב אמיתי */
       at(v, v.s + T.wb / 2, p1); at(v, v.s - T.wb / 2, p2); const dx = p1.x - p2.x, dz = p1.z - p2.z, l = Math.hypot(dx, dz) || 1; v.fx = dx / l; v.fz = dz / l; let yaw = -Math.atan2(dz, dx), yr = v.hd === undefined ? 0 : yaw - v.hd; if (yr > Math.PI) yr -= TAU; if (yr < -Math.PI) yr += TAU; if (v.hd !== undefined) { yr = clamp(yr, -1.25 * dt, 1.25 * dt); yaw = v.hd + yr; if (yaw > Math.PI) yaw -= TAU; if (yaw < -Math.PI) yaw += TAU; } v.hd = yaw; v.fx = Math.cos(yaw); v.fz = -Math.sin(yaw); yr = dt > 0 ? yr / dt : 0; v.yr = yr; v.yq = Math.abs(yr);
-      const ox = T.ox || 0; P.set((p1.x + p2.x) / 2 - v.fx * ox, (p1.y + p2.y) / 2 + .02, (p1.z + p2.z) / 2 - v.fz * ox); v.ln += ((T.two ? clamp(-Math.atan(v.spd * yr / 9.8), -.6, .6) : clamp(v.spd * yr * .006, -.035, .035)) - v.ln) * Math.min(1, dt * 5); v.st += (clamp(v.spd > .4 ? yr * T.wb / v.spd : v.st, -.55, .55) - v.st) * Math.min(1, dt * 8);
+      const ox = T.ox || 0; P.set((p1.x + p2.x) / 2 - v.fx * ox, (p1.y + p2.y) / 2 + .05, (p1.z + p2.z) / 2 - v.fz * ox); v.ln += ((T.two ? clamp(-Math.atan(v.spd * yr / 9.8), -.6, .6) : clamp(v.spd * yr * .006, -.035, .035)) - v.ln) * Math.min(1, dt * 5); v.st += (clamp(v.spd > .4 ? yr * T.wb / v.spd : v.st, -.55, .55) - v.st) * Math.min(1, dt * 8);
       /* מסלול סגור: רכב שנתקע על הדרך לפני הרוכב מפנה אותה כל עוד הוא רחוק */
       if (D.shut && v.spd < 2.5 && d > 38 && d < 140 && (D.f + v.k) % 16 === 0 && D.shut.P.some(p => Math.abs(p[0] - P.x) < 4.5 && Math.abs(p[1] - P.z) < 4.5)) { gone(v); continue; }
       X.hit(v, P, v.fx, v.fz);
       /* ציור: רק מה שבטווח ובשדה הראייה (קרוב תמיד, בשביל הצל) */
       if (d > X.far) continue; sp.center.set(P.x, P.y + 1, P.z); sp.radius = T.len * .6 + 1; if (d > 24 && !FR.intersectsSphere(sp)) continue; const q = I[v.t]; if (q.i >= q.n) continue; const ii = q.i++;
       eu.set(v.ln, yaw, Math.atan2(p1.y - p2.y, l), 'YZX'); mt.makeRotationFromEuler(eu); mt.setPosition(P.x, P.y, P.z); if (T.two) mr.copy(mt); else { eu.set(0, 0, clamp(ac * .004, -.02, .012), 'YZX'); mw.makeRotationFromEuler(eu); mr.multiplyMatrices(mt, mw); }
-      mr.toArray(q.b.instanceMatrix.array, ii * 16); v.col.toArray(q.b.instanceColor.array, ii * 3); const F = q.b.userData.fx.array, hz = v.wait > 0 && v.t === 'bus'; F[ii * 4] = v.br; F[ii * 4 + 1] = v.blink === -1 || hz ? bl : 0; F[ii * 4 + 2] = v.blink === 1 || hz ? bl : 0; F[ii * 4 + 3] = X.night ? 1 : 0; if (q.r) { mr.toArray(q.r.instanceMatrix.array, ii * 16); v.rc.toArray(q.r.instanceColor.array, ii * 3); }
+      mr.toArray(q.b.instanceMatrix.array, ii * 16); v.col.toArray(q.b.instanceColor.array, ii * 3); const F = q.b.userData.fx.array, hz = v.wait > 0 && v.t === 'bus'; F[ii * 4] = v.br; F[ii * 4 + 1] = v.blink === -1 || hz ? bl : 0; F[ii * 4 + 2] = v.blink === 1 || hz ? bl : 0; F[ii * 4 + 3] = +X.night || 0; if (q.r) { mr.toArray(q.r.instanceMatrix.array, ii * 16); v.rc.toArray(q.r.instanceColor.array, ii * 3); }
       if (d < 170) for (let a = 0; a < 2; a++) for (const sd of T.two ? [0] : [-1, 1]) { eu.set(0, a ? 0 : v.st, v.spin % TAU, 'YZX'); mw.makeRotationFromEuler(eu); mw.setPosition((a ? -1 : 1) * T.wb / 2 + ox, T.R, sd * T.wz); mr.multiplyMatrices(mt, mw); mr.toArray(q.w.instanceMatrix.array, q.j++ * 16); }
     }
     for (const k in I) { const q = I[k]; for (const m of [q.b, q.r]) if (m) { m.count = q.i; m.visible = q.i > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.userData.fx.needsUpdate = true; } q.w.count = q.j; q.w.visible = q.j > 0; q.w.instanceMatrix.needsUpdate = true; }
