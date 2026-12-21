@@ -152,16 +152,16 @@ export default function (API, EVH, CRH) {
 #carT small{display:block;font-weight:400;color:#c9d2dc;font-size:12px;margin-top:2px}
 @media (max-width:900px){#carB{top:268px;font-size:12px}}`;
   document.head.appendChild(css);
-  const btn = document.createElement('button'); btn.id = 'carB'; btn.style.display = 'none'; btn.innerHTML = '🏅 קריירה <i></i>'; btn.title = 'קריירה וספונסרים (K)'; document.body.appendChild(btn);
+  const btn = document.createElement('button'); btn.id = 'carB'; btn.style.display = 'none'; btn.innerHTML = '<span class="ic ic-medal"></span> קריירה <i></i>'; btn.title = 'קריירה וספונסרים (K)'; document.body.appendChild(btn);
   const box = document.createElement('div'); box.id = 'car'; document.body.appendChild(box);
   const tw = document.createElement('div'); tw.id = 'carT'; document.body.appendChild(tw);
   function toast(a, b, col) { const d = document.createElement('div'); d.style.borderInlineStartColor = col || '#8fd3ff'; d.innerHTML = esc(a) + (b ? `<small>${esc(b)}</small>` : ''); tw.appendChild(d); while (tw.children.length > 3) tw.firstChild.remove(); setTimeout(() => d.remove(), 4500) }
   let open = false, tab = 'o';
-  function panel(on) { open = on; box.style.display = on ? 'flex' : 'none'; if (on) draw() }
+  function panel(on) { open = on; if (!on) document.body.classList.remove('hubP'); box.style.display = on ? 'flex' : 'none'; if (on) draw() }
   const fmtN = v => Math.floor(v).toLocaleString('he-IL');
   function draw() {
     if (!open) return; const c = K(), S = API.S, L = LG[c.lg], nx = LG[c.lg + 1];
-    let h = `<div class="w"><h2><span>🏅 הקריירה שלי</span><button class="x" data-a="x">×</button></h2>
+    let h = `<div class="w"><h2><span><span class="ic ic-medal"></span> הקריירה שלי</span><button class="x" data-a="x">×</button></h2>
 <div class="lg">${LG.map((l, i) => `<span class="${i <= c.lg ? 'on' : ''}" style="${i <= c.lg ? 'background:' + l.c + ';border-color:' + l.c : ''}">${l.n}</span>`).join('')}</div>
 <div class="tabs">${[['o', 'סקירה'], ['s', 'ספונסרים'], ['c', 'חוזים']].map(([k, n]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (tab === 'o') {
@@ -213,7 +213,7 @@ export default function (API, EVH, CRH) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.code === 'KeyK' && active() && API.riding()) { panel(!open); e.preventDefault() } else if (e.code === 'Escape' && open) { panel(false); e.stopImmediatePropagation() }
   }, true);
-  setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open) panel(false) } }, 300);
+  setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open && !document.body.classList.contains('hubP')) panel(false) } }, 300);
   CRH.dbg = { K, SP, LG, Q, onRes, feed, draw, panel, SESS };
   if (window.__drop) window.__drop.CRH = CRH;
 }

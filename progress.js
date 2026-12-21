@@ -210,18 +210,18 @@ export default function (API, EVH, PRH) {
 @keyframes prgIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 @media (max-width:900px){#prgB{top:228px;font-size:12px}}`;
   document.head.appendChild(css);
-  const btn = document.createElement('button'); btn.id = 'prgB'; btn.style.display = 'none'; btn.innerHTML = '🏆 אתגרים <i></i>'; btn.title = 'אתגרים והישגים (H)'; document.body.appendChild(btn);
+  const btn = document.createElement('button'); btn.id = 'prgB'; btn.style.display = 'none'; btn.innerHTML = '<span class="ic ic-cup"></span> אתגרים <i></i>'; btn.title = 'אתגרים והישגים (H)'; document.body.appendChild(btn);
   const box = document.createElement('div'); box.id = 'prg'; document.body.appendChild(box);
   const tw = document.createElement('div'); tw.id = 'prgT'; document.body.appendChild(tw);
   function toast(a, b, col) { const d = document.createElement('div'); d.style.borderInlineStartColor = col || '#5fd38a'; d.innerHTML = esc(a) + (b ? `<small>${esc(b)}</small>` : ''); tw.appendChild(d); while (tw.children.length > 3) tw.firstChild.remove(); setTimeout(() => d.remove(), 4200) }
   let open = false, tab = 'd';
-  function panel(on) { open = on; box.style.display = on ? 'flex' : 'none'; if (on) draw() }
+  function panel(on) { open = on; if (!on) document.body.classList.remove('hubP'); box.style.display = on ? 'flex' : 'none'; if (on) draw() }
   const hms = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h >= 24 ? Math.floor(h / 24) + ' ימים ו-' + (h % 24) + ' שע\'' : h + ':' + String(m).padStart(2, '0') + ' שע\'' };
   function row(c, v, ok) { const pc = Math.min(100, v / c.n * 100); return `<div class="r${ok ? ' ok' : ''}"><div class="h"><span>${ok ? '✓ ' : ''}${esc(c.t)}</span><span>${c.f ? c.f(v) : Math.floor(v).toLocaleString('he-IL') + '/' + c.n.toLocaleString('he-IL')}</span></div><div class="bar"><b style="width:${pc}%"></b></div><div class="s"><span>פרס: ${rp(c.r)}</span><span>${ok ? 'הושלם' : ''}</span></div></div>` }
   function draw() {
     if (!open) return; const p = P(), c = roll(p), S = API.S;
     const left = 86400 - c.sec, wleft = ((6 - ((c.day - 3) % 7 + 7) % 7) * 86400) + left;
-    let h = `<div class="w"><h2><span>🏆 אתגרים והישגים</span><button class="x" data-a="x">×</button></h2><div class="s" style="font-size:12px;color:#9aa6b4">⭐ מוניטין ${S.rep || 0} · \u2068${(S.xp || 0).toLocaleString('he-IL')} XP\u2069 · ₪${S.money}${p.ti ? ' · התואר שלך: <b style="color:#ffd166">' + esc(p.ti) + '</b>' : ''}</div>
+    let h = `<div class="w"><h2><span><span class="ic ic-cup"></span> אתגרים והישגים</span><button class="x" data-a="x">×</button></h2><div class="s" style="font-size:12px;color:#9aa6b4">⭐ מוניטין ${S.rep || 0} · \u2068${(S.xp || 0).toLocaleString('he-IL')} XP\u2069 · ₪${S.money}${p.ti ? ' · התואר שלך: <b style="color:#ffd166">' + esc(p.ti) + '</b>' : ''}</div>
 <div class="tabs">${[['d', 'יומי'], ['w', 'שבועי'], ['a', 'הישגים'], ['c', 'פריטים']].map(([k, n]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (tab === 'd' || tab === 'w') {
       const q = tab === 'd' ? p.d : p.w;
@@ -260,7 +260,7 @@ export default function (API, EVH, PRH) {
     if (e.code === 'KeyH' && active() && API.riding()) { panel(!open); e.preventDefault() } else if (e.code === 'Escape' && open) { panel(false); e.stopImmediatePropagation() }
   }, true);
   setInterval(() => { if (open && (tab === 'd' || tab === 'w')) draw() }, 30000);
-  setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open) panel(false) } }, 300); /* בסטורי/חנות/תפריט frame לא נקרא */
+  setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open && !document.body.classList.contains('hubP')) panel(false) } }, 300); /* בסטורי/חנות/תפריט frame לא נקרא */
   PRH.dbg = { P, roll, bump, onEvent, clock, DAILY, WEEKLY, ACH, Q, draw, panel };
   if (window.__drop) window.__drop.PRH = PRH; /* לבדיקות */
 }

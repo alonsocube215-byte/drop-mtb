@@ -116,7 +116,7 @@ export default function (API, EVH, SOH) {
 #socI .btn.g{background:#2b3542;color:#dfe5ec}
 @media (max-width:900px){#socB{top:308px;font-size:12px}}`;
   document.head.appendChild(css);
-  const btn = document.createElement('button'); btn.id = 'socB'; btn.style.display = 'none'; btn.innerHTML = '👥 חבורה <i></i>'; btn.title = 'חבורה וטבלאות (G)'; document.body.appendChild(btn);
+  const btn = document.createElement('button'); btn.id = 'socB'; btn.style.display = 'none'; btn.innerHTML = '<span class="ic ic-people"></span> חבורה <i></i>'; btn.title = 'חבורה וטבלאות (G)'; document.body.appendChild(btn);
   const box = document.createElement('div'); box.id = 'soc'; document.body.appendChild(box);
   const ic = document.createElement('div'); ic.id = 'socI'; document.body.appendChild(ic);
   function invCard() {
@@ -124,7 +124,7 @@ export default function (API, EVH, SOH) {
     ic.innerHTML = `👥 הזמנה לחבורה <b>${esc(i.n)}</b><br><button class="btn" data-y="${esc(i.id)}">להצטרף</button><button class="btn g" data-n="${esc(i.id)}">לא תודה</button>`; ic.style.display = 'block';
   }
   ic.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); if (b.dataset.y) send('crewYes', { id: b.dataset.y }); if (b.dataset.n) send('crewNo', { id: b.dataset.n }); ic.style.display = 'none' });
-  function panel(on) { open = on; box.style.display = on ? 'flex' : 'none'; if (on) { note = ''; send('crewGet'); askLb(); draw() } }
+  function panel(on) { open = on; if (!on) document.body.classList.remove('hubP'); box.style.display = on ? 'flex' : 'none'; if (on) { note = ''; send('crewGet'); askLb(); draw() } }
   function askLb() { if (tab === 'l' && Date.now() - (lbT[sub] || 0) > 3000) { lbT[sub] = Date.now(); send('lbGet', { b: sub }) } }
   const C = () => EVH.core && EVH.core();
   const rname = r => { const [t, s] = String(r).split(':'), c = C(); return (c && c.DEFS[t] ? c.DEFS[t].name : t) + ' #' + (+s + 1) };
@@ -132,7 +132,7 @@ export default function (API, EVH, SOH) {
   function roster() { const r = R(), out = []; if (!r || !r.state || !r.state.players) return out; r.state.players.forEach((p, id) => { if (id !== r.sessionId) out.push([id, p.name, p.crew || '']) }); return out }
   function draw() {
     if (!open) return;
-    let h = `<div class="w"><h2><span>👥 חבורה ותחרות</span><button class="x" data-a="x">×</button></h2>
+    let h = `<div class="w"><h2><span><span class="ic ic-people"></span> חבורה ותחרות</span><button class="x" data-a="x">×</button></h2>
 <div class="tabs">${[['c', 'החבורה שלי'], ['l', 'טבלאות'], ['g', 'רוחות']].map(([k, n]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (!R()) h += `<div class="r"><div class="s" style="font-size:13px">אין חיבור לשרת המשותף כרגע (השרת החינמי מתעורר תוך כדקה). חבורות וטבלאות עובדות רק כשמחוברים. רוחות אישיות עובדות גם בלי שרת.</div></div>`;
     if (note) h += `<div class="note" style="margin:0 2px 8px;color:#dfe5ec">${esc(note)}</div>`;
@@ -200,7 +200,7 @@ export default function (API, EVH, SOH) {
     const r = R(); btn.querySelector('i').textContent = crew ? crew.name : '';
     if (open && tab === 'c') { /* רשימת החדר משתנה */ const k = JSON.stringify(roster()); if (k !== SOH._rk) { SOH._rk = k; draw() } }
   };
-  setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open) panel(false); ic.style.display = 'none' } }, 300);
+  setInterval(() => { if (!active()) { btn.style.display = 'none'; if (open && !document.body.classList.contains('hubP')) panel(false); ic.style.display = 'none' } }, 300);
   SOH.dbg = { EVH, get crew() { return crew }, get lb() { return lb }, get gh() { return gh }, get run() { return run }, loadPB, savePB, draw, panel, send };
   if (window.__drop) window.__drop.SOH = SOH;
 }

@@ -18,7 +18,7 @@ async function newer() {
 }
 /* מאמת מול השרת את קבצי המשחק שבמטמון, כדי שאחרי הרענון לא יישאר ערבוב של ישן וחדש */
 const prime = () => Promise.allSettled([...new Set(performance.getEntriesByType('resource').map(e => e.name.split('?')[0]))]
-  .filter(u => u.startsWith(location.origin) && /\.(js|json)$/.test(u) && !u.endsWith('version.json')).map(u => fetch(u, { cache: 'no-cache' })));
+  .filter(u => u.startsWith(location.origin) && /\.(js|json|css|webp|jpg)$/.test(u) && !u.endsWith('version.json')).map(u => fetch(u, { cache: 'no-cache' })));
 
 function css() {
   const s = document.createElement('style');

@@ -25,6 +25,9 @@ export default function (API, EVH) {
   const fmtD = d => d < 1000 ? Math.round(d) + ' מ\'' : (d / 1000).toFixed(1) + ' ק"מ';
   const active = () => API.owOpen() && !(API.inStory && API.inStory()) && !document.body.classList.contains('shop3') && API.MAP && API.MAP.id === 'city';
 
+  /* לכרטיס בתפריט הראשי: רק מה שהשרת שלח */
+  EVH.board = () => !C || !room() ? [] : L.ev.filter(e => e.ph !== 'done').map(e => ({ id: e.id, name: D(e).name, ph: e.ph, left: (e.ph === 'open' ? e.go : e.end) - now(), path: D(e).kind === 'route' ? C.spotOf(e.t, e.s) : [start(e)] })).filter(e => e.left > 0).sort((a, b) => a.left - b.left);
+
   /* ---- שרת ---- */
   EVH.ev = d => { if (!d || !Array.isArray(d.ev) || typeof d.now !== 'number') return; L = d; off = d.now - Date.now(); seen = Date.now(); host = null; if (EVH.room) EVH.room._evOk = 1 };
   EVH.evr = d => result(d);
@@ -101,7 +104,7 @@ export default function (API, EVH) {
   function panel() {
     const G = API.G, me = mine(), t = now(), rep = (API.S && API.S.rep) || 0;
     const evs = L.ev.slice().sort((a, b) => (a.ph === 'done') - (b.ph === 'done') || dist([G.x, G.z], start(a)) - dist([G.x, G.z], start(b)));
-    let h = `<div class="hd" data-a="hd"><span>🏁 אירועים בעיר (${evs.filter(e => e.ph !== 'done').length})</span><small>⭐ מוניטין ${rep} ${open ? '▴' : '▾'}</small></div>`;
+    let h = `<div class="hd" data-a="hd"><span><span class="ic ic-flag"></span> אירועים בעיר (${evs.filter(e => e.ph !== 'done').length})</span><small>⭐ מוניטין ${rep} ${open ? '▴' : '▾'}</small></div>`;
     const vis = me ? evs.filter(e => e === me || e.id === sel) : evs.slice(0, 4);
     if (open) for (const e of vis) {
       const d = D(e), dd = dist([G.x, G.z], start(e)), joined = !!meP(e), n = e.p.length;

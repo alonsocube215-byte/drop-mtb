@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="drop-ver" content="20261221-105941">
+<meta name="drop-ver" content="20261221-121608">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -36,92 +36,43 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 .chip b{color:var(--sun)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="ui.css">
 </head>
 <body>
 
 <!-- ============ HUB ============ -->
 <section id="hub" class="screen on">
-<style>
-#hub header{position:sticky;top:0;z-index:5;background:rgba(9,19,15,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:12px}
-.logo{font:900 34px/1 Rubik;letter-spacing:-.5px;background:linear-gradient(180deg,#ffe08a,var(--sun) 50%,var(--dirt2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo small{display:block;font:500 13px Heebo;color:var(--mute);margin-top:4px;-webkit-text-fill-color:var(--mute)}
-.stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.xpw{min-width:160px}.xpw small{color:var(--mute);font-size:12px}
-.hero{position:relative;height:clamp(560px,82vh,760px);overflow:hidden;background:#8ccbe6}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to left,rgba(9,19,15,.88) 0,rgba(9,19,15,.55) 34%,rgba(9,19,15,0) 62%),linear-gradient(to top,var(--bg) 0,rgba(9,19,15,0) 28%)}
-.heroIn{position:absolute;inset:0;z-index:1;display:flex;align-items:center;pointer-events:none}
-.heroIn .wrap{width:100%}
-.heroTxt{max-width:520px;display:grid;gap:14px;pointer-events:auto}
-.eyebrow{justify-self:start;font:700 13px Heebo;letter-spacing:.5px;color:#10261c;background:var(--sun);padding:4px 12px;border-radius:999px}
-.heroTxt h2{font:900 clamp(36px,5.6vw,66px)/1 Rubik;letter-spacing:-1px;text-wrap:balance}
-.heroTxt h2 em{font-style:normal;color:var(--dirt2)}
-.heroLogo{margin:0;line-height:0}.heroLogo img{width:min(400px,44vh,78vw);height:auto;-webkit-mask:radial-gradient(closest-side,#000 74%,transparent 100%);mask:radial-gradient(closest-side,#000 74%,transparent 100%)}
-.heroTxt p{margin:0;color:#d4dfd6;font-size:17px;max-width:42ch}
-.cta{display:flex;gap:10px;flex-wrap:wrap}
-.cta button{min-height:50px;padding-inline:24px;font-size:17px}
-.bikeTag{position:absolute;z-index:1;inset-inline-end:24px;bottom:28px;font-size:14px;color:#e8efe9;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:8px 12px;backdrop-filter:blur(8px)}
-.bikeTag b{color:var(--sun)}
-@media(max-width:760px){.hero::after{background:linear-gradient(to top,rgba(9,19,15,.95) 0,rgba(9,19,15,.5) 55%,rgba(9,19,15,.1) 100%)}.heroIn{align-items:flex-end;padding-bottom:24px}.bikeTag{display:none}}
-.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;padding-block:28px 56px}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
-.sec h3{font-size:24px;margin:0 0 14px}
-.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.lc{padding:12px;display:flex;flex-direction:column;gap:8px;transition:transform .2s,border-color .2s}
-.lc:hover{transform:translateY(-3px);border-color:rgba(246,197,68,.35)}
-.lc .th{position:relative;border-radius:12px;overflow:hidden}
-.lc svg{width:100%;height:70px;display:block}
-.lc .num{position:absolute;top:8px;inset-inline-start:8px;font:800 13px Rubik;background:rgba(0,0,0,.55);border-radius:8px;padding:2px 8px}
-.lc h4{font:700 18px Rubik,Heebo,sans-serif}.lc p{margin:0;color:var(--mute);font-size:14px;flex:1}
-.lc .meta{display:flex;justify-content:space-between;font-size:14px;gap:8px;flex-wrap:wrap}
-.lc.lock{opacity:.5}.lc .done{color:var(--ok);font-weight:700}
-.side{display:flex;flex-direction:column;gap:16px}
-.box{padding:16px}
-.bk{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.bkimg{width:100%;aspect-ratio:16/10;object-fit:contain;border-radius:12px;background:radial-gradient(ellipse at 50% 70%,#2b4a3a 0,#11241b 70%)}
-.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
-.row span:last-child{text-align:end;color:var(--mute)}
-.warn{color:var(--bad);font-weight:700;font-size:14px;margin:0}
-.yo{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;cursor:pointer;transition:transform .2s}
-.yo:hover{transform:translateY(-2px)}
-.yo svg{width:92px;height:auto;background:linear-gradient(#4a3426,#2a1d16);border-radius:14px}
-.tl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.tl li{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:7px 10px;background:rgba(0,0,0,.25);border-radius:10px}
-.tl li.off{opacity:.45}.tl kbd{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:6px;padding:0 7px;font:700 13px Heebo}
-.owned{display:flex;gap:6px;flex-wrap:wrap}.owned button{min-height:36px;padding:4px 10px;font-size:14px}
-.owned button.cur{background:var(--sun);color:#10261c}
-.help{font-size:14px;color:var(--mute);margin:0}
-.help b{color:var(--ink)}
-</style>
-<header><div class="wrap top">
- <div class="logo">שבילי פשע ראש העין<small>אופני הרים · סיפור ועולם פתוח · תלת-ממד</small></div>
- <div class="stats">
-  <span class="chip">₪ <b id="hMoney">0</b></span>
-  <span class="chip">דרגה <b id="hLvl">1</b></span>
-  <div class="xpw"><div class="bar"><i id="hXp" style="background:linear-gradient(90deg,var(--sun),var(--dirt2));width:0"></i></div><small id="hXpT"></small></div>
- </div>
-</div></header>
-<div class="hero">
- <canvas id="heroCv"></canvas>
- <div class="heroIn"><div class="wrap"><div class="heroTxt">
-    <h1 class="heroLogo"><img src="logo.webp" width="860" height="757" alt="שבילי פשע ראש העין"></h1>
-  <p>שישה חברים נגד רשת של גנבי אופניים. משחקים את הסיפור, או רוכבים חופשי בעיר עם חברים.</p>
-  <div class="mpRow"><label for="mpName">השם שלך במשחק</label><input id="mpName" maxlength="16" autocomplete="off" placeholder="איך קוראים לך?" aria-describedby="mpNeed"><span id="mpOn"></span><span id="mpNeed" role="alert"></span><span id="mpRoomRow" style="display:none"> · חדר: <b id="mpRoomCode"></b> <button id="mpPriv" type="button">חדר פרטי</button> <button id="mpCopy" type="button">העתק קישור הזמנה</button></span><small class="mpHint">כולם רוכבים באותו עולם: שלחו לחברים את הקישור ותראו אותם במשחק.</small></div>
-  <div class="cta"><button class="pri" id="bStory">סטורי מוד</button><button id="bCity">עולם פתוח</button><button id="bShop">לחנות של יואל</button></div>
- </div></div></div>
- <div class="bikeTag" id="bikeTag"></div>
+<canvas id="heroCv" aria-hidden="true"></canvas><div class="hubSh" aria-hidden="true"></div>
+<div class="hubL">
+ <h1 class="hubLogo"><img src="logo-cut.webp" width="793" height="680" alt="שבילי פשע ראש העין"></h1>
+ <nav class="signs" aria-label="תפריט ראשי">
+  <button class="sign on" id="bStory" type="button"><span class="ic ic-play" aria-hidden="true"></span><span><b>סטורי מוד</b><small id="hStory">הסיפור של החבורה</small></span></button>
+  <button class="sign" id="bCity" type="button"><span class="ic ic-pin" aria-hidden="true"></span><span><b>עולם פתוח</b><small>כל ראש העין, רכיבה חופשית</small></span></button>
+  <button class="sign" id="bFriends" type="button"><span class="ic ic-people" aria-hidden="true"></span><span><b>משחק עם חברים</b><small>חדר ציבורי או פרטי</small></span></button>
+  <button class="sign" id="bChal" type="button"><span class="ic ic-cup" aria-hidden="true"></span><span><b>אתגרים והישגים</b><small>קריירה, חבורה וטבלאות</small></span></button>
+  <button class="sign" id="bShop" type="button"><span class="ic ic-cart" aria-hidden="true"></span><span><b>לחנות של יואל</b><small id="hShop">אופניים, תיקונים ושדרוגים</small></span></button>
+  <button class="sign" id="bRider" type="button"><span class="ic ic-bike" aria-hidden="true"></span><span><b>האופניים שלי</b><small>מצב, טריקים ושליטה</small></span></button>
+  <button class="sign" id="bSet" type="button"><span class="ic ic-gear" aria-hidden="true"></span><span><b>הגדרות</b><small>גרפיקה וסאונד</small></span></button>
+ </nav>
 </div>
-<div class="wrap main">
- <div class="sec">
-  <p class="help">שליטה: <b>W</b> גז · <b>רווח</b> הופ (קפיצה קטנה) · <b>S</b> ברקס/רוורס · <b>↑ ↓</b> הישענות קדימה/אחורה (על הקרקע: <b>↓</b> וילי, <b>↑</b> מנואל; באוויר: פליפים) · <b>← →</b> פניות (באוויר: 360) · <b>1–5</b> טריקים באוויר · <b>C</b> החלפת מצלמה (בגוף שלישי: <b>העכבר</b> מסובב את המבט) · <b>R</b> חזרה לנקודת ההתחלה הקרובה · <b>Esc</b> השהיה. בטלפון יש כפתורים על המסך.</p>
- </div>
- <div class="side">
-  <div class="box glass bk" id="bikeBox"></div>
-  <div class="box glass yo" id="yoCard"></div>
-  <div class="box glass"><h3 style="font-size:20px;margin-bottom:10px">טריקים</h3><ul class="tl" id="tricks"></ul></div>
-  <button id="bReset" style="background:transparent;border:0;color:var(--mute);font-size:14px">איפוס התקדמות</button>
- </div>
+<div class="hubBar"><div class="hbXp"><div class="hbN"><b id="hName">רוכב</b><span class="lvl">דרגה <b id="hLvl">1</b></span></div><div class="bar"><i id="hXp" style="width:0"></i></div><small id="hXpT"></small></div><span class="hbM"><span class="ic ic-cash" aria-hidden="true"></span><b id="hMoney">0</b> ₪</span><button id="hSet" type="button" aria-label="הגדרות" title="הגדרות"><span class="ic ic-gear"></span></button><button id="hFull" type="button" aria-label="מסך מלא" title="מסך מלא"><span class="ic ic-full"></span></button></div>
+<button class="hubEv" id="hubEv" type="button" title="כניסה לעולם הפתוח"><span class="evH"><span class="ic ic-star" aria-hidden="true"></span><span id="hubEvH"></span></span><svg id="hubEvM" viewBox="0 0 100 62" aria-hidden="true"></svg><span class="evB"><b id="hubEvN"></b><span class="evT"><span class="ic ic-clock" aria-hidden="true"></span><span id="hubEvT"></span></span></span></button>
+<div class="hubR"><div class="bikeTag" id="bikeTag"></div><div class="hubNext" id="hubNext"><span class="ic ic-crown" aria-hidden="true"></span><div><b id="hubNextT"></b><div class="bar"><i id="hubNextB"></i></div><small id="hubNextS"></small></div></div></div>
+<div class="hubD" id="hubD" role="dialog" aria-modal="true">
+ <div class="hp" id="hpFriends" hidden><header><h2>משחק עם חברים</h2><button class="hx" type="button" aria-label="סגירה">✕</button></header>
+  <p class="mpSt" id="mpSt"></p>
+  <div class="mpRow"><label for="mpName">השם שלך במשחק</label><input id="mpName" maxlength="16" autocomplete="off" placeholder="איך קוראים לך?" aria-describedby="mpNeed"><span id="mpNeed" role="alert"></span></div>
+  <div id="mpRoomRow" style="display:none"><div class="rmH"><span id="mpKind"></span><span>קוד: <b id="mpRoomCode"></b></span></div><div class="btns"><button id="mpPriv" type="button">חדר פרטי</button><button id="mpPub" type="button" style="display:none">חזרה לחדר הציבורי</button><button id="mpCopy" type="button">העתק קישור הזמנה</button></div></div>
+  <h3>רוכבים בחדר <span id="mpOn"></span></h3><ul class="mpList" id="mpList"></ul>
+  <small class="mpHint">כולם רוכבים באותו עולם: שלחו לחברים את הקישור ותראו אותם במשחק.</small>
+  <button class="pri big" id="bGo" type="button">יאללה, לעולם הפתוח</button></div>
+ <div class="hp" id="hpChal" hidden><header><h2>אתגרים והישגים</h2><button class="hx" type="button" aria-label="סגירה">✕</button></header>
+  <div class="tiles"><button id="goPrg" type="button"><span class="ic ic-cup"></span><b>אתגרים והישגים</b><small>יומי, שבועי, דרגות ופריטים</small></button><button id="goCar" type="button"><span class="ic ic-medal"></span><b>הקריירה שלי</b><small>ליגות, ספונסרים וחוזים</small></button><button id="goSoc" type="button"><span class="ic ic-people"></span><b>חבורה ותחרות</b><small>טבלאות, חבורה ורוחות</small></button></div>
+  <p class="mpHint">ההתקדמות נצברת ברכיבה בעולם הפתוח. האירועים עצמם מחכים בעיר.</p></div>
+ <div class="hp wide" id="hpRider" hidden><header><h2>האופניים שלי</h2><button class="hx" type="button" aria-label="סגירה">✕</button></header>
+  <div class="rdG"><div class="bk" id="bikeBox"></div><div class="rdS"><div class="yo" id="yoCard"></div><h3>טריקים</h3><ul class="tl" id="tricks"></ul></div></div>
+  <h3>שליטה</h3><p class="help"><b>W</b> גז · <b>רווח</b> הופ (קפיצה קטנה) · <b>S</b> ברקס/רוורס · <b>↑ ↓</b> הישענות קדימה/אחורה (על הקרקע: <b>↓</b> וילי, <b>↑</b> מנואל; באוויר: פליפים) · <b>← →</b> פניות (באוויר: 360) · <b>1–5</b> טריקים באוויר · <b>C</b> החלפת מצלמה (בגוף שלישי: <b>העכבר</b> מסובב את המבט) · <b>R</b> חזרה לנקודת ההתחלה הקרובה · <b>Esc</b> השהיה. בטלפון יש כפתורים על המסך.</p></div>
+ <div class="hp" id="hpSet" hidden><header><h2>הגדרות</h2><button class="hx" type="button" aria-label="סגירה">✕</button></header><div id="hpSetIn"></div><h3>שמירה</h3><button id="bReset" type="button">איפוס התקדמות</button></div>
 </div>
 </section>
 
@@ -243,17 +194,17 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none}
 </style>
 <canvas id="cv"></canvas>
 <div id="vig"></div><div id="hit"></div>
-<div id="hud"><span class="chip" id="hudName"></span><span class="chip" id="hudMp" style="display:none"></span><div id="prog"><i></i></div><span class="chip">₪ <b id="hudMoney">0</b></span><span class="chip">נק׳ <b id="hudPts">0</b></span><button id="bCam" title="החלפת מצלמה (C)">🎥</button><button id="bPause" aria-label="השהיה">⏸</button></div>
+<div id="hud"><span class="chip" id="hudName"></span><span class="chip" id="hudMp" style="display:none"></span><div id="prog"><i></i></div><span id="hudSp"></span><span class="chip hudXp" id="hudXp"><span>דרגה <b id="hudLvl">1</b></span><span class="bar"><i id="hudXpB"></i></span></span><span class="chip">₪ <b id="hudMoney">0</b></span><span class="chip">נק׳ <b id="hudPts">0</b></span><button id="bCam" title="החלפת מצלמה (C)" aria-label="החלפת מצלמה"><span class="ic ic-cam"></span></button><button id="bPause" aria-label="השהיה"><span class="ic ic-pause"></span></button></div>
 <canvas id="mini" width="160" height="160" title="מפה גדולה (M)"></canvas><button id="mapBtn" type="button"><kbd>M</kbd> מפה והשתגרות</button>
 <div id="bigMap"><canvas id="bmCv"></canvas><div class="bmBar"><b>מפת ראש העין</b><span class="bmHint">גוררים כדי לזוז · גלגלת או +/− לזום · M או Esc לסגירה</span><span class="bmSp"></span><button data-z="1" aria-label="זום פנימה">+</button><button data-z="-1" aria-label="זום החוצה">−</button><button data-me>איפה אני</button><button data-tp class="bmTpB">השתגרות</button><button data-tf class="bmTpB">השתגרות לחבר</button><button data-x aria-label="סגירה">✕</button></div><div class="bmPois" id="bmPois"></div><div id="bmTp" role="dialog" aria-live="polite"><b id="bmTpT"></b><div id="bmTpL"></div><div class="bmTpA"><button id="bmTpOk">אישור</button><button id="bmTpNo">ביטול</button></div></div></div>
-<div id="spd"><span id="spdT"></span><b id="spdN">0</b><small>KM/H</small></div>
+<div id="spd"><svg viewBox="0 0 148 148" aria-hidden="true"><defs><linearGradient id="spdG"><stop stop-color="#ffc637"/><stop offset="1" stop-color="#ff7a12"/></linearGradient></defs><circle cx="74" cy="74" r="66"/><circle cx="74" cy="74" r="66"/></svg><span id="spdT"></span><b id="spdN">0</b><small>KM/H</small></div>
 <div id="pops"></div>
 <div id="tt"></div>
 <div id="tc"><div><button data-c="left" aria-label="פנייה שמאלה">◀</button><button data-c="right" aria-label="פנייה ימינה">▶</button></div><div><button data-c="back" aria-label="הישענות אחורה / וילי">↶</button><button data-c="fwd" aria-label="הישענות קדימה">↷</button><button id="bHop" aria-label="הופ">⤒</button><button data-c="brake" aria-label="ברקס">■</button><button data-c="gas" aria-label="גז">▲</button></div></div>
 <div class="ov" id="ovStart"><div class="card"><h2 id="stName"></h2><p id="stDesc" style="margin:0"></p><p class="help" style="color:var(--ink)"><b>W</b> גז · <b>רווח</b> הופ · <b>S</b> ברקס · <b>↑ ↓</b> הישענות (<b>↓</b> על הקרקע = וילי) · <b>← →</b> פניות, באוויר 360 · <b>1–5</b> טריקים · <b>C</b> מצלמה. טריק חייב להיגמר לפני הנחיתה!</p><div class="btns"><button class="pri" id="bStart">יאללה!</button></div></div></div>
-<style>/* חלוניות העולם הפתוח (אירועים, J, אתגרים, קריירה, חבורה) רק בזמן רכיבה: noRide = תפריט, טעינה, מסך פתיחה, השהיה, סיום או מפה גדולה */body.noRide #evp,body.noRide #evb,body.noRide #evr,body.noRide #prgB,body.noRide #prg,body.noRide #prgT,body.noRide #carB,body.noRide #car,body.noRide #carT,body.noRide #socB,body.noRide #soc,body.noRide #socI,body.storyOn #evp,body.storyOn #evb,body.storyOn #evr,body.storyOn #prgB,body.storyOn #prg,body.storyOn #prgT,body.storyOn #carB,body.storyOn #car,body.storyOn #carT,body.storyOn #socB,body.storyOn #soc,body.storyOn #socI,body.shop3 #evp,body.shop3 #evb,body.shop3 #evr,body.shop3 #prgB,body.shop3 #prg,body.shop3 #prgT,body.shop3 #carB,body.shop3 #car,body.shop3 #carT,body.shop3 #socB,body.shop3 #soc,body.shop3 #socI{display:none!important}</style><style>/* תפריט ההשהיה: בלי מפה, השתגרות, מההתחלה ורשימת המקומות (המשתמש ביקש) */#bMapP,#bTpP,#bTfP,#bRestart,#owTp{display:none!important}</style><div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bMapP" style="display:none">מפה גדולה</button><button id="bTpP" class="tpP" style="display:none">השתגרות</button><button id="bTfP" class="tpP" style="display:none">השתגרות לחבר</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div class="btns" id="gfxQ"><span style="opacity:.75">גרפיקה:</span><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><div class="volQ"><label for="vol">ווליום</label><button id="volM" type="button" aria-label="השתקה" aria-pressed="false"></button><input id="vol" type="range" min="0" max="150" step="1" value="100"><output id="volN" for="vol">100%</output></div><div class="btns" id="catQ"><span style="opacity:.75">סאונד:</span><button id="bCat" role="switch" aria-checked="true" title="הסאונד שמתנגן כשיורדים את סט המדרגות בגינת תדהר">אני מסוגלת: פועל</button></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
+<style>/* חלוניות העולם הפתוח (אירועים, J, אתגרים, קריירה, חבורה) רק בזמן רכיבה: noRide = תפריט, טעינה, מסך פתיחה, השהיה, סיום או מפה גדולה */body.noRide #evp,body.noRide #evb,body.noRide #evr,body.noRide #prgB,body.noRide:not(.hubP) #prg,body.noRide #prgT,body.noRide #carB,body.noRide:not(.hubP) #car,body.noRide #carT,body.noRide #socB,body.noRide:not(.hubP) #soc,body.noRide #socI,body.storyOn #evp,body.storyOn #evb,body.storyOn #evr,body.storyOn #prgB,body.storyOn #prg,body.storyOn #prgT,body.storyOn #carB,body.storyOn #car,body.storyOn #carT,body.storyOn #socB,body.storyOn #soc,body.storyOn #socI,body.shop3 #evp,body.shop3 #evb,body.shop3 #evr,body.shop3 #prgB,body.shop3 #prg,body.shop3 #prgT,body.shop3 #carB,body.shop3 #car,body.shop3 #carT,body.shop3 #socB,body.shop3 #soc,body.shop3 #socI{display:none!important}</style><style>/* תפריט ההשהיה: בלי מפה, השתגרות, מההתחלה ורשימת המקומות (המשתמש ביקש) */#bMapP,#bTpP,#bTfP,#bRestart,#owTp{display:none!important}</style><div class="ov" id="ovPause"><div class="card"><h2>הפסקה</h2><div class="btns"><button class="pri" id="bResume">המשך</button><button id="bMapP" style="display:none">מפה גדולה</button><button id="bTpP" class="tpP" style="display:none">השתגרות</button><button id="bTfP" class="tpP" style="display:none">השתגרות לחבר</button><button id="bRestart">מההתחלה</button><button id="bQuit">יציאה</button></div><div id="setBox"><h3>גרפיקה</h3><div class="btns seg" id="gfxQ"><button data-q="auto">אוטומטי (60 FPS)</button><button data-q="high">גבוה</button><button data-q="mid">בינוני</button><button data-q="low">נמוך</button></div><h3>סאונד</h3><div class="volQ"><label for="vol">ווליום</label><button id="volM" type="button" aria-label="השתקה" aria-pressed="false"></button><input id="vol" type="range" min="0" max="150" step="1" value="100"><output id="volN" for="vol">100%</output></div><div class="btns seg" id="catQ"><button id="bCat" role="switch" aria-checked="true" title="הסאונד שמתנגן כשיורדים את סט המדרגות בגינת תדהר">אני מסוגלת: פועל</button></div></div><div class="btns" id="owTp" style="display:none"><button data-sp="0">⟵ לרחבה</button><button data-sp="1">⟵ לראש המדרגות</button><button data-sp="2">⟵ לפאמפ טרק</button></div></div></div>
 <div class="ov" id="ovEnd"><div class="card" id="endCard"></div></div>
-<div id="load"><div><img src="logo.webp" alt="שבילי פשע ראש העין"><span id="loadT">בונה את ראש העין…</span></div></div>
+<div id="load"><div><img src="logo-cut.webp" alt="שבילי פשע ראש העין"><span id="loadT">בונה את ראש העין…</span></div></div>
 </section>
 
 <script type="module">
@@ -2873,7 +2824,8 @@ function roundaboutDress(g,ri,i,fl,mus){const cb=[mat('#1a1b1c',{roughness:.8}),
  if(mus){const q=new THREE.Group();const b=latheY([[0,0],[1.5,0],[1.5,.22],[1.35,.3],[0,.3]],stoneBlocks(mat('#a39473')),30);if(mus!==MUSIC[6])q.add(b);const k=new THREE.Group();mus(k);k.position.y=mus===MUSIC[6]?.2:.3;q.add(k);q.position.y=.15;q.rotation.y=H()*TAU;g.add(q)}}
 let CITY=null;
 let CITY_T=null;/* בניית העולם משנה את הנתונים, לכן כל בנייה מתחילה מעותק נקי */
-async function loadCity(){if(!CITY_T){const r=await fetch('city.json',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);CITY_T=await r.text()}CITY=JSON.parse(CITY_T);return CITY}
+let CITY_F=null;function cityText(){if(CITY_T)return Promise.resolve(CITY_T);return CITY_F=CITY_F||(async()=>{const r=await fetch('city.json',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return CITY_T=await r.text()})().finally(()=>{CITY_F=null})}
+async function loadCity(){await cityText();CITY=JSON.parse(CITY_T);return CITY}
 const CITY_H0=125.6;// גובה המזרקות מעל פני הים
 MAPS.city={
  id:'city',name:'ראש העין',
@@ -4373,7 +4325,8 @@ function bmDraw(){if(!BM.open)return;const cv=$('#bmCv'),dpr=Math.min(2,devicePi
  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,mz=e.clientY-r.top-r.height/2,wx=BM.cx+mx/BM.s,wz=BM.cz+mz/BM.s;BM.s=clamp(BM.s*Math.pow(1.0015,-e.deltaY),.08,6);BM.cx=wx-mx/BM.s;BM.cz=wz-mz/BM.s;bmDraw()},{passive:false});
  document.querySelectorAll('.bmBar button').forEach(b=>b.onclick=()=>{if(b.dataset.z){BM.s=clamp(BM.s*(b.dataset.z==='1'?1.5:1/1.5),.08,6);bmDraw()}else if(b.hasAttribute('data-me')){BM.cx=G.x;BM.cz=G.z;bmDraw()}else if(b.hasAttribute('data-tp'))tpMode(BM.mode==='pick'?null:'pick');else if(b.hasAttribute('data-tf'))tpMode(BM.mode==='friend'?null:'friend');else bmOpen(false)});
  $('#mini').addEventListener('click',()=>bmOpen(true));$('#mapBtn').onclick=e=>{e.currentTarget.blur();bmOpen(true)};for(const[b,m]of[['#bMapP',null],['#bTpP','pick'],['#bTfP','friend']])$(b).onclick=()=>{pause(false);bmOpen(true);if(m)tpMode(m)};addEventListener('resize',()=>bmDraw())}
-const MMV=new THREE.Vector3();function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textContent=S.money;$('#spdN').textContent=Math.round(Math.abs(o.v)*3.6);$('#spdT').textContent=o.wheT>.3?`${o.wheG?'וילי':'מנואל'} ${o.wheT.toFixed(1)}`:o.noseT>.3?`נוז מנואל ${o.noseT.toFixed(1)}`:'';
+/* מד מהירות ופס XP: מתעדכנים רק כשהערך משתנה (60 קמ"ש = מד מלא) */let HGK=-1,HGX=-1;function hudGauge(k){if(k!==HGK){HGK=k;$('#spdN').textContent=k;$('#spd').style.setProperty('--v',Math.min(1,k/60).toFixed(3))}if(S.xp!==HGX){HGX=S.xp;const l=lvlOf(S.xp),a=need(l),b=need(l+1);$('#hudLvl').textContent=l;$('#hudXpB').style.width=(l>=20?100:Math.min(100,(S.xp-a)/(b-a)*100))+'%'}}
+const MMV=new THREE.Vector3();function owHud(){const o=G;$('#hudPts').textContent=o.pts;$('#hudMoney').textContent=S.money;hudGauge(Math.round(Math.abs(o.v)*3.6));$('#spdT').textContent=o.wheT>.3?`${o.wheG?'וילי':'מנואל'} ${o.wheT.toFixed(1)}`:o.noseT>.3?`נוז מנואל ${o.noseT.toFixed(1)}`:'';
  const c=$('#mini'),x=c.getContext('2d'),W=o.W,T=W.miniT||{x0:-110,z0:-110,s:1},Z=MAP.id==='pump'?2.6:MAP.id==='city'?1.1:1.4;x.clearRect(0,0,c.width,c.height);x.save();x.beginPath();x.arc(80,80,78,0,TAU);x.clip();
  x.translate(80,80);{let h=o.psi;if(cam){const d=cam.getWorldDirection(MMV);if(d.x*d.x+d.z*d.z>1e-4)h=Math.atan2(d.x,-d.z)}x.rotate(-h)}x.drawImage(W.mini,-(o.x-T.x0)/T.s*Z,-(o.z-T.z0)/T.s*Z,W.mini.width*Z,W.mini.height*Z);const Zm=Z/T.s;
  x.fillStyle='#fff';for(const p of W.people){const dx=(p.x-o.x)*Zm,dz=(p.z-o.z)*Zm;if(dx*dx+dz*dz<6400)x.fillRect(dx-1,dz-1,2.5,2.5)}
@@ -4426,48 +4379,7 @@ function bikeThumb(B){
  TR.r.render(TR.sc,TR.cm);const url=TR.r.domElement.toDataURL('image/png');TR.sc.remove(bm.group);bm.dispose();
  return THUMBS[B.id]=url;
 }
-let HR=null;
-function heroInit(){
- const cv=$('#heroCv'),r=newRenderer(cv),sc=new THREE.Scene(),th=THEMES[0];
- sc.environment=envFor(r,0);sc.environmentIntensity=.9;
- const fogC=new THREE.Color(th.sky[1]).lerp(new THREE.Color(th.sky[0]),.2);sc.fog=new THREE.Fog(fogC,18,120);
- const sky=skyMesh(0,400);sc.add(sky);
- sc.add(new THREE.HemisphereLight('#cfe6ff','#55643a',.9));
- const sun=new THREE.DirectionalLight('#fff0d0',3.2);sun.position.set(5,8,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const c2=sun.shadow.camera;c2.left=c2.bottom=-4;c2.right=c2.top=4;sun.shadow.bias=-.0004;sc.add(sun);
- // קרקע
- const g=new THREE.PlaneGeometry(300,300,120,120);g.rotateX(-Math.PI/2);const p=g.attributes.position,cl=new Float32Array(p.count*3),uv=g.attributes.uv;
- const cD=new THREE.Color(th.dirt),cG=new THREE.Color(th.grass),cc=new THREE.Color();
- for(let i=0;i<p.count;i++){const X=p.getX(i),Z=p.getZ(i),d=Math.hypot(X,Z*1.4),trail=Math.abs(Z+X*.15);const y=ss(4,80,d)*12*(fbm(X*.03,Z*.03)+.2)+(vnoise(X*.6,Z*.6)-.5)*.08*ss(1.5,4,trail);p.setY(i,y);
-  const n=fbm(X*.15,Z*.15);cc.copy(cD).multiplyScalar(.85+vnoise(X,Z)*.3).lerp(cG.clone().multiplyScalar(.7+n*.5),ss(.9,2.2,trail+(n-.45)*2));cl[i*3]=cc.r;cl[i*3+1]=cc.g;cl[i*3+2]=cc.b;uv.setXY(i,X*.3,Z*.3)}
- g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.computeVertexNormals();const gm=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:grainTex(),roughness:.95}));gm.receiveShadow=true;sc.add(gm);
- const G3=geos(),R1=rng(42),pine=[],broad=[],grass=[];const tc=new THREE.Color(th.tree),lc=new THREE.Color(T3[0].leaf);
- for(let i=0;i<260;i++){const a=R1()*TAU,d=9+Math.pow(R1(),.8)*70,X=Math.cos(a)*d,Z=Math.sin(a)*d-6;if(Math.abs(Z+X*.15)<3)continue;const s=.8+R1()*.7,o={x:X,y:ss(4,80,Math.hypot(X,Z*1.4))*12*(fbm(X*.03,Z*.03)+.2)-.1,z:Z,sx:s,sy:s,ry:R1()*TAU};
-  if(R1()<.55)pine.push({...o,c:tc.clone().multiplyScalar(.75+R1()*.5)});else broad.push({...o,c:lc.clone().multiplyScalar(.8+R1()*.4)})}
- for(let i=0;i<1600;i++){const X=(R1()*2-1)*16,Z=(R1()*2-1)*12;if(Math.abs(Z+X*.15)<1.3)continue;const s=.35+R1()*.5;grass.push({x:X,y:-.02,z:Z,sx:s,sy:s,ry:R1()*TAU,c:cG.clone().multiplyScalar(.65+R1()*.6)})}
- const wood=mat('#fff',{roughness:.9}),leaf=mat('#fff',{roughness:.85,flatShading:true}),tcB=new THREE.Color('#4a3527');
- sc.add(instanced(G3.pineTrunk,wood,pine.map(t=>({...t,c:tcB})),true),instanced(G3.pineCrown,leaf,pine,true),instanced(G3.broadTrunk,wood,broad.map(t=>({...t,c:tcB})),true),instanced(G3.broadCrown,leaf,broad,true),instanced(G3.grass,mat('#fff',{side:THREE.DoubleSide}),grass,false));
- const hold=new THREE.Group();hold.position.y=.56;sc.add(hold);
- const cm=new THREE.PerspectiveCamera(30,2,.1,1000);
- HR={r,sc,cm,hold,sky,bm:{},cur:null,t:0,last:0,raf:0};
-}
-function heroStart(){if(!HR)heroInit();if(!HR.raf){HR.last=performance.now();HR.raf=requestAnimationFrame(heroFrame)}}
-function heroFrame(now){
- if(!$('#hub').classList.contains('on')){HR.raf=0;return}
- const dt=Math.min(.05,(now-HR.last)/1000);HR.last=now;HR.t+=dt;
- const cv=HR.r.domElement,w=cv.clientWidth,h=cv.clientHeight;
- if(w&&h){
-  if(cv.width!==Math.round(w*HR.r.getPixelRatio())||cv.height!==Math.round(h*HR.r.getPixelRatio()))HR.r.setSize(w,h,false);
-  const B=curBike();if(HR.cur!==B.id){if(HR.cur)HR.hold.remove(HR.bm[HR.cur].group);HR.bm[B.id]=HR.bm[B.id]||makeBike(B);HR.hold.add(HR.bm[B.id].group);HR.cur=B.id}
-  const bm=HR.bm[B.id];HR.spin=(HR.spin||0)+dt*1.1;bm.update({spin:[HR.spin,HR.spin],crank:HR.t*.9,whip:0,C:curCond()});
-  HR.hold.rotation.y=-.55+Math.sin(HR.t*.25)*.5;
-  const wide=w>760;HR.cm.aspect=w/h;HR.cm.fov=wide?30:38;
-  const a=HR.t*.05;HR.cm.position.set(Math.sin(a)*.4+(wide?-.2:0),1.05,4.1);HR.cm.lookAt(0,.45,0);
-  if(wide)HR.cm.setViewOffset(w,h,w*(w<1100?.24:.16),0,w,h);else HR.cm.clearViewOffset();
-  HR.cm.updateProjectionMatrix();HR.sky.position.copy(HR.cm.position);
-  HR.r.render(HR.sc,HR.cm);
- }
- HR.raf=requestAnimationFrame(heroFrame);
-}
+/* סצנת התפריט: menu3d.js. התפריט עצמו: menu.js */let HUBUI=null,H3D=null;const heroStart=()=>{if(H3D)H3D.start()};
 
 /* ---------- screens ---------- */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
@@ -4477,7 +4389,7 @@ function terrainSvg(L){const T=build(L),P=T.P.filter(p=>p[0]>=0);const xs=T.fini
 function renderHub(){
  const lv=lvlOf(S.xp);
  $('#hMoney').textContent=S.money;$('#hLvl').textContent=lv;
- const a=need(lv),b=need(lv+1);$('#hXp').style.width=Math.min(100,(S.xp-a)/(b-a)*100)+'%';$('#hXpT').textContent=`${S.xp-a} / ${b-a} XP לדרגה ${lv+1}`;
+ const a=need(lv),b=need(lv+1);$('#hXp').style.width=Math.min(100,(S.xp-a)/(b-a)*100)+'%';$('#hXpT').textContent=`${S.xp-a} / ${b-a} XP`;
  if($('#lvls'))$('#lvls').innerHTML=LEVELS.map((L,i)=>{const u=unlocked(i),d=S.done[L.id];return`<div class="lc glass ${u?'':'lock'}"><div class="th">${terrainSvg(L)}<span class="num">${i+1}</span></div><h4>${esc(L.name)}</h4><p>${esc(L.desc)}</p><div class="meta"><span>פרס ${L.reward} ₪</span>${d?`<span class="done">✓ שיא ${d.best}</span>`:''}</div>${u?`<button class="${d?'':'pri'}" data-l="${i}">${d?'שחק שוב':'שחק'}</button>`:`<button disabled>${lv<L.lvl?`נפתח בדרגה ${L.lvl}`:'סיים את השלב הקודם'}</button>`}</div>`}).join('');
  const B=curBike(),C=curCond(),iss=issues(C);
  const st=(n,v,mx)=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.round(v/mx*100)}%;background:linear-gradient(90deg,var(--dirt),var(--dirt2))"></i></div><span></span></div>`;
@@ -4491,13 +4403,13 @@ function renderHub(){
  $('#bikeTag').innerHTML=`רוכב על <b>${esc(B.name)}</b> · ${esc(B.type)}`;
  $('#yoCard').innerHTML=`${$('#yoSvg').outerHTML.replace('id="yoSvg"','').replace(/id="m[AB]"/g,'')}<div><h3 style="font-size:20px">החנות של יואל</h3><p style="margin:4px 0 8px;color:var(--mute);font-size:15px">${iss.length?esc('"'+iss[0]+'"'):'קנייה, תיקונים וקצת חפירות.'}</p><button class="${iss.length?'pri':''}">כניסה לחנות</button></div>`;
  $('#tricks').innerHTML=TRICKS.map(t=>`<li class="${lv>=t.lvl?'':'off'}"><span>${t.key?`<kbd>${t.key}</kbd> `:t.spin?'<kbd>← →</kbd> ':'<kbd>↑ ↓</kbd> '}${esc(t.name)}</span><span>${lv>=t.lvl?t.pts+' נק׳':'דרגה '+t.lvl}</span></li>`).join('');
- try{heroStart()}catch(e){console.error(e)}
+ if(HUBUI)HUBUI.refresh();try{heroStart()}catch(e){console.error(e)}
 }
 $('#bikeBox').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(b){S.cur=b.dataset.b;save();renderHub()}});
 $('#yoCard').onclick=()=>openShop();// כולם באותו עולם: גם הכפתורים של פאמפ ושפיר נכנסים למפת העיר, בנקודה המתאימה
 /* בעולם הפתוח כולם רואים את כולם, ולכן חייבים לבחור שם לפני שנכנסים */
 const nameOk=()=>!!(MP.name||'').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'');let owWant=null;
-const owGo=si=>{/* תמיד יוצאים מהסטורי לפני העולם הפתוח, אחרת המפה וההשתגרות נשארות מוסתרות */if(inStory())STORY.exit();document.body.classList.remove('storyOn');if(nameOk()){startOW('city',si);return}owWant=si;const i=$('#mpName'),e=$('#mpNeed');e.textContent='קודם בוחרים שם, ואז נכנסים לעולם הפתוח';i.classList.remove('need');void i.offsetWidth;i.classList.add('need');i.setAttribute('aria-invalid','true');i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})};
+const owGo=si=>{/* תמיד יוצאים מהסטורי לפני העולם הפתוח, אחרת המפה וההשתגרות נשארות מוסתרות */if(inStory())STORY.exit();document.body.classList.remove('storyOn');if(nameOk()){startOW('city',si);return}owWant=si;if(HUBUI)HUBUI.open('hpFriends');const i=$('#mpName'),e=$('#mpNeed');e.textContent='קודם בוחרים שם, ואז נכנסים לעולם הפתוח';i.classList.remove('need');void i.offsetWidth;i.classList.add('need');i.setAttribute('aria-invalid','true');i.scrollIntoView({block:'center',behavior:'smooth'});i.focus({preventScroll:true})};
 $('#mpName').addEventListener('input',()=>{if(nameOk()){$('#mpNeed').textContent='';$('#mpName').classList.remove('need');$('#mpName').removeAttribute('aria-invalid')}});
 $('#mpName').addEventListener('keydown',e=>{if(e.key==='Enter'&&owWant!==null&&nameOk()){const w=owWant;owWant=null;owGo(w)}});
 $('#bShop').onclick=()=>openShop();
@@ -4551,7 +4463,7 @@ function fixMenu(){
 function buyMenu(){
  const lv=lvlOf(S.xp);
  say(S.haggle?'ההנחה שסגרנו עדיין בתוקף, 10% על אופניים הבאים. תבחר.':'תראה מה יש לי על הרצפה השבוע...',[...(!S.haggle?[['יואל, תוריד לי קצת במחיר?',haggle]]:[]),...main().filter(o=>o[1]!==buyMenu)]);
- $('#panel').innerHTML=`<h3 style="margin-bottom:12px">אופניים למכירה</h3><div class="pgrid">${BIKES.map(B=>{const own=S.owned.includes(B.id),p=Math.round(price(B.price)*(S.haggle?.9:1));let img='';try{img=bikeThumb(B)}catch(e){}return`<div class="pc">${img?`<img src="${img}" alt="${esc(B.name)}">`:''}<h4>${esc(B.name)}</h4><small style="color:#d9c7b0">${B.type}</small><p>${esc(B.desc)}</p><div class="price">${own?'שלך':B.price?(p<B.price?`<s>${B.price}</s>`:'')+p+' ₪':'חינם'}</div>${own?`<button data-sel="${B.id}" ${S.cur===B.id?'disabled':''}>${S.cur===B.id?'רוכב עליהם עכשיו':'לרכוב עליהם'}</button>`:lv<B.lvl?`<button disabled>נפתח בדרגה ${B.lvl}</button>`:`<button class="pri" data-buy="${B.id}" ${S.money<p?'disabled':''}>קנה</button>`}</div>`}).join('')}</div>`;
+ $('#panel').innerHTML=`<h3 style="margin-bottom:12px">אופניים למכירה</h3><div class="pgrid">${BIKES.map(B=>{const own=S.owned.includes(B.id),p=Math.round(price(B.price)*(S.haggle?.9:1));let img='';try{img=bikeThumb(B)}catch(e){}return`<div class="pc">${img?`<img src="${img}" alt="${esc(B.name)}">`:''}<h4>${esc(B.name)}</h4><small style="color:#d9c7b0">${B.type}</small><p>${esc(B.desc)}</p><div class="stt">${[['מהירות',B.speed,560],['תאוצה',B.accel,1100],['בולמים',B.impact,1050]].map(([n,v,m])=>`<span>${n}<i style="--w:${Math.min(100,Math.round(v/m*100))}%"></i></span>`).join('')}</div><div class="price">${own?'שלך':B.price?(p<B.price?`<s>${B.price}</s>`:'')+p+' ₪':'חינם'}</div>${own?`<button data-sel="${B.id}" ${S.cur===B.id?'disabled':''}>${S.cur===B.id?'רוכב עליהם עכשיו':'לרכוב עליהם'}</button>`:lv<B.lvl?`<button disabled>נפתח בדרגה ${B.lvl}</button>`:`<button class="pri" data-buy="${B.id}" ${S.money<p?'disabled':''}>קנה</button>`}</div>`}).join('')}</div>`;
 }
 $('#panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -4588,8 +4500,9 @@ const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots
 const spawnGhost=(B,col,name)=>{const bm=makeBike(B),rd=makeRider(col),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag}};
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
 /* noRide מתעדכן מיד (לפני הציור) בכל פתיחה/סגירה של מסך */const rideUI=()=>{const on=i=>$('#'+i).classList.contains('on');document.body.classList.toggle('noRide',!on('play')||['load','ovStart','ovPause','ovEnd','bigMap'].some(on))};{const mo=new MutationObserver(rideUI);['play','load','ovStart','ovPause','ovEnd','bigMap'].forEach(i=>mo.observe($('#'+i),{attributes:true,attributeFilter:['class']}));rideUI()}
-const API={riding:()=>!document.body.classList.contains('noRide'),QUAL,PP,CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,inStory:()=>inStory(),mpFrame,curBike,GAME_BIKES,curCond,ac,
+const API={riding:()=>!document.body.classList.contains('noRide'),QUAL,PP,CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,inStory:()=>inStory(),mpFrame,curBike,GAME_BIKES,curCond,ac,cityText,newRenderer,vnoise,dm,wildSet,treeSet,ROCK,WIND,loadPeople,loadHands,TRICKS,need,lvlOf,PRH,CRH,SOH,MP_CODE,get story(){return STORY},
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get OUT(){return OUT},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
+import('./menu3d.js').then(m=>{H3D=m.default(API);return import('./menu.js')}).then(m=>{HUBUI=m.default(API,EVH,H3D);if($('#hub').classList.contains('on')){HUBUI.refresh();heroStart()}}).catch(e=>console.error('menu',e));
 import('./update.js').catch(e=>console.error('update',e));
 import('./story.js').then(m=>{STORY=m.default(API)}).catch(e=>console.error('story',e));
 import('./events.js').then(m=>m.default(API,EVH)).catch(e=>console.error('events',e));
