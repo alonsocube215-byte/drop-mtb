@@ -48,6 +48,94 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
     if (o.rails) for (const s of [-1, 1]) tube(L, [r[1] + .15, roof + .05, s * W * .37], [f[1] - .25, roof + .05, s * W * .37], .018, '#2b2d30');
     return { geo: mergeGeo(L), len, wid: W, wb, R, wz: W / 2 - .13, ww: .22 };
   };
+  /* ---------- מרכב מעוגל: טבעות חתך לאורך הרכב, והפרטים (שמשות, מרווחי דלתות, פנסים, שבכה) מצוירים בטקסטורה לפי הטלה מהצד/מלפנים/מאחור/מלמעלה ---------- */
+  const mono = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]); return x => { if (x <= P[0][0]) return P[0][1]; for (let i = 0; i < n - 1; i++) if (x <= P[i + 1][0]) { const h = P[i + 1][0] - P[i][0], s = (x - P[i][0]) / h, a = s * s, b = a * s; return P[i][1] * (2 * b - 3 * a + 1) + h * m[i] * (b - 2 * a + s) + P[i + 1][1] * (3 * a - 2 * b) + h * m[i + 1] * (b - a); } return P[n - 1][1]; }; };
+  const SPEC = [];
+  const shell = o => {
+    const { L: len, W, hood, belt, f, r, roof, wb, R, sus = 0 } = o, hl = len / 2, ax = wb / 2, y0 = .23 + sus, Ra = R + .05, md = (r[1] + f[1]) / 2, H = W / 2, ty = SPEC.length;
+    const nk = r[0] + hl > .5; /* תא מטען בולט (סדאן) */
+    const top = mono([[-hl, .7 + sus], [-hl + .02, .8 + sus], ...(nk ? [[-hl + .07, belt - .07], [-hl + .2, belt - .015], [r[0] - .04, belt + .01]] : [[-hl + .05, belt - .05]]), [r[0] + (nk ? .06 : .03), belt + .04], [r[1] - .02, roof - .085], [r[1] + .22, roof - .022], [md, roof], [f[1] - .16, roof - .022], [f[1] + .02, roof - .085], [f[0] - .02, belt + .0], [f[0] + .12, hood + .015], [f[0] + (hl - f[0]) * .5, hood - .03], [hl - .3, hood - .1], [hl - .12, hood - .2], [hl - .035, hood - .32], [hl, .54 + sus]].filter((p, i, a) => !i || p[0] > a[i - 1][0] + .004));
+    const bot = x => { for (const c of [ax, -ax]) { const d = Math.abs(x - c); if (d < Ra) return R + Math.sqrt(Ra * Ra - d * d); } return x > hl - .25 ? y0 + .02 : y0; };
+    const plan = x => { const t = x / hl; return t > .55 ? 1 - .17 * ((t - .55) / .45) ** 2.7 : t < -.6 ? 1 - .1 * ((-t - .6) / .4) ** 2.6 : 1; };
+    const hw = (x, y) => { let k; if (y < .64 + sus) k = 1 - .06 * ((.64 + sus - y) / .4) ** 2; else if (y <= belt) k = 1 - .035 * ((y - .64 - sus) / (belt - .64 - sus)) ** 2; else k = .965 - .012 - (y - belt) / (roof - belt) * .2 * (o.box || 1); let z = H * k * plan(x); for (const c of [ax, -ax]) z += .02 * Math.exp(-(((x - c) / (Ra * 1.1)) ** 2) * 1.2 - ((y - R * 1.5) / .3) ** 2); return z; };
+    const X = new Set(); for (let i = 0; i <= 44; i++) X.add(+(-hl * Math.cos(i / 44 * Math.PI) * .45 + (-hl + len * i / 44) * .55).toFixed(3)); for (const c of [ax, -ax]) for (let i = 0; i <= 8; i++) X.add(+(c - Ra * Math.cos(i / 8 * Math.PI) * (i % 8 ? 1 : 1.004)).toFixed(3)); for (const x of [f[0], f[1], r[0], r[1]]) X.add(+x.toFixed(3));
+    const xs = [...X].sort((a, b) => a - b).filter((x, i, a) => !i || x - a[i - 1] > .012), P = [], I = [], half = 19, M = half * 2 - 1;
+    for (const x of xs) {
+      const yt = top(x), yb = Math.min(bot(x), yt - .06), rc = Math.min(.075, (yt - yb) * .3), ys = yt - rc, yl = Math.min(belt, ys), S = [];
+      for (let i = 0; i <= 6; i++) { const y = yb + (yl - yb) * i / 6; S.push([y, hw(x, y)]); }
+      for (let i = 1; i <= 5; i++) { const y = yl + (ys - yl) * i / 5; S.push([y, hw(x, y)]); }
+      const ze = hw(x, ys); for (const a of [.45, .95, 1.35]) S.push([ys + Math.sin(a) * rc, ze - (1 - Math.cos(a)) * rc * 1.3]);
+      const zc = ze - rc * 1.35; for (const q of [.75, .5, .25, 0]) S.push([yt + (yt > belt + .1 ? .035 : .03) * (1 - q * q) * plan(x), zc * q]);
+      for (let j = 0; j < M; j++) { const k = j < half ? j : M - 1 - j, s = S[k]; P.push(x, s[0], j < half ? s[1] : -s[1]); }
+    }
+    const N = xs.length; for (let i = 0; i < N - 1; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    for (const e of [0, N - 1]) for (let j = 0; j < half - 1; j++) { const a = e * M + j, b = e * M + M - 1 - j; if (e) I.push(a, b, a + 1, b, b - 1, a + 1); else I.push(a, a + 1, b, b, a + 1, b - 1); }
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); g = g.toNonIndexed(); tint(g, '#fff', 8); { const u = g.attributes.uv.array; for (let i = 1; i < u.length; i += 2) u[i] = ty; }
+    SPEC.push(Object.assign({ hl, H, ax, y0, Ra, nk, md, top, hw }, o));
+    const L = [g], zs = (x, y) => hw(x, y);
+    for (const s of [-1, 1]) {
+      const mx = f[0] - .12, mz = zs(mx, belt + .05); rbox(L, .15, .135, .2, .05, '#fff', mx, belt + .1, s * (mz + .15), 1); box(L, .012, .1, .16, '#2a3238', mx - .078, belt + .1, s * (mz + .15), 6); box(L, .05, .03, .12, K, mx + .01, belt + .045, s * (mz + .04));
+      for (const x of [ax, -ax]) disc(L, R + .045, .24, '#050606', x, R, s * (H - .19), 18);
+      for (const x of [o.bp + .17, o.bp2 + .17]) rbox(L, .19, .028, .03, .012, o.kh ? '#1a1b1c' : '#fff', x, belt - .13, s * (zs(x, belt - .13) + .012), o.kh ? 0 : 1);
+    }
+    box(L, len * .88, .12, W * .74, '#070808', 0, y0 + .07, 0);
+    box(L, .02, .11, .52, '#b79a1c', hl + .012, .43 + sus, 0); box(L, .02, .11, .52, '#b79a1c', -hl - (nk ? .01 : .012), nk ? .74 : .72 + sus, 0);
+    if (o.rails) for (const s of [-1, 1]) { tube(L, [r[1] + .2, roof + .045, s * W * .34], [f[1] - .3, roof + .045, s * W * .34], .016, '#2b2d30'); for (const x of [r[1] + .22, f[1] - .32]) box(L, .08, .05, .03, '#2b2d30', x, roof + .02, s * W * .34); }
+    rbox(L, .12, .05, .03, .012, K, r[1] + .28, roof + .055, 0, 0);
+    if (!nk) rbox(L, .2, .03, W * .62, .012, '#fff', r[1] - .03, roof - .045, 0, 1);
+    return { geo: mergeGeo(L), len, wid: W, wb, R, wz: H - .135, ww: .22 };
+  };
+  /* ציור הפרטים. ערוצים: R=צבע הרכב, G=בהירות, B=זכוכית, A=פנס (בהירות מעל .8 בפנס = איתות) */
+  let CARTX = null; const carTex = () => {
+    if (CARTX) return CARTX; const w = 1024, h = 512, n = SPEC.length, out = new Uint8Array(w * h * 4 * n * 3), mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); }, x = mk(), q = mk();
+    const PNT = v => `rgb(255,${v},0)`, BLK = v => `rgb(0,${v},0)`, GLS = v => `rgb(0,${v},255)`;
+    const poly = (c, P, fill, st, lw, rd = .03) => { c.beginPath(); const m = P.length; for (let i = 0; i < m; i++) { const a = P[i], b = P[(i + 1) % m], z = P[(i + m - 1) % m]; const l1 = Math.hypot(a[0] - z[0], a[1] - z[1]), l2 = Math.hypot(b[0] - a[0], b[1] - a[1]), r1 = Math.min(rd, l1 * .45), r2 = Math.min(rd, l2 * .45), s = [a[0] + (z[0] - a[0]) / l1 * r1, a[1] + (z[1] - a[1]) / l1 * r1], e = [a[0] + (b[0] - a[0]) / l2 * r2, a[1] + (b[1] - a[1]) / l2 * r2]; i ? c.lineTo(...s) : c.moveTo(...s); c.quadraticCurveTo(a[0], a[1], ...e); } c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (st) { c.strokeStyle = st; c.lineWidth = lw; c.stroke(); } };
+    const line = (P, st, lw) => { x.strokeStyle = st; x.lineWidth = lw; x.lineJoin = 'round'; x.beginPath(); P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.stroke(); };
+    const gap = P => { line(P, PNT(120), .022); line(P, BLK(10), .009); line(P.map(([a, b]) => [a + .009, b]), PNT(255), .004); };
+    const lens = P => { poly(x, P, BLK(150), BLK(18), .014, .035); poly(q, P, '#fff', 0, 0, .035); };
+    const amb = P => { poly(x, P, BLK(235), 0, 0, .012); poly(q, P, '#fff', 0, 0, .012); };
+    const view = (l, sx, ox, sy, f) => { for (const c of [x, q]) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = c === x ? PNT(225) : '#000'; c.fillRect(0, 0, w, h); c.setTransform(sx, 0, 0, sy, ox, 0); } f(); const a = x.getImageData(0, 0, w, h).data, b = q.getImageData(0, 0, w, h).data, o = l * w * h * 4; for (let i = 0; i < a.length; i += 4) { out[o + i] = a[i]; out[o + i + 1] = a[i + 1]; out[o + i + 2] = a[i + 2]; out[o + i + 3] = b[i]; } };
+    SPEC.forEach((o, k) => {
+      const { hl, H, hood, belt, f, r, roof, ax, R, y0, Ra, nk, md, sus = 0, bp, bp2, rails, top, van } = o, SY = h / 2, SX = w / (2 * hl + .1);
+      const shadeV = () => { const g = x.createLinearGradient(0, y0, 0, belt); g.addColorStop(0, PNT(120)); g.addColorStop(.25, PNT(200)); g.addColorStop(1, PNT(232)); x.fillStyle = g; x.fillRect(-4, 0, 8, belt); };
+      const speck = (n, y1) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(110,130,0,${.05 + Math.random() * .1})`; x.fillRect((Math.random() - .5) * 2 * hl, y0 + Math.random() ** 2 * (y1 - y0), .01 + Math.random() * .03, .006); } };
+      /* צד */
+      view(k * 3, SX, w / 2, SY, () => {
+        shadeV(); const lo = y0 + (rails ? .17 : .09); x.fillStyle = BLK(26); x.fillRect(-hl, 0, 2 * hl, lo); if (rails) for (const c of [ax, -ax]) { x.strokeStyle = BLK(26); x.lineWidth = .1; x.beginPath(); x.arc(c, R, Ra + .035, 0, 7); x.stroke(); } for (const c of [ax, -ax]) { x.strokeStyle = BLK(8); x.lineWidth = .022; x.beginPath(); x.arc(c, R, Ra + .006, 0, 7); x.stroke(); x.strokeStyle = PNT(255); x.lineWidth = .008; if (!rails) { x.beginPath(); x.arc(c, R, Ra + .024, 0, 7); x.stroke(); } }
+        const cl = belt - .17, g = x.createLinearGradient(0, cl - .1, 0, cl + .012); g.addColorStop(0, 'rgba(255,120,0,0)'); g.addColorStop(.9, 'rgba(255,120,0,.55)'); g.addColorStop(1, 'rgba(255,255,0,.7)'); x.fillStyle = g; x.beginPath(); x.moveTo(-hl + .2, cl + .02); x.lineTo(f[0] + .5, cl - .06); x.lineTo(f[0] + .5, cl - .16); x.lineTo(-hl + .2, cl - .1); x.fill();
+        const tl = roof - .1, D = [[f[0] - .16, belt + .03], [f[1] - .04, tl - .02], [md, tl + .02], [r[1] + .12, tl], [r[0] + (nk ? .42 : .3), belt + .045]]; poly(x, D, GLS(14), BLK(9), .035, .05);
+        x.save(); poly(x, D, 0, 0, 0, .05); x.clip(); for (const c of [bp + .24, bp2 + .3]) { x.fillStyle = GLS(34); x.beginPath(); x.ellipse(c, belt + .19, .1, .085, 0, 0, 7); x.fill(); x.fillRect(c - .16, belt - .1, .28, .2); } const sg = x.createLinearGradient(0, belt, 0, roof); sg.addColorStop(0, 'rgba(0,60,255,.18)'); sg.addColorStop(1, 'rgba(0,0,255,.3)'); x.fillStyle = sg; x.fillRect(-hl, belt, 2 * hl, 1); x.fillStyle = BLK(9); x.fillRect(bp - .05, belt, .1, 1); x.fillRect(bp2 - .035, belt, .06, 1); if (van) { x.fillStyle = PNT(225); x.fillRect(-hl, belt, bp2 + hl - .04, 1); } x.restore();
+        const db = y0 + .13, re = Math.max(-ax + Ra + .02, bp2 - .05); gap([[f[0] - .1, belt + .02], [f[0] - .08, belt - .22], [f[0] - .13, db]]); gap([[bp, belt + .02], [bp, db]]); gap([[bp2 - .02, belt + .02], [bp2 - .01, belt - .16], [re, R + Ra * .9], [re + .02, db]]); gap([[f[0] - .13, db], [re + .02, db]]); if (van) line([[bp2, belt - .2], [-hl + .1, belt - .2]], BLK(14), .018);
+        gap([[f[0] + .02, hood - .05], [hl - .34, hood - .2]]); gap([[hl - .3, hood - .26], [hl - .32, R + Ra * .6]]); gap([[-hl + .34, belt - .3], [-hl + .3, R + Ra * .6]]); x.strokeStyle = PNT(110); x.lineWidth = .008; x.beginPath(); x.arc(-ax - .02, belt - .2, .075, 0, 7); x.stroke();
+        lens([[hl + .1, hood - .37], [hl + .1, hood - .2], [hl - .24, hood - .17], [hl - .4, hood - .19], [hl - .2, hood - .32]]); amb([[hl - .36, hood - .2], [hl - .3, hood - .19], [hl - .2, hood - .29], [hl - .25, hood - .28]]);
+        const ta = o.tall ? [[-hl - .1, .86 + sus], [-hl - .1, belt + .28], [-hl + .12, belt + .26], [-hl + .17, .88 + sus]] : [[-hl - .1, belt - .26], [-hl - .1, belt - .06], [-hl + .3, belt - .08], [-hl + .22, belt - .22]]; lens(ta); speck(160, .7);
+      });
+      /* חזית (שמאל) ואחור (ימין) */
+      view(k * 3 + 1, w / 2 / (2 * H + .1), w / 4, SY, () => {
+        const half = (off, fn) => { for (const c of [x, q]) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(off * w / 2, 0, w / 2, h); c.clip(); c.setTransform(w / 2 / (2 * H + .1), 0, 0, SY, w / 4 + off * w / 2, 0); } fn(); x.restore(); q.restore(); };
+        half(0, () => {
+          shadeV(); const gy = .5 + sus, gt = hood - .24;
+          poly(x, [[-.6 * H, gy - .02], [-.66 * H, gt - .04], [-.4 * H, gt + .02], [.4 * H, gt + .02], [.66 * H, gt - .04], [.6 * H, gy - .02]], BLK(9), BLK(70), .014, .05); x.save(); poly(x, [[-.6 * H, gy - .02], [-.66 * H, gt - .04], [-.4 * H, gt + .02], [.4 * H, gt + .02], [.66 * H, gt - .04], [.6 * H, gy - .02]], 0, 0, 0, .05); x.clip(); for (let y = gy; y < gt; y += .032) { x.fillStyle = BLK(38); x.fillRect(-H, y, 2 * H, .01); } x.restore(); x.fillStyle = BLK(190); x.beginPath(); x.arc(0, (gy + gt) / 2 + .04, .05, 0, 7); x.fill(); x.fillStyle = BLK(40); x.beginPath(); x.arc(0, (gy + gt) / 2 + .04, .034, 0, 7); x.fill(); x.fillStyle = BLK(190); x.fillRect(-.036, (gy + gt) / 2 + .034, .072, .012);
+          x.fillStyle = BLK(24); x.fillRect(-2, 0, 4, y0 + .08); poly(x, [[-.72 * H, y0 + .04], [-.62 * H, y0 + .19], [.62 * H, y0 + .19], [.72 * H, y0 + .04]], BLK(7), BLK(30), .012, .03);
+          for (const s of [-1, 1]) { lens([[s * .5 * H, hood - .33], [s * .52 * H, hood - .23], [s * .8 * H, hood - .17], [s * 1.1 * H, hood - .16], [s * 1.1 * H, hood - .34], [s * .8 * H, hood - .37]]); for (const c of [.64, .8]) { x.fillStyle = BLK(40); x.beginPath(); x.arc(s * c * H, hood - .272, .062, 0, 7); x.fill(); x.fillStyle = BLK(200); x.beginPath(); x.arc(s * c * H, hood - .272, .042, 0, 7); x.fill(); } x.fillStyle = BLK(12); poly(x, [[s * .74 * H, y0 + .1], [s * .7 * H, y0 + .24], [s * .92 * H, y0 + .26], [s * .92 * H, y0 + .1]], BLK(12), 0, 0, .03); x.fillStyle = BLK(170); x.beginPath(); x.arc(s * .82 * H, y0 + .17, .035, 0, 7); x.fill(); }
+          gap([[-H, hood - .14], [-.5 * H, hood - .2], [.5 * H, hood - .2], [H, hood - .14]]); poly(x, [[-.8 * H, belt + .02], [-.7 * H, roof - .1], [.7 * H, roof - .1], [.8 * H, belt + .02]], GLS(12), BLK(8), .03, .08);
+        });
+        half(1, () => {
+          shadeV(); x.fillStyle = BLK(24); x.fillRect(-2, 0, 4, y0 + .2); poly(x, [[-.34 * H, y0 + .02], [-.38 * H, y0 + .13], [.38 * H, y0 + .13], [.34 * H, y0 + .02]], BLK(8), 0, 0, .02); gap([[-H, .62 + sus], [H, .62 + sus]]); poly(x, [[-.4 * H, (nk ? .66 : .64) + sus], [-.42 * H, .84 + sus], [.42 * H, .84 + sus], [.4 * H, (nk ? .66 : .64) + sus]], PNT(150), 0, 0, .04); x.fillStyle = BLK(150); x.fillRect(-.3, .845 + sus, .6, .016);
+          poly(x, [[-.76 * H, belt + .05], [-.64 * H, roof - .13], [.64 * H, roof - .13], [.76 * H, belt + .05]], GLS(12), BLK(8), .04, .08); if (!nk) line([[-.02, belt + .07], [.3, belt + .1]], BLK(30), .014); x.fillStyle = BLK(185); x.beginPath(); x.arc(0, belt - .06, .04, 0, 7); x.fill(); if (van) gap([[0, y0 + .2], [0, roof - .08]]);
+          for (const s of [-1, 1]) { if (o.tall) { lens([[s * .82 * H, .86 + sus], [s * .8 * H, belt + .3], [s * 1.1 * H, belt + .3], [s * 1.1 * H, .86 + sus]]); amb([[s * .84 * H, belt + .0], [s * .84 * H, belt + .08], [s * .97 * H, belt + .08], [s * .97 * H, belt]]); } else { lens([[s * (nk ? .44 : .56) * H, belt - .23], [s * (nk ? .46 : .54) * H, belt - .08], [s * 1.1 * H, belt - .05], [s * 1.1 * H, belt - .28], [s * .8 * H, belt - .26]]); amb([[s * .64 * H, belt - .21], [s * .64 * H, belt - .17], [s * .8 * H, belt - .17], [s * .8 * H, belt - .21]]); } gap([[s * .9 * H, .62 + sus], [s * .87 * H, belt - .3]]); x.fillStyle = BLK(60); x.fillRect(s * .78 * H - .08, y0 + .23, .16, .03); }
+          gap([[-.8 * H, belt + .0], [.8 * H, belt + .0]].map(([a, b]) => [a, nk ? b - .02 : roof - .06]));
+        });
+      });
+      /* מלמעלה (y = רוחב) */
+      view(k * 3 + 2, SX, w / 2, h / (2 * H + .1), () => {
+        for (const c of [x, q]) c.setTransform(SX, 0, 0, h / (2 * H + .1), w / 2, h / 2); x.fillStyle = PNT(235); x.fillRect(-3, -2, 6, 4);
+        poly(x, [[f[0] + .02, -.84 * H], [f[1], -.68 * H], [f[1], .68 * H], [f[0] + .02, .84 * H]], GLS(12), BLK(8), .035, .06); poly(x, [[r[0] - .02, -.8 * H], [r[1] - .02, -.64 * H], [r[1] - .02, .64 * H], [r[0] - .02, .8 * H]], GLS(12), BLK(8), .035, .06); x.fillStyle = BLK(12); x.fillRect(f[0] - .0, -.84 * H, .12, 1.68 * H); line([[f[0] + .06, -.6 * H], [f[0] - .1, .05]], BLK(6), .02); line([[f[0] + .06, .02], [f[0] - .1, .6 * H]], BLK(6), .02);
+        for (const s of [-1, 1]) { gap([[f[0] + .14, s * .8 * H], [hl - .4, s * .7 * H], [hl - .16, s * .5 * H]]); line([[f[1] - .05, s * .63 * H], [r[1] + .05, s * .63 * H]], PNT(120), .012); lens([[hl - .42, s * .84 * H], [hl - .16, s * .5 * H], [hl + .1, s * .5 * H], [hl + .1, s * 1.1 * H], [hl - .3, s * 1.1 * H]]); line([[f[0] + .25, s * .35 * H], [hl - .3, s * .28 * H]], PNT(255), .02); } gap([[hl - .13, -.5 * H], [hl - .13, .5 * H]]); if (nk) { gap([[r[0] - .06, -.72 * H], [r[0] - .06, .72 * H]]); for (const s of [-1, 1]) gap([[r[0] - .06, s * .72 * H], [-hl + .06, s * .68 * H]]); }
+      });
+    });
+    const t = new THREE.DataArrayTexture(out, w, h, n * 3); t.format = THREE.RGBAFormat; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; t.userData.keep = true; return CARTX = { t, n };
+  };
   const bus = () => {
     const L = [], len = 12, W = 2.55, H = 3.05, hl = 6; rbox(L, len, H - .38, W, .2, '#fff', 0, (H + .38) / 2, 0, 1);
     for (const s of [-1, 1]) {
@@ -99,10 +187,10 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
   let T = null, MAT = null;
   const types = () => {
     if (T) return T; const t = {
-      hatch: { ...carBody({ L: 4.02, W: 1.76, hood: .93, belt: .98, roof: 1.48, f: [1.02, .3], r: [-1.82, -1.38], bp: -.12, bp2: -1.02, wb: 2.52, R: .315, c: .2, ty: .9 }), p: .27 },
-      sedan: { ...carBody({ L: 4.6, W: 1.8, hood: .93, belt: .97, roof: 1.45, f: [1.1, .42], r: [-1.72, -.98], bp: -.1, bp2: -1.06, wb: 2.68, R: .325, c: .15, ty: .86 }), p: .24 },
-      suv: { ...carBody({ L: 4.5, W: 1.86, hood: 1.06, belt: 1.1, roof: 1.67, f: [1.12, .5], r: [-2.02, -1.66], bp: .02, bp2: -.96, wb: 2.66, R: .36, c: .2, sus: .07, ty: .95, rails: 1, py: .76 }), p: .25 },
-      van: { ...carBody({ L: 4.85, W: 1.9, hood: 1.16, belt: 1.15, roof: 1.93, f: [1.55, .92], r: [-2.3, -2.16], bp: .42, bp2: -.78, wb: 3.0, R: .335, c: .12, sus: .03, ty: 1.0, th: .34, py: .7 }), p: .07 },
+      hatch: { ...shell({ L: 4.02, W: 1.76, hood: .93, belt: .98, roof: 1.48, f: [1.02, .3], r: [-1.82, -1.38], bp: -.12, bp2: -1.02, wb: 2.52, R: .315, c: .2, ty: .9 }), p: .27 },
+      sedan: { ...shell({ L: 4.6, W: 1.8, hood: .93, belt: .97, roof: 1.45, f: [1.1, .42], r: [-1.72, -.98], bp: -.1, bp2: -1.06, wb: 2.68, R: .325, c: .15, ty: .86 }), p: .24 },
+      suv: { ...shell({ L: 4.5, W: 1.86, hood: 1.06, belt: 1.1, roof: 1.67, f: [1.12, .5], r: [-2.02, -1.66], bp: .02, bp2: -.96, wb: 2.66, R: .36, c: .2, sus: .07, ty: .95, rails: 1, py: .76 }), p: .25 },
+      van: { ...shell({ van: 1, tall: 1, box: .75, kh: 1, L: 4.85, W: 1.9, hood: 1.16, belt: 1.15, roof: 1.93, f: [1.55, .92], r: [-2.3, -2.16], bp: .42, bp2: -.78, wb: 3.0, R: .335, c: .12, sus: .03, ty: 1.0, th: .34, py: .7 }), p: .07 },
       truck: { ...truck(), p: .04 }, bus: { ...bus(), p: .05 } };
     if (PEO.ready && PEO.c.rider) {
       t.moto = { ...moto(), p: .04, rider: rider('#2b2f35', { hip: V(-.3, .95, 0), sh: V(-.06, 1.42, 0), wR: V(.3, 1.12, .33), wL: V(.3, 1.12, -.33), fR: V(0, .35, .19), fL: V(0, .35, -.19) }) };
@@ -111,23 +199,30 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
     for (const k in t) { const q = t[k]; q.wheel = wheelG(q.R, q.ww, q.big ? 8 : 5, q.two); q.geo.userData.keep = q.wheel.userData.keep = true; } if (t.moto) T = t; return t;
   };
   const mats = () => {
-    if (MAT) return MAT; const b = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: .1, clearcoat: .85, clearcoatRoughness: .1 });
-    b.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx;varying vec4 vFx;varying float vFl;').replace('#include <color_vertex>', 'vColor=vec3(color);vFl=uv.x;vFx=aFx;\n#ifdef USE_INSTANCING_COLOR\nif((uv.x>.5&&uv.x<1.5)||uv.x>6.5)vColor*=instanceColor;\n#endif');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx;varying float vFl;')
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;float tF=floor(vFl+.5);if(tF>5.5&&tF<6.5)roughnessFactor=.06;else if(tF>6.5)roughnessFactor=.8;else if(tF<.5)roughnessFactor=.55;')
-        .replace('#include <emissivemap_fragment>', 'if(tF>1.5&&tF<2.5)totalEmissiveRadiance+=vec3(1.,.04,.02)*(.1+vFx.x*2.2);else if(tF>2.5&&tF<3.5)totalEmissiveRadiance+=vec3(1.,.36,.02)*vFx.y*2.;else if(tF>3.5&&tF<4.5)totalEmissiveRadiance+=vec3(1.,.36,.02)*vFx.z*2.;else if(tF>4.5&&tF<5.5)totalEmissiveRadiance+=vec3(1.,.95,.82)*(.3+vFx.w*2.5);')
-        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif(tF<.5||tF>6.5)material.clearcoat=0.;\n#endif')
+    if (MAT) return MAT; types(); const b = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .34, metalness: .1, clearcoat: .85, clearcoatRoughness: .1 });
+    b.onBeforeCompile = s => { const ct = carTex(); s.uniforms.uCar = { value: ct.t }; s.uniforms.uCS = { value: SPEC.map(q => new THREE.Vector4(q.hl, q.H, 0, 0)) };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx;varying vec4 vFx;varying float vFl;varying vec3 vLp,vLn;varying float vTy;').replace('#include <color_vertex>', 'vColor=vec3(color);vFl=uv.x;vFx=aFx;vLp=position;vLn=normal;vTy=uv.y;\n#ifdef USE_INSTANCING_COLOR\nif((uv.x>.5&&uv.x<1.5)||uv.x>6.5)vColor*=instanceColor;\n#endif');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vFx;varying float vFl;varying vec3 vLp,vLn;varying float vTy;precision highp sampler2DArray;uniform sampler2DArray uCar;uniform vec4 uCS[${SPEC.length}];float tF,pM,gM,lM,aM;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+ tF=floor(vFl+.5);pM=tF>.5&&tF<1.5?1.:0.;gM=tF>5.5&&tF<6.5?1.:0.;lM=0.;aM=0.;
+ if(tF>7.5){int ty=int(vTy+.5);vec4 S=uCS[ty];vec3 n=normalize(vLn);vec2 u;float l;float hx=S.x*2.+.1,hz=S.y*2.+.1;
+  if(abs(n.z)>.6){u=vec2(.5+vLp.x/hx,vLp.y*.5);l=0.;}else if(n.x>.4){u=vec2(.25+vLp.z/hz*.5,vLp.y*.5);l=1.;}else if(n.x<-.4){u=vec2(.75+vLp.z/hz*.5,vLp.y*.5);l=1.;}else{u=vec2(.5+vLp.x/hx,.5+vLp.z/hz);l=2.;}
+  vec4 c=texture(uCar,vec3(u,float(ty)*3.+l));float k=c.g*1.1;pM=c.r;gM=c.b*(1.-c.r);lM=c.a;aM=lM*step(.86,c.g);
+  vec3 lc=vLp.x>0.?mix(vec3(c.g*.75),vec3(.55,.24,.03),aM):mix(vec3(.3,.012,.01)*(.5+c.g),vec3(.5,.17,.02),aM);diffuseColor.rgb=mix(mix(vec3(c.g*c.g*.8),diffuseColor.rgb*k,pM),lc,lM);diffuseColor.rgb*=mix(1.,.82+.18*smoothstep(.2,.7,vLp.y),pM);}`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;if(tF>7.5)roughnessFactor=mix(mix(.5,.3,pM),.05,max(gM,lM));else if(tF>5.5&&tF<6.5)roughnessFactor=.06;else if(tF>6.5)roughnessFactor=.8;else if(tF<.5)roughnessFactor=.55;')
+        .replace('#include <emissivemap_fragment>', 'if(tF>7.5){if(lM>.3){if(aM>.3)totalEmissiveRadiance+=vec3(1.,.36,.02)*(vLp.z<0.?vFx.y:vFx.z)*2.;else if(vLp.x>0.)totalEmissiveRadiance+=vec3(1.,.95,.82)*(.06+vFx.w*2.5);else totalEmissiveRadiance+=vec3(1.,.04,.02)*(.04+vFx.x*2.2);}}else if(tF>1.5&&tF<2.5)totalEmissiveRadiance+=vec3(1.,.04,.02)*(.1+vFx.x*2.2);else if(tF>2.5&&tF<3.5)totalEmissiveRadiance+=vec3(1.,.36,.02)*vFx.y*2.;else if(tF>3.5&&tF<4.5)totalEmissiveRadiance+=vec3(1.,.36,.02)*vFx.z*2.;else if(tF>4.5&&tF<5.5)totalEmissiveRadiance+=vec3(1.,.95,.82)*(.3+vFx.w*2.5);')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif(tF>7.5)material.clearcoat*=max(pM,max(gM,lM));else if(tF<.5||tF>6.5)material.clearcoat=0.;\n#endif')
         /* השתקפות אופק בצבע ובזכוכית: שמיים למעלה, קרקע כהה למטה, קו אופק בהיר; פרנל; לפי עוצמת השמש (בלילה כמעט כלום) */
-        .replace('#include <opaque_fragment>', `{float tR=floor(vFl+.5);if((tR>.5&&tR<1.5)||(tR>5.5&&tR<6.5)){vec3 Vv=normalize(vViewPosition);vec3 Rw=inverseTransformDirection(reflect(-Vv,normal),viewMatrix);float fr=.04+.96*pow(1.-clamp(dot(normal,Vv),0.,1.),5.);
+        .replace('#include <opaque_fragment>', `{float tR=tF>7.5?(gM>.5?6.:1.):tF;if(max(pM,max(gM,lM))>.4){vec3 Vv=normalize(vViewPosition);vec3 Rw=inverseTransformDirection(reflect(-Vv,normal),viewMatrix);float fr=.04+.96*pow(1.-clamp(dot(normal,Vv),0.,1.),5.);
  vec3 env=mix(vec3(.05,.05,.048),vec3(.62,.68,.78),smoothstep(-.02,.06,Rw.y))+vec3(.5,.48,.44)*exp(-pow((Rw.y-.01)/.035,2.));float sk=.15;
  #if NUM_DIR_LIGHTS>0
- sk=clamp(dot(directionalLights[0].color,vec3(.3,.59,.11))/3.2,.05,1.2);
+ sk=clamp(dot(directionalLights[0].color,vec3(.3,.59,.11))/5.5,.03,1.1);
  #endif
  float k=(tR<1.5?.55:.85)*sk;outgoingLight=mix(outgoingLight,env*sk*2.2,clamp(fr*k,0.,.85));}}
 #include <opaque_fragment>`);
     };
-    b.customProgramCacheKey = () => 'traffic2'; const w = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 }); b.userData.keep = w.userData.keep = true; return MAT = { b, w };
+    b.customProgramCacheKey = () => 'traffic3'; const w = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .15 }); b.userData.keep = w.userData.keep = true; return MAT = { b, w };
   };
   /* טנדר דאבל-קבינה. לא נוסע בתנועה הרגילה, רק בסטורי מוד */
   let PK = null; const pickup = () => { if (PK) return PK; const q = carBody({ L: 5.25, W: 1.86, hood: 1.12, belt: 1.16, roof: 1.79, f: [1.42, .74], r: [-.74, -.6], bp: .3, bp2: -.5, wb: 3.12, R: .37, c: .12, sus: .13, ty: .83, th: .2, py: .56, bed: 1 }); q.wheel = wheelG(q.R, q.ww, 6); return PK = q; };

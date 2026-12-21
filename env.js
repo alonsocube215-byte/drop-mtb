@@ -9,7 +9,7 @@ export default (A, EVH, ENH, ENVU) => {
   const CFG = { seed: 20261220, day: 2880, nf: .3, wb: 720 }; /* day = שניות ליום שלם, nf = חלק הלילה במחזור, wb = אורך בלוק מזג אוויר */
   const WX = ['clear', 'cloudy', 'rain', 'fog'], WXH = { clear: 'בהיר', cloudy: 'מעונן', rain: 'גשם קל', fog: 'ערפל' };
   /* פרמטרים לכל מזג אוויר: כיסוי עננים, חושך עננים, גשם, ערפל, הנחתת שמש */
-  const WP = { clear: [0, 0, 0, 0, 0], cloudy: [.3, .3, 0, 0, .62], rain: [.42, .65, 1, .3, .82], fog: [.15, .2, 0, 1, .62] };
+  const WP = { clear: [0, 0, 0, 0, 0], cloudy: [.3, .3, 0, 0, .62], rain: [.42, .65, 1, .1, .82], fog: [.15, .2, 0, 1, .62] };
   const P = { t: 'auto', w: 'auto', fx: 'auto', on: 1 }; /* תמיד לפי השעון המשותף (הבחירה הידנית הוסרה מהתפריט); משתנה רק דרך dbg.set לבדיקות */ try { localStorage.removeItem('drop-env') } catch (e) { }
   let OFF = false; try { OFF = localStorage.getItem('drop-envd') === '0' } catch (e) { }
   const st = { W: null, base: null, h: 12, hT: 12, wx: [0, 0, 0, 0, 0], wet: 0, rain: null, pools: null, spot: null, pts: [], lamps: [], room: null, active: false, cl: [0, 0], name: 'clear' };
@@ -26,7 +26,7 @@ export default (A, EVH, ENH, ENVU) => {
   const NC = { top: C('#050a18'), bot: C('#16213a'), gr: C('#0a0f1c'), moon: C('#9db7ee'), fog: C('#0c1322'), hemi: C('#8ea3cf') };
   const TW = { top: C('#2b3b6b'), bot: C('#e48a58'), sun: C('#ff7a3a'), fog: C('#a98778'), hemi: C('#c9a6a0'), low: C('#ffb27a') };
   const tmp = new THREE.Color(), tmp2 = new THREE.Color(), V = new THREE.Vector3();
-  const fxLvl = () => P.fx !== 'auto' ? P.fx : ['high', 'high', 'mid', 'low'][clamp(A.QUAL.lvl | 0, 0, 3)];
+  const fxLvl = () => P.fx !== 'auto' ? P.fx : A.QUAL.fx || ['high', 'high', 'mid', 'low'][clamp(A.QUAL.lvl | 0, 0, 3)];
   const RAINN = { high: 9000, mid: 5000, low: 2200 };
 
   /* ---------- גשם: קווים במשולב אחד, עטופים בקופסה סביב המצלמה בשיידר ---------- */
@@ -47,11 +47,11 @@ export default (A, EVH, ENH, ENVU) => {
   const mkPools = (W) => {
     const L = A.MAP && A.MAP.lampL; if (!L || !L.length) return null;
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(255,214,150,1)'); gr.addColorStop(.45, 'rgba(255,200,130,.45)'); gr.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    gr.addColorStop(0, 'rgba(255,226,182,1)'); gr.addColorStop(.3, 'rgba(255,220,172,.62)'); gr.addColorStop(.65, 'rgba(255,214,165,.17)'); gr.addColorStop(1, 'rgba(255,210,160,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0, 0, 0), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });
     const geo = new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), I = new THREE.InstancedMesh(geo, m, L.length), M4 = new THREE.Matrix4(), P2 = [];
-    L.forEach((l, i) => { const px = l.x + Math.cos(l.ry) * 1.55, pz = l.z - Math.sin(l.ry) * 1.55, y = A.MAP.base(px, pz) + (A.MAP.curb ? A.MAP.curb(px, pz) || 0 : 0) + .06; M4.makeTranslation(px, y, pz); I.setMatrixAt(i, M4); P2.push([px, l.y + 8.6, pz]); });
+    L.forEach((l, i) => { const px = l.x + Math.cos(l.ry) * 1.55, pz = l.z - Math.sin(l.ry) * 1.55, y = A.MAP.base(px, pz) + (A.MAP.curb ? A.MAP.curb(px, pz) || 0 : 0) + .06; { /* הכתם שוכב על שיפוע הכביש, אחרת חצי ממנו נבלע באספלט */ const b = (a, c) => A.MAP.base(px + a, pz + c), sx = (b(4, 0) - b(-4, 0)) / 8, sz = (b(0, 4) - b(0, -4)) / 8; if (Math.abs(sx) < .3 && Math.abs(sz) < .3) M4.set(1, 0, 0, px, sx, 1, sz, y + .13, 0, 0, 1, pz, 0, 0, 0, 1); else M4.makeTranslation(px, y + .1, pz); } I.setMatrixAt(i, M4); P2.push([px, l.y + 8.6, pz]); });
     I.visible = false; I.frustumCulled = false; I.userData.dyn = 1; I.renderOrder = 2; I.userData.P = P2; return I;
   };
 
@@ -65,18 +65,29 @@ export default (A, EVH, ENH, ENVU) => {
       st.rain = mkRain(); sc.add(st.rain);
       st.pools = mkPools(W); if (st.pools) sc.add(st.pools);
       /* פנס קדמי – תמיד קיים (עוצמה 0 ביום), כדי שלא יהיה קימפול מחדש של כל החומרים */
-      const sp = st.spot = new THREE.SpotLight('#fff3dc', 0, 55, .55, .6, 1.5); sp.position.set(.55, .6, 0); sp.target.position.set(12, -1.2, 0); if (W.rig) W.rig.add(sp, sp.target);
+      const sp = st.spot = new THREE.SpotLight('#fff3dc', 0, 55, .66, 1, 1.5); sp.position.set(.55, .6, 0); sp.target.position.set(12, -1.2, 0); if (W.rig) W.rig.add(sp, sp.target);
       st.pts = []; /* אורות נקודתיים לפנסים הוסרו: עלות קבועה בכל פיקסל; כתמי האור מספיקים */
       st.lamps = []; const seen = new Set();
       sc.traverse(o => { const M = o.material; if (!M) return; for (const m of Array.isArray(M) ? M : [M]) if (m && m.emissive && !m.map && !m.emissiveMap && m.emissiveIntensity > 0 && !seen.has(m)) { const e = m.emissive; if (e.r > .9 && e.g > .8 && e.b > .55 && e.b < e.r) { seen.add(m); st.lamps.push([m, m.emissiveIntensity]); } } });
     } catch (e) { console.error('env attach', e); }
   };
+  /* הרוכב נבנה אחרי העולם, לכן הפנס מתחבר אליו כאן (לפני הקימפול) */
+  ENH.rig = W => { const s = st.spot; if (st.W === W && W.rig && s && !s.parent) W.rig.add(s, s.target); };
   const restore = () => {
     const W = st.W, B = st.base; if (!W || !B || !st.active) return; st.active = false; const sc = W.scene, u = B.u;
     W.sun.intensity = B.sunI; W.sun.color.copy(B.sunC); W.sunDir.copy(B.dir); B.hemi.intensity = B.hi; B.hemi.color.copy(B.hc); sc.environmentIntensity = B.env; if (B.fogC) sc.fog.color.copy(B.fogC);
-    u.uPh.value = B.ph; u.top.value.copy(B.top); u.bot.value.copy(B.bot); u.gr.value.copy(B.gr); u.sunC.value.copy(B.sunCs); u.sunD.value.copy(B.sunD); if (u.uCl) { u.uCl.value = 0; u.uCd.value = 0; u.uSt.value = 0; }
+    u.uPh.value = B.ph; u.top.value.copy(B.top); u.bot.value.copy(B.bot); u.gr.value.copy(B.gr); u.sunC.value.copy(B.sunCs); u.sunD.value.copy(B.sunD); if (u.uCl) { u.uCl.value = 0; u.uCd.value = 0; u.uSt.value = 0; if (u.uDy) { u.uDy.value.setRGB(1, 1, 1); u.uFg.value.w = 0; } }
     ENVU.uWet.value = 0; ENVU.uNight.value = 0; if (st.rain) st.rain.visible = false; if (st.pools) st.pools.visible = false; if (st.spot) st.spot.intensity = 0; for (const p of st.pts) p.intensity = 0; for (const [m, i] of st.lamps) m.emissiveIntensity = i;
-    delete A.PP.hd; delete A.PP.ex; if (A.PP.fin) A.PP.fin.uniforms.uHz.value.setRGB(1, 1.09, 1.2);
+    delete A.PP.hd; delete A.PP.ex; delete A.PP.gr; if (A.PP.fin) A.PP.fin.uniforms.uHz.value.setRGB(1, 1.09, 1.2);
+  };
+
+  /* לילה של הסטורי: אותם חלונות דולקים, פנסים, כוכבים וחשיפה כמו בעולם הפתוח (השמש והערפל נקבעים ב-story.js) */
+  ENH.story = on => {
+    const W = A.G && A.G.W; if (!on) { delete A.PP.ex; delete A.PP.gr; } if (!W || W !== st.W || !st.base) return; const u = st.base.u, lo = fxLvl() === 'low';
+    ENVU.uNight.value = on ? 1 : 0; for (const [m, i] of st.lamps) m.emissiveIntensity = i * (on ? 15 : 1);
+    if (st.pools) { st.pools.visible = on && !lo; st.pools.material.color.setScalar(.15); }
+    if (u.uCl) { u.uSt.value = on ? 1 : 0; if (u.uDy) u.uDy.value.setScalar(on ? .035 : 1); }
+    if (on) { A.PP.ex = 1.7; A.PP.gr = 1.22; }
   };
 
   /* ---------- כל פריים (נקרא מהלולאה של העולם הפתוח) ---------- */
@@ -101,19 +112,19 @@ export default (A, EVH, ENH, ENVU) => {
     const B = st.base, sc = W.scene, u = B.u, sunK = day * (1 - dim) * ss(-2, 10, el) + (useSun ? 0 : .085 * (1 - cdk * .7));
     W.sun.intensity = B.sunI * Math.max(sunK, .002);
     if (useSun) W.sun.color.copy(B.sunC).lerp(TW.low, 1 - ss(3, 28, el)); else W.sun.color.copy(NC.moon);
-    B.hemi.intensity = B.hi * (lerp(.42, 1, day) + cov * .35 * day); B.hemi.color.copy(NC.hemi).lerp(TW.hemi, twl * .8).lerp(B.hc, day * (1 - twl * .5));
-    sc.environmentIntensity = B.env * (lerp(.09, 1, day) * (1 + cov * .25) * (1 - .4 * cdk));
+    B.hemi.intensity = B.hi * (lerp(1.25, 1, day) + cov * .35 * day); B.hemi.color.copy(NC.hemi).lerp(TW.hemi, twl * .8).lerp(B.hc, day * (1 - twl * .5));
+    sc.environmentIntensity = B.env * (lerp(.25, 1, day) * (1 + cov * .25) * (1 - .4 * cdk));
     /* שמיים */
     u.uPh.value = ss(2, 14, el); u.top.value.copy(NC.top).lerp(TW.top, twl); u.bot.value.copy(NC.bot).lerp(TW.bot, twl); u.gr.value.copy(NC.gr).lerp(B.gr, day);
     if (useSun) u.sunC.value.copy(TW.sun).lerp(B.sunCs, ss(4, 26, el)); else u.sunC.value.setRGB(.25, .29, .38);
     u.sunD.value.copy(W.sunDir);
-    if (u.uCl) { u.uCl.value = cov; u.uCd.value = cdk * lerp(.35, 1, day); u.uSt.value = night * (1 - Math.min(1, cov * 2.5)); st.cl[0] += (dt || 0) * .0035; st.cl[1] += (dt || 0) * .0019; u.uCT.value.set(st.cl[0], st.cl[1]); u.uOv.value = Math.max(cov - .15, 0) * 2.2 + fog * .5; }
+    if (u.uCl) { u.uCl.value = cov; u.uCd.value = cdk * lerp(.35, 1, day); u.uSt.value = night * (1 - Math.min(1, cov * 2.5)); st.cl[0] += (dt || 0) * .0035; st.cl[1] += (dt || 0) * .0019; u.uCT.value.set(st.cl[0], st.cl[1]); u.uOv.value = Math.max(cov - .15, 0) * 2.2 + fog * .5; if (u.uDy) u.uDy.value.setRGB(1, lerp(1, .74, twl), lerp(1, .62, twl)).multiplyScalar(lerp(.035, 1, Math.max(day, twl * .5))); }
     /* ערפל ואובך */
     if (sc.fog) {
       const far = A.QUAL.far || 720; tmp.copy(NC.fog).lerp(TW.fog, twl).lerp(B.fogC || tmp, day * (1 - twl * .6)); tmp2.setRGB(.62, .64, .66).multiplyScalar(lerp(.12, 1, day)); tmp.lerp(tmp2, Math.min(1, fog + cov * .5));
       sc.fog.color.copy(tmp); const fk = fxOn ? fog : fog * .3; sc.fog.far = lerp(far * .93, 85, fk); sc.fog.near = lerp(far * .1, 0, fk);
-      A.PP.hd = (.0028 + (fxOn ? fog * .045 + rain * .006 : 0)) * lerp(.55, 1, day); A.PP.ex = lerp(1.32, 1.22, day) * (1 - .1 * cdk);
-      if (A.PP.fin) { const z = A.PP.fin.uniforms.uHz.value; z.setRGB(1, 1.09, 1.2).multiplyScalar(lerp(.1, 1, day)); z.lerp(tmp.clone().multiplyScalar(1.6), Math.min(1, fog + twl * .5 + night)); }
+      A.PP.hd = (.0011 + twl * .0012 + (fxOn ? fog * .045 + rain * .006 : 0)) * lerp(.55, 1, day); A.PP.ex = lerp(1.7, 1.3, day) * (1 - .1 * cdk); A.PP.gr = lerp(1.22, 1.42, day);
+      if (A.PP.fin) { const z = A.PP.fin.uniforms.uHz.value; z.setRGB(1, 1.09, 1.2).multiplyScalar(lerp(.1, 1, day)); z.lerp(tmp.clone().multiplyScalar(1.6), Math.min(1, fog + twl * .5 + night)); ENVU.uWs.value = z; if (u.uFg) u.uFg.value.set(z.r, z.g, z.b, fxOn ? Math.min(1, fog * .97 + rain * .35) : 0); }
     }
     /* גשם ורטיבות */
     const fl = fxLvl(), rr = rain * (fxOn ? 1 : 0);
@@ -122,8 +133,8 @@ export default (A, EVH, ENH, ENVU) => {
     /* לילה: חלונות, פנסים, פנס קדמי */
     ENVU.uNight.value = night;
     for (const [m, i] of st.lamps) m.emissiveIntensity = i * (1 + night * 14);
-    if (st.pools) { st.pools.visible = night > .05 && fl !== 'low'; if (st.pools.visible) st.pools.material.color.setScalar(night * .55); }
-    if (st.spot) st.spot.intensity = night * (camOn() ? 300 : 120);
+    if (st.pools) { st.pools.visible = night > .05 && fl !== 'low'; if (st.pools.visible) st.pools.material.color.setScalar(night * .15); }
+    if (st.spot) st.spot.intensity = night * (camOn() ? 130 : 110);
     if (st.pts.length) { const pl = st.pools && st.pools.userData.P; if (pl && night > .05 && fl !== 'low') { nearLamps(o, pl); } else for (const p of st.pts) p.intensity = 0; }
     if ((uiT -= dt || .1) < 0) { uiT = 1; ui(); }
   };

@@ -155,3 +155,11 @@ input[type=range]{accent-color:var(--gold)}body #vol{--c:var(--gold)}
 .ic-pause{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M5%203h5v18H5zm9%200h5v18h-5z%27%2F%3E%3C%2Fsvg%3E")}
 .ic-lock{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M12%201.500A5.500%205.500%200%200%200%206.500%207v3H4v12h16V10h-2.500V7A5.500%205.500%200%200%200%2012%201.500zM9%2010V7a3%203%200%200%201%206%200v3z%27%2F%3E%3C%2Fsvg%3E")}
 .ic-check{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27m9.300%2019.700-7.200-7.200%202.500-2.500%204.700%204.700L19.400%204.500%2022%207z%27%2F%3E%3C%2Fsvg%3E")}
+
+/* הגדרות גרפיקה מותאמות אישית */
+body #gfxQ{display:grid;grid-template-columns:repeat(3,1fr)}body #gfxQ button{margin:0}
+#gfxC{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.22);max-height:min(38vh,360px);overflow:auto}#gfxC[hidden]{display:none}
+.gfxR{display:grid;grid-template-columns:minmax(96px,132px) 1fr;gap:10px;align-items:center;padding:5px 0}.gfxR>span,.gfxR>label{font:500 14px Heebo;color:var(--ink);text-align:start}
+body #gfxC .seg{margin:0;flex-wrap:nowrap}body #gfxC .seg button{min-height:34px;padding:4px 8px;font-size:13px}
+.gfxS{display:flex;gap:10px;align-items:center}.gfxS input{flex:1;accent-color:#e9b44c;min-height:28px}.gfxS output{min-width:58px;font:600 13px Heebo;color:var(--ink);font-variant-numeric:tabular-nums}.gfxN{margin:8px 0 0;font:400 12.5px Heebo;color:var(--mute)}
+@media(max-width:520px){.gfxR{grid-template-columns:1fr;gap:4px}}
