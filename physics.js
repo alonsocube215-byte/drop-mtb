@@ -32,9 +32,31 @@ export const MTL = {
   roots: { mu: .5, sl: .7, rr: .022, vd: .1, k: 7, loose: .5, soft: .1, amp: .006, wl: 1.2, wet: .45, mud: .2, dust: [.4, '#a08a68'], snd: [.8, .5, 600, .3, 460] },
   pump: { mu: .86, sl: .88, rr: .004, vd: .02, k: 9, loose: .1, soft: 0, amp: .0008, wl: 1.4, wet: .72, mud: 0, dust: null, snd: [.45, .3, 900, 1, 680] },
   pump2: { mu: .86, sl: .88, rr: .004, vd: .02, k: 9, loose: .1, soft: 0, amp: .0008, wl: 1.4, wet: .72, mud: 0, dust: null, snd: [.45, .3, 900, 1, 680] },
+  hard: { mu: .78, sl: .82, rr: .011, vd: .075, k: 7.6, loose: .42, soft: .06, amp: .005, wl: 1.5, wet: .6, mud: .5, dust: [.6, '#c2a27c'], snd: [.62, .5, 780, .22, 520] },
+  soil: { mu: .6, sl: .78, rr: .026, vd: .14, k: 6.2, loose: .62, soft: .22, amp: .012, wl: 1.2, wet: .6, mud: .85, dust: [.95, '#b08a62'], snd: [.6, .6, 720, .12, 400] },
+  forest: { mu: .56, sl: .74, rr: .032, vd: .17, k: 5.6, loose: .7, soft: .42, amp: .01, wl: 1, wet: .7, mud: .35, dust: [.3, '#7d6549'], snd: [.42, .95, 2100, .05, 300] },
   water: { mu: .34, sl: .8, rr: .05, vd: 2.3, k: 5, loose: .5, soft: .5, amp: .003, wl: 1, wet: 1, mud: 0, dust: null, snd: [.3, .5, 2600, .05, 520] },
   splash: { mu: .6, sl: .82, rr: .01, vd: .08, k: 8, loose: .2, soft: 0, amp: .001, wl: 1.4, wet: .95, mud: 0, dust: null, snd: [.5, .6, 2400, .4, 760] },
 };
+/* המראה והחלקיקים של אותם חומרים (terrain.js בונה מזה את השיידר ואת מה שנזרק מהגלגלים). חומר קרקע טבעי = שורה אחת כאן ושורה אחת למעלה.
+   col/col2 = צבע בסיס בשמש ושונות (ליניארי, עד ~0.45 – כלל הרוויה), rough = חספוס, nrm = עומק התבליט, uv = מטרים לחזרה של הטקסטורה,
+   clod = [כמות, צבע, גודל במטרים, סוג] – גושים שנזרקים: dirt / stone / mud / leaf / grass */
+const LOOK = {
+  hard: { col: [.33, .236, .134], col2: [.31, .182, .09], rough: .95, nrm: .9, uv: 1.9, clod: [.35, '#8a6240', .022, 'dirt'] },
+  soil: { col: [.24, .17, .098], col2: [.232, .132, .066], rough: .97, nrm: 1.1, uv: 2.3, clod: [.8, '#7a5233', .034, 'dirt'] },
+  dirt: { col: [.29, .21, .124], col2: [.275, .163, .083], rough: .97, nrm: 1.1, uv: 2.3, clod: [.7, '#805a3a', .03, 'dirt'] },
+  dry: { col: [.3, .22, .145], col2: [.28, .17, .1], rough: .97, nrm: 1.1, uv: 2.3, clod: [.7, '#8d6a48', .03, 'dirt'] },
+  gravel: { col: [.3, .245, .185], col2: [.27, .19, .135], rough: .95, nrm: 1.2, uv: 1.15, clod: [1.1, '#a59a86', .026, 'stone'] },
+  sand: { col: [.4, .3, .185], col2: [.38, .26, .15], rough: .97, nrm: .5, uv: 1.2, clod: [.9, '#c9a873', .012, 'dirt'] },
+  tsand: { clod: [.9, '#c9a873', .012, 'dirt'] },
+  mud: { col: [.105, .07, .043], col2: [.09, .058, .036], rough: .5, nrm: .8, uv: 2.3, clod: [1.5, '#3f2c1c', .032, 'mud'] },
+  field: { col: [.34, .255, .128], col2: [.25, .19, .1], rough: .96, nrm: 1, uv: 1.5, clod: [.45, '#a98a50', .03, 'grass'] },
+  scrub: { col: [.31, .235, .122], col2: [.23, .175, .095], rough: .96, nrm: 1, uv: 1.5, clod: [.5, '#8d6f45', .03, 'dirt'] },
+  forest: { col: [.165, .112, .07], col2: [.13, .095, .062], rough: .97, nrm: 1, uv: 1.4, clod: [.7, '#6e4e30', .036, 'leaf'] },
+  grass: { clod: [.4, '#5f6b35', .03, 'grass'] }, meadow: { clod: [.4, '#7a7440', .03, 'grass'] }, pitch: { clod: [.25, '#55642f', .026, 'grass'] },
+  rock: { col: [.33, .29, .235], col2: [.27, .225, .175], rough: .92, nrm: 1.2, uv: 2.6, clod: [.15, '#a59a86', .012, 'stone'] }, roots: { clod: [.3, '#6b4c31', .024, 'dirt'] },
+};
+for (const k in LOOK) Object.assign(MTL[k], LOOK[k]);
 /* שמות שמופיעים במפה ואין להם רשומה משלהם */
 const ALIAS = { med: 'gravel', rail: 'gravel', border: 'pave', yard: 'pave', plaza: 'pave', sidewalk: 'pave', concrete: 'pave' };
 const NUM = ['mu', 'sl', 'rr', 'vd', 'k', 'loose', 'soft', 'amp', 'wl'];
@@ -53,7 +75,7 @@ export default A => {
   const EFF = new Map(), mudOf = MTL.mud;
   const mat = name => {
     let n = MTL[name] ? name : ALIAS[name] || 'asphalt'; const wet = Math.round(clamp(A.wet(), 0, 1) * 10), key = n + wet; let e = EFF.get(key); if (e) return e;
-    const m = MTL[n], w = wet / 10, k = m.mud * w; e = { ...m, name: k > .5 ? 'mud' : n, base: n }; for (const q of NUM) e[q] = m[q] + (mudOf[q] - m[q]) * k; e.mu = (m.mu * (1 + (m.wet - 1) * w)) * (1 - k * .25); if (w > .4) e.dust = k > .4 ? mudOf.dust : null; EFF.set(key, e); return e;
+    const m = MTL[n], w = wet / 10, k = m.mud * w; e = { ...m, name: k > .5 ? 'mud' : n, base: n }; for (const q of NUM) e[q] = m[q] + (mudOf[q] - m[q]) * k; e.mu = (m.mu * (1 + (m.wet - 1) * w)) * (1 - k * .25); if (w > .4) e.dust = k > .4 ? mudOf.dust : null; if (k > .4) e.clod = mudOf.clod; EFF.set(key, e); return e;
   };
   const noise = (x, z) => Math.sin(x * 7.3 + z * 2.1) * .5 + Math.sin(x * 3.1 - z * 8.7) * .35 + Math.sin(x * 13.7 + z * 11.3) * .15;
 
@@ -131,20 +153,24 @@ export default A => {
       const bd = B.brake * KG * .5 * M.brk * o.bk, flip = Math.max(2, g * ct * lf / hc), tot = Math.min(bd, flip * (o.leanS > .3 ? 1.12 : .94)),/* הרוכב בולם ממש לפני שהאחורי מתרומם; עם ↑ הוא עובר את זה (סטופי) */ sh = Math.sqrt(1 - (.72 * o.sIn) ** 2), lF = muF * NF * .97 * sh, lR = muR * NR;
       const dR = Math.max(bd * .34, Math.min(tot - lF, lR * 1.06)); fr = Math.min(dR, lR); lock = clamp((dR - lR) / dR, 0, 1) * (.15 + .85 * R.loose) * ss(1.2, 3.5, v); if (lock > .3) fr *= 1 - (1 - R.sl) * lock; ff = Math.min(Math.max(0, tot - fr), lF);
       if (ff + fr > flip && v > 4 && o.wa <= 0) o.waV -= (ff + fr - flip) * 2.6 * h;
-    } else if (c.brake && v > -1.6) aG -= 2.2;
+    }
+    /* אין רוורס (בקשת המשתמש): הברקס רק בולם. בעמידה, ובגלגול אחורה בעלייה, הוא עוצר ומחזיק במקום */
+    const hold = c.brake && v <= .2 ? Math.max(Math.min(B.brake * KG * .5 * M.brk, muF * NF + muR * NR), g * abs(sn) + aG + 2.5) * o.bk : 0;
     o.skid += (Math.max(lock, spin * .7) - o.skid) * Math.min(1, h * 16);
 
     /* כוחות צד, עם מעגל החיכוך: מה שהולך לבלימה או לדיווש לא זמין לפנייה */
     const cF = Math.sqrt(Math.max(0, (muF * NF) ** 2 - ff * ff)), cR = Math.sqrt(Math.max(0, (muR * NR) ** 2 - Math.max(fr, aG) ** 2)) * (1 - .55 * lock);
     const dyn = v > 0 && !up && !rUp ? ss(1.3, 2.6, V) : 0;
     const Vd = Math.max(av, 1), aF = de - Math.atan2(o.u + lf * o.r, Vd), aR = -Math.atan2(o.u - lr * o.r, Vd), yF = tire(aF, cF, F), yR = tire(aR, cR, R); o.yF = yF * dyn; o.yR = yR * dyn;
-    const rs = (F.rr * NF + R.rr * NR) * (o.C.flat ? 3 : 1), dg = (F.vd + R.vd) * .5 * v + .011 * v * av + Math.min(3, (S.F.dis + S.R.dis) * .22 / Math.max(av, 2));
+    const rs = (F.rr * NF + R.rr * NR) * (o.C.flat ? 3 : 1) + hold, dg = (F.vd + R.vd) * .5 * v + .011 * v * av + Math.min(3, (S.F.dis + S.R.dis) * .22 / Math.max(av, 2));
     let ax = aG - ez - (ff + fr) - g * sn * .96 - dg - yF * Math.sin(de) * dyn; if (o.leanS > .25 && th < -.03 && abs(o.wa) < .1) ax += g * .55 * abs(sn) * o.leanS;/* פאמפינג */
     if (av < .08 && abs(ax) < rs) { o.v = 0; ax = 0; } else ax -= Math.sign(v) * Math.min(rs, av / h);
     o.fx = aG - ff - fr;
     const du = yF * Math.cos(de) + yR + gl - v * o.r, dr = (lf * yF * Math.cos(de) - lr * yR) / IZ * (o.saveT > 0 ? .12 : 1);
     o.v += (ax + o.u * o.r * dyn) * h; o.u += du * h * dyn; o.r += dr * h * dyn;
     const rk = v * Math.tan(de) / WB; o.r += (rk - o.r) * (o.saveT > 0 ? Math.max(1 - dyn, .45) : 1 - dyn) * Math.min(1, h * 28);/* אחרי נחיתה באלכסון: ממשיכים לכיוון שנחתו, והצמיגים מגרדים את המהירות הצידית */ o.u *= 1 - (1 - dyn) * Math.min(1, h * 14);
+    /* אין רוורס, אז כדי לא להיתקע מול קיר: בעמידה, רגל על הרצפה, החצים מסובבים את האופניים במקום */
+    if (av < .9 && !o.kA && !up && !rUp) o.psi += o.sIn * 1.7 * (1 - ss(.35, .9, av)) * h;
     o.ay = v * o.r; o.psi += o.r * h;
 
     /* כמה הצמיגים מחליקים (0–1), ואיזון: פנייה מעבר לאחיזה, החלקה גדולה ושטח קופצני שוחקים אותו; רכיבה נקייה מחזירה */
