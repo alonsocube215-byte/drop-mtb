@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="drop-ver" content="20261222-184914">
+<meta name="drop-ver" content="20261222-204656">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -3914,12 +3914,12 @@ function tidharBuild(sc,W,R1){
  return[['tdK1',7,true],['tdK2',8,true],['tdK3',4,true],['tdA',6]];
 }
 // ---- רכבים
-let _TRF=null;const TRAF=()=>_TRF||(_TRF=trafficKit({THREE,mergeGeo,smoothN,PEO,riderBody,HU}));
+let _TRF=null;const TRAF=()=>_TRF||(_TRF=trafficKit({THREE,mergeGeo,smoothN,PEO,riderBody,HU,area:(x,z)=>nbhStyle(x,z)}));
 /* תנועה (traffic.js): ממה הרכבים צריכים להיזהר, ופגיעה ברוכב */
 const TRX={avoid:[],cam:null,max:120,dens:1,far:420,night:false,hit:null};
-function owTraffic(dt){const o=G,W=o.W;if(!W.traffic)return;const av=TRX.avoid;av.length=0;const f=fw(o.psi),st=inStory()?STORY:null;av.push({x:o.x,z:o.z,r:.45,vx:f.x*o.v,vz:f.z*o.v});
- for(const p of W.people)if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<130)av.push({x:p.x,z:p.z,r:.35,soft:1});if(LIV.avoid)LIV.avoid(av);for(const g of MP.ghosts.values())if(g.g.visible)av.push({x:g.g.position.x,z:g.g.position.z,r:.45});if(st)for(const b of st.bods())av.push({x:b.x,z:b.z,r:.45,soft:1});
- TRX.cam=cam;TRX.max=[130,120,100,80][clamp(QUAL.lvl|0,0,3)];TRX.dens=st&&st.S&&(st.S.race||st.S.chase||st.S.time||st.S.rip||st.S.harass||st.S.round)?.55:st||!LIV.day?1:LIV.day.car;TRX.night=st?(st.night?1:0):Math.max(ENVU.uNight.value,ENVU.uWet.value*.5);TRX.shut=st&&st.S&&st.x&&((st.S.race||st.S.chase||st.S.rip||st.S.tail||st.S.spot||st.S.round)&&st.x.T||(st.S.ramps||st.S.harass)&&st.x.T0)||null;TRX.far=Math.min(430,QUAL.far||430);
+function owTraffic(dt){const o=G,W=o.W;if(!W.traffic)return;const av=TRX.avoid;av.length=0;const f=fw(o.psi),st=inStory()?STORY:null;av.push({x:o.x,z:o.z,r:.45,bk:1,vx:f.x*o.v,vz:f.z*o.v});
+ for(const p of W.people)if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<130)av.push({x:p.x,z:p.z,r:.35,soft:1});if(LIV.avoid)LIV.avoid(av);for(const g of MP.ghosts.values())if(g.g.visible){const v=g.cr?0:g.sp||0,p=Math.PI/2-g.ry;av.push({x:g.g.position.x,z:g.g.position.z,r:.45,bk:1,vx:Math.sin(p)*v,vz:-Math.cos(p)*v})}if(st)for(const b of st.bods())av.push({x:b.x,z:b.z,r:.45,soft:1});
+ TRX.cam=cam;TRX.max=[130,120,100,80][clamp(QUAL.lvl|0,0,3)];TRX.dens=st&&st.S&&(st.S.race||st.S.chase||st.S.time||st.S.rip||st.S.harass||st.S.round)?.55:st||!LIV.day?1:LIV.day.car;TRX.night=st?(st.night?1:0):Math.max(ENVU.uNight.value,ENVU.uWet.value*.5);TRX.shut=st&&st.S&&st.x&&((st.S.race||st.S.chase||st.S.rip||st.S.tail||st.S.spot||st.S.round)&&st.x.T||(st.S.ramps||st.S.harass)&&st.x.T0)||null;TRX.far=Math.min(430,QUAL.far||430);TRX.clk=!st&&ENH.now?ENH.now():0;TRX.ind=!st&&LIV.day?LIV.day.ind:1;TRX.horn=LIV.snd?(x,y,z)=>LIV.snd('horn',x,y,z):null;
  TRX.hit=(v,P,fx,fz)=>{const dx=o.x-P.x,dz=o.z-P.z;if(Math.abs(dx)+Math.abs(dz)>14||o.dead||(st&&st.foot)||o.inv>0||Math.abs(o.y-P.y)>1.6)return;if(Math.abs(dx*fx+dz*fz)<v.T.len/2+.35&&Math.abs(-dx*fz+dz*fx)<v.T.wid/2+.3&&(Math.abs(o.v)>1||v.spd>2))crash('נפגעת מרכב!',.9)};
  TRAF().step(W,dt,o,TRX)}
 
@@ -4265,18 +4265,18 @@ function owNPC(dt){
  owTraffic(dt);
  if(W.anims){W.t=(W.t||0)+dt;for(const f of W.anims)f(dt)}
  for(const r of W.riders){if(r.mute)continue;if(dy&&(r._hh=r._hh??Math.random())>dy.pump){r.g.visible=r.g.matrixWorldAutoUpdate=false;r.g.position.set(1e6,0,1e6);r.hid=1;continue}if(r.hid){r.hid=0;r.g.visible=true}
-  const t=r.t;r.s=((r.s-r.v*dt)%t.L+t.L)%t.L;const i=Math.floor(r.s/t.ds)%t.n,x=t.px[i],z=t.pz[i],psi=Math.atan2(-t.tx[i],t.tz[i]),f=fw(psi);
+  const t=r.t;if(r.sk===undefined){r.sk=W.R1();r.cm=r.cv=0}r.s=((r.s-r.v*dt)%t.L+t.L)%t.L;/* שומרים מרחק ממי שלפניי במסלול */{let gp=99,gv=0;for(const q of W.riders)if(q!==r&&q.t===t&&!q.hid&&!q.mute){const g=((r.s-q.s)%t.L+t.L)%t.L;if(g<gp){gp=g;gv=q.v}}if(gp<2.6+r.v*.55&&!r.air)r.v=Math.max(0,r.v-Math.max(.6,(r.v-gv)*1.6+(2.8-gp)*1.2)*dt)}const i=Math.floor(r.s/t.ds)%t.n,x=t.px[i],z=t.pz[i],psi=Math.atan2(-t.tx[i],t.tz[i]),f=fw(psi);
   const y=owH(x,z),hF=owH(x+f.x*.6,z+f.z*.6),hR=owH(x-f.x*.6,z-f.z*.6);let th=Math.atan2(hF-hR,1.2);
   if(r.yy===undefined){r.yy=y;r.vy=0;r.air=false;r.pth=0}
-  if(r.air){r.vy-=9.8*dt;r.yy+=r.vy*dt;th=clamp(Math.atan2(r.vy,Math.max(1,r.v))*.6,-.5,.5);if(r.yy<=y){r.air=false;r.yy=y;r.vy=0}}
+  if(r.air){r.vy-=9.8*dt;r.yy+=r.vy*dt;th=clamp(Math.atan2(r.vy,Math.max(1,r.v))*.6,-.5,.5);if(r.yy<=y){r.cv+=clamp(-r.vy,0,5)*2.2;r.air=false;r.yy=y;r.vy=0;r.tr=null}}
   else{
    // קפיצה מהשפה: בטייבל תמיד, ברולרים לפעמים
    if(th>(r.pk||0))r.pk=th;if(th<0)r.pk=0;
-   if(r.pk>.17&&th<r.pk-.1&&r.v>3.2){if(r.pk>.4||W.R1()<.5){r.air=true;r.vy=r.v*Math.sin(r.pk)*.9+(r.kid?.3:.55);r.yy=y}r.pk=0}if(!r.air)r.yy=y;
+   if(r.pk>.17&&th<r.pk-.1&&r.v>3.2){if(r.pk>.4||W.R1()<.5){r.air=true;r.vy=r.v*Math.sin(r.pk)*.9+(r.kid?.3:.55+r.sk*.7);r.yy=y;r.cv-=2;/* טריק לפי זמן האוויר שיהיה באמת */{let T=.1;for(;T<1.6;T+=.06){const j=(i-Math.round(r.v*T/t.ds)+t.n*4)%t.n;if(y+r.vy*T-4.9*T*T<owH(t.px[j],t.pz[j]))break}const h=Math.random();if(!r.kid&&T>.4&&h<r.sk*.8){const L=T>.95&&r.sk>.7?['360','superman','nohand','whip']:T>.68&&r.sk>.5?['nohand','cancan','whip','nofoot']:['whip','nofoot','whip'];r.tr={id:L[Math.random()*L.length|0],t:0,T:T*.92,d:h*97%1<.5?1:-1}}}}r.pk=0}if(!r.air)r.yy=y;
    r.v=clamp(r.v-OWG*Math.sin(th)*dt*.5+(th<0?.9:-.1)*dt,0,r.v0*1.3)}
-  r.spin+=r.v/.31*dt;
-  r.g.position.set(x,r.yy+(r.kid?.38:.556),z);r.g.rotation.set(t.kap[i]*r.v*.45,Math.PI/2-psi,th,'YZX');
-  const dd=Math.hypot(o.x-x,o.z-z);r.g.visible=dd<160&&!(dd<1.2&&camMode===0);if(r.g.visible){const ln=t.kap[i]*r.v*.45;r.bm.update({spin:[r.spin,r.spin],crank:.2,whip:0,C:{},brake:0,steer:clamp(ln*1.6,-1.2,1.2)});rideSet(r.rd,r.bm,{crank:.2,v:r.v,th,ln,air:r.air,steer:clamp(ln*1.6,-1.2,1.2),tech:1,pump:clamp(th*2.4,-.6,.6)},dt,dd>60);}if(dd<5){const ahead=(o.x-x)*f.x+(o.z-z)*f.z;if(ahead>0)r.v=Math.max(0,r.v-6*dt)}else if(r.v<r.v0*.7)r.v+=2*dt;
+  r.spin+=r.v/.31*dt;{const h=Math.min(dt,.033);r.cv+=(-r.cm*95-r.cv*11)*h;r.cm=clamp(r.cm+r.cv*h,-.5,1)}let tw=0,tg=0,tk='';if(r.tr){const q=r.tr;q.t+=dt;tg=clamp(q.t/q.T,0,1);if(q.id==='360'){const u=clamp((tg-.04)/.89,0,1);tw=q.d*Math.PI*2*u*u*(3-2*u)}else{tk=q.id;if(tk==='whip')tw=q.d*.62*Math.sin(tg*Math.PI)}if(tg>=1)r.tr=null}
+  r.g.position.set(x,r.yy+(r.kid?.38:.556),z);r.g.rotation.set(t.kap[i]*r.v*.45+(tk==='whip'?tw*.5:0),Math.PI/2-psi-tw,th,'YZX');
+  const dd=Math.hypot(o.x-x,o.z-z);r.g.visible=dd<160&&!(dd<1.2&&camMode===0);if(r.g.visible){const ln=t.kap[i]*r.v*.45;const st=tk==='whip'?-tw*.6:clamp(ln*1.6,-1.2,1.2);r.bm.update({sF:r.air?0:clamp(.02+r.cm*.09,0,.14),sR:r.air?0:clamp(.02+r.cm*.08,0,.13),spin:[r.spin,r.spin],crank:.2,whip:0,C:{},brake:0,steer:st});rideSet(r.rd,r.bm,{id:tk,prog:tg,trick:tk&&tk!=='whip'?Math.sin(tg*Math.PI):tw?Math.sin(tg*Math.PI)*.4:0,crank:.2,v:r.v,th,ln,air:r.air,steer:st,tech:1,hy:tw*.7,pump:clamp(th*2.4+r.cm*1.15+(r.air?.25:0),-.6,1.1)},dt,dd>60);}if(dd<5){const ahead=(o.x-x)*f.x+(o.z-z)*f.z;if(ahead>0)r.v=Math.max(0,r.v-6*dt)}else if(r.v<r.v0*.7)r.v+=2*dt;
  }
 }
 const _OSND={vx:0,ground:true,dead:false,done:false,C:null,T:{zones:[]},x:0,u:0};

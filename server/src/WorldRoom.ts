@@ -36,6 +36,7 @@ type Pose = {
   crash: [number, number, number, number] | null; // how the rider crashed: kind, speed, vertical speed, side – lets others replay the fall
 };
 
+const AMB_RADIUS = 280;         // metres: living-world sync reaches only riders this close
 const VIEW_RADIUS = 400;        // metres: players farther than this are not sent to you
 const MAX_SPEED = 45;           // m/s – generous (downhill + teleport between spawn points handled separately)
 const TELEPORT_MIN = 60;        // a jump larger than this is treated as a respawn/teleport, rate-limited
@@ -89,6 +90,10 @@ export class WorldRoom extends Room<WorldState> {
       if (!this.budget(client) || !raw) return;
       this.ev.pts(client.sessionId, num(raw.p, 0, 5000) ?? 0, Date.now());
     });
+
+    // living world: positions of ambient cars / delayed residents, relayed between riders who are close to each other.
+    // Decorative only (never touches scores or progress): checked, rate-limited, and sent only within AMB_RADIUS.
+    this.onMessage("amb", (client, raw: any) => this.onAmb(client, raw));
 
     // ---- social: crews, leaderboards, ghosts (social.ts). All on request; nothing streamed ----
     const K = (client: Client) => this.pids.get(client.sessionId);
@@ -144,7 +149,7 @@ export class WorldRoom extends Room<WorldState> {
     this.state.players.set(client.sessionId, p);
     client.send("ev", this.ev.list(Date.now()));
     /* עולם דינמי: הגדרות השעון ומזג האוויר המשותפים (פעם אחת; הלקוח מחשב לבד לפי שעון השרת) */
-    client.send("env", ENV_CFG);
+    client.send("env", { ...ENV_CFG, amb: 1 }); // amb: this server relays living-world messages
     // persistent progress: load by hashed secret key and send it back to this player only
     const id = hashId(options?.pid);
     if (id) {
@@ -180,7 +185,7 @@ export class WorldRoom extends Room<WorldState> {
     }
     this.state.players.delete(client.sessionId);
     this.ev.drop(client.sessionId);
-    this.poses.delete(client.sessionId);
+    this.poses.delete(client.sessionId); this.lastAmb.delete(client.sessionId);
     this.pids.delete(client.sessionId); this.profiles.delete(client.sessionId); this.lastSave.delete(client.sessionId);
     this.lastTeleport.delete(client.sessionId); this.lastWhere.delete(client.sessionId); this.ghostReq.delete(client.sessionId);
   }
@@ -191,6 +196,23 @@ export class WorldRoom extends Room<WorldState> {
   private pushCrew(c: SO.Crew) {
     const on = this.online(), view = SO.crewView(c, on), ks = new Set(c.members.map(m => m.k));
     for (const cl of this.clients) { const k = this.pids.get(cl.sessionId); if (k && ks.has(k)) { cl.send("crew", { ...view, you: SO.short(k) }); const p = this.state.players.get(cl.sessionId); if (p) p.crew = c.name; } }
+  }
+
+  private lastAmb = new Map<string, number>();
+  private onAmb(client: Client, raw: any) {
+    if (!this.budget(client) || !raw || typeof raw !== "object") return;
+    const now = Date.now(), id = client.sessionId, me = this.poses.get(id);
+    if (!me || me.m !== "city" || now - (this.lastAmb.get(id) || 0) < 240) return;
+    const ok = (a: any, w: number, max: number) => Array.isArray(a) && a.length % w === 0 && a.length <= w * max && a.every((n: any) => Number.isInteger(n) && Math.abs(n) < 2e9);
+    const v = ok(raw.v, 9, 34) ? raw.v : [], a = ok(raw.a, 3, 36) ? raw.a : [];
+    if (!v.length && !a.length) return;
+    this.lastAmb.set(id, now);
+    const out = [id, Math.round(me.x), Math.round(me.z), v, a];
+    for (const c of this.clients) {
+      if (c.sessionId === id) continue;
+      const p = this.poses.get(c.sessionId);
+      if (p && p.m === "city" && now - p.t < 10000 && Math.hypot(p.x - me.x, p.z - me.z) <= AMB_RADIUS) c.send("amb", out);
+    }
   }
 
   private budget(client: Client): boolean {
