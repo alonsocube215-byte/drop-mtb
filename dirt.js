@@ -325,7 +325,16 @@ export default A => {
     if (how === 'wipe') { for (const B of s.B) { B[0] *= q; B[1] *= .4 + .6 * q; } s.air *= q; } if (how === 'drivetrain' || how === 'all') s.grime = .06 + (s.grime - .06) * q; if (how === 'all') { for (let i = 3; i < SN * 8; i += 4)s.T[i] = 0; s.B[0][2] = s.B[1][2] = s.rain = 0; } avg(s); push(s, 0, 0); save(); return report(s);
   }
   const report = id => { const s = typeof id === 'object' ? id : of(id), r = v => Math.round(v * 100) / 100, t = e => ({ dust: r(s.A[e][0]), sand: r(s.A[e][1]), mud: r(s.A[e][2]), wet: r(s.A[e][3]), grass: r(s.g[e]) }), z = e => ({ dust: r(s.B[e][0]), mud: r(s.B[e][1]), wet: r(s.B[e][2]) }); return { front: t(0), rear: t(1), fork: z(0), rearEnd: z(1), frame: r(Math.max(s.air, (s.B[0][1] + s.B[1][1]) / 2)), drivetrain: r(s.grime) }; };
+  /* שטיפה הדרגתית (החנות של יואל): x = איפה הסילון פוגע לאורך האופניים, במטרים, קדימה חיובי. רק מה שנפגע מתנקה ונרטב. מחזיר כמה לכלוך יורד משם עכשיו */
+  function rinse(s, x, dt) {
+    let out = 0; for (let e = 0; e < 2; e++) {
+      const k = Math.exp(-Math.pow((x - (e ? -.55 : .55)) / .42, 2)), a = 1 - Math.exp(-dt * k * 5), B = s.B[e]; out = Math.max(out, k * Math.max(s.A[e][2], B[1], s.A[e][1] * .6, B[0] * .5));
+      for (let i = e * SN * 4, n = i + SN * 4; i < n; i += 4) { for (let j = 0; j < 3; j++) s.T[i + j] *= 1 - a; s.T[i + 3] += (.8 - s.T[i + 3]) * Math.min(1, a * 2); }
+      B[0] *= 1 - a; B[1] *= 1 - a; B[2] += (.85 - B[2]) * Math.min(1, a * 2); B[3] += (.9 - B[3]) * a; s.g[e] *= 1 - a; if (e) s.grime = .06 + (s.grime - .06) * (1 - a);
+    }
+    s.air *= Math.exp(-dt * 1.4); s.rain += (.7 - s.rain) * Math.min(1, dt * 1.2); avg(s); push(s, 0, 0); return out;
+  }
   if (typeof addEventListener === 'function') addEventListener('pagehide', save);
 
-  return { A, attach, attr, world, wrap, drop, make, of, tick, other, snd, code, uncode, clean, report, puddle, give, step, save, CFG, TAKE, RATE, dbg: { OWN, GG, push, avg, get own() { return own; } } };
+  return { A, attach, attr, world, wrap, drop, make, of, tick, other, snd, code, uncode, clean, rinse, spray: scene => sprays({ scene }), report, puddle, give, step, save, CFG, TAKE, RATE, dbg: { OWN, GG, push, avg, get own() { return own; } } };
 };

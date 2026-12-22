@@ -206,7 +206,8 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const br = canTex(256, 256, (x, w) => { x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, w, w); for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const v = 205 + ((i * 31 + j * 17) % 5) * 10; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(i * 64 + (j % 2) * 32 + 1.5, j * 32 + 1.5, 61, 29); } }, true); const q = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: br, vertexColors: true, roughness: .9, side: THREE.DoubleSide })); q.receiveShadow = true; sc.add(q); if (W.cull) W.cull.push({ g: q, x: cx, z: cz, r: 320 }); }
     /* */if (W.cull) W.cull.push({ g, x: YS.x, z: YS.z, r: 260 }); (A.MAP.nw || (A.MAP.nw = [])).push([-1903, -246, 31]); 
   };
-  const standBike = (M, B) => { for (const c of [...M.stand.children]) M.stand.remove(c); const c = M.bikes = M.bikes || {}, bm = c[B.id] = c[B.id] || A.makeBike(B); M.stand.add(bm.group); M.bm = bm; return bm; };
+  /* האופניים שלך עולים על המעמד עם הלכלוך האמיתי שלהם (אותו מצב כמו ברכיבה). אופניים למכירה – נקיים */
+  const SBK = {}, standBike = (M, B) => { for (const c of [...M.stand.children]) M.stand.remove(c); let bm; if (A.DIRT && A.S.owned.includes(B.id)) { bm = SBK[B.id]; if (!bm) { bm = SBK[B.id] = A.makeBike(B); A.bakeOwn(bm, { body: 1 }); } } else { const c = M.bikes = M.bikes || {}; bm = c[B.id] = c[B.id] || A.makeBike(B); } M.stand.add(bm.group); M.bm = bm; return bm; };
 
   /* ---------- יואל בחנות (סיפור ועולם פתוח) ---------- */
   const toLocal = (x, y, z) => { const f = fw(YS.psi), dx = x - YS.x, dz = z - YS.z; return { x: -(dx * -f.z + dz * f.x), y, z: dx * f.x + dz * f.z }; };
@@ -229,14 +230,39 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
     if (!live && !M.lamp) { const a = M.lamp = new THREE.PointLight('#ffe2b8', 0, 9, 1.8); a.position.set(1.2, 2.9, -2.4); M.g.add(a); } if (M.lamp) M.lamp.intensity = 9;
     if (M.demo) M.demo.visible = false; Object.assign(sh3, { on: true, pv: null, look: 0, M, sc, live, t: 0, k: 0, last: performance.now(), B: null }); M.yo.wave = 1.8; M.yo.talk = 0; document.body.classList.add('shop3'); A.resize(); for (const k in ctrl) ctrl[k] = 0; requestAnimationFrame(shopLoop); return true;
   };
-  const shopOff = () => { if (!sh3.on) return false; sh3.on = false; if (st.on && st.burnt0) burnt(true); document.body.classList.remove('shop3'); for (const q of sh3.hide) q.visible = true; if (sh3.M.lamp) sh3.M.lamp.intensity = 0; sh3.M.yo.talk = 0; if (sh3.live) sh3.sc.environmentIntensity = sh3.env; for (const c of [...sh3.M.stand.children]) sh3.M.stand.remove(c); if (sh3.M.demo) sh3.M.demo.visible = true; A.cam.clearViewOffset(); return sh3.live; };
+  /* ---------- שטיפה (בחינם): יואל מכוון סילון, עובר על כל האופניים, והלכלוך יורד רק איפה שהמים פוגעים ---------- */
+  const WSH = 4.8, wN = V(0, 0, 0), wT = V(0, 0, 0), wD = V(0, 0, 0), W1 = [1, 1, 1], rn = Math.random;
+  const washGun = M => {
+    if (M.gun) return M.gun; const g = new THREE.Group(), bl = std('#1d1f22', { roughness: .55 }), yl = std('#d9a520', { roughness: .5 }), gun = new THREE.Group(), cyl = (m, r, l, z) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), m); q.rotation.x = Math.PI / 2; q.position.z = z; gun.add(q); return q; };
+    cyl(yl, .021, .13, .03); cyl(bl, .011, .3, .23); cyl(yl, .015, .035, .39); const h = new THREE.Mesh(new THREE.BoxGeometry(.026, .12, .036), bl); h.position.set(0, -.065, -.005); h.rotation.x = .25; gun.add(h); g.add(gun);
+    const C = new THREE.CatmullRomCurve3([V(0, -.12, 0), V(.05, -.42, -.03), V(.2, -.86, .02), V(.5, -1.24, .1), V(.95, -1.3, .02)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(C, 28, .011, 8), bl)); g.traverse(q => { if (q.isMesh) q.castShadow = true; }); g.visible = false; M.g.add(g); M.gun = { g, gun }; return M.gun;
+  };
+  const washEnd = ok => { const w = sh3.wash; if (!w) return; sh3.wash = null; sh3.drip = 7; A.DIRT.clean(w.id, 'drivetrain'); A.DIRT.clean(w.id, 'wash'); const M = sh3.M; M.yo.wash = 0; if (M.gun) M.gun.g.visible = false; if (w.cb) w.cb(ok); };
+  const shopWash = (id, cb) => { if (!sh3.on || sh3.wash || !A.DIRT) return false; sh3.pv = null; sh3.B = null; sh3.wash = { id, cb, t: 0, d: 0, n: [0, 0, 0] }; sh3.look = performance.now() + (WSH + 2.5) * 1000; sh3.M.yo.wave = 0; return true; };
+  const washStep = (M, dt) => {
+    const w = sh3.wash, h = M.yo.h, D = A.DIRT; if (sh3.yr === undefined) sh3.yr = h.g.rotation.y; h.g.rotation.y += ((w ? sh3.yr - 1.05 : sh3.yr) - h.g.rotation.y) * Math.min(1, dt * 5); if (!w && !(sh3.drip > 0)) { if (sh3.S) sh3.S.frame(dt, sh3.sL); return; }
+    if (!sh3.S) { sh3.S = sh3.live ? D.world(A.G.W).S : (sh3.own.spr = sh3.own.spr || D.spray(sh3.sc)); sh3.sL = sh3.live ? D.A.light(A.G.W) : 1; } const S = sh3.S; M.g.updateMatrixWorld(true); const fy = wT.set(STAND.x, .02, STAND.z).applyMatrix4(M.g.matrixWorld).y;
+    if (w) {
+      w.t += dt; const G = washGun(M), on = w.t > .75 && w.t < WSH - .15, p = clamp((w.t - .75) / (WSH - .9), 0, 1), x = .8 * Math.cos(p * Math.PI * 3), y = -.16 + .24 * Math.sin(w.t * 5.3); M.yo.wash = 1; const s = D.of(w.id);
+      /* האקדח בכף היד, מכוון לנקודה שנשטפת */h.arms[0].userData.el.localToWorld(wN.set(0, -.36, .03)); M.stand.localToWorld(wT.set(x, y, 0)); M.g.worldToLocal(G.g.position.copy(wN)); G.g.visible = w.t > .3; G.g.updateMatrixWorld(true); G.gun.lookAt(wT); wD.copy(wT).sub(wN).normalize(); wN.addScaledVector(wD, .41);
+      if (on) {
+        w.d = D.rinse(s, x, dt); const l = wT.distanceTo(wN), sp = 9.5, tt = l / sp, N = w.n; N[0] += dt * 340; N[1] += dt * 240; N[2] += dt * 26;
+        for (; N[0] >= 1; N[0]--) { const j = () => (rn() - .5) * .55, q = rn() * dt; S.add(wN.x + wD.x * sp * q, wN.y + wD.y * sp * q, wN.z + wD.z * sp * q, wD.x * sp + j(), wD.y * sp + 4.9 * tt + j(), wD.z * sp + j(), .0026 + rn() * .0034, 0, W1, .9, tt * 1.05, fy); }
+        for (; N[1] >= 1; N[1]--) { const m = rn() < w.d * .75, r = .5 + rn() * 1.7, a = rn() * 6.283, u = rn() * 2 - 1, c = Math.sqrt(1 - u * u) * r, k = .75 + rn() * .5; S.add(wT.x + (rn() - .5) * .1, wT.y + (rn() - .5) * .1, wT.z + (rn() - .5) * .05, Math.cos(a) * c - wD.x * .7, u * r * .8 + .5, Math.sin(a) * c - wD.z * .7, m ? .002 + rn() * rn() * .007 : .0014 + rn() * rn() * .004, m ? 1 : 0, m ? [s.bm[0] * k, s.bm[1] * k, s.bm[2] * k] : W1, m ? 1 : .85, .35 + rn() * .6, fy); }
+        for (; N[2] >= 1; N[2]--) S.add(wT.x, wT.y, wT.z, (rn() - .5) * 1.3, rn() * .9, (rn() - .5) * 1.3, .03 + rn() * .035, 2, W1, .07, .5 + rn() * .4, fy);
+      }
+      if (w.t >= WSH) washEnd(true);
+    } else { sh3.drip -= dt; if (rn() < dt * 5 * sh3.drip) { M.stand.localToWorld(wT.set((rn() - .5) * 1.5, -.52 + rn() * .1, (rn() - .5) * .05)); S.add(wT.x, wT.y, wT.z, 0, 0, 0, .0022 + rn() * .0016, 0, W1, .9, .8, fy); } }
+    S.frame(dt, sh3.sL);
+  };
+  const shopOff = () => { if (!sh3.on) return false; washEnd(false); sh3.drip = 0; if (sh3.yr !== undefined) sh3.M.yo.h.g.rotation.y = sh3.yr; sh3.yr = sh3.S = undefined; sh3.wk = 0; sh3.on = false; if (st.on && st.burnt0) burnt(true); document.body.classList.remove('shop3'); for (const q of sh3.hide) q.visible = true; if (sh3.M.lamp) sh3.M.lamp.intensity = 0; sh3.M.yo.talk = 0; if (sh3.live) sh3.sc.environmentIntensity = sh3.env; for (const c of [...sh3.M.stand.children]) sh3.M.stand.remove(c); if (sh3.M.demo) sh3.M.demo.visible = true; A.cam.clearViewOffset(); return sh3.live; };
   const pA = V(0, 0, 0), pB = V(0, 0, 0);
   const shopLoop = now => {
     if (!sh3.on) return; requestAnimationFrame(shopLoop); const dt = clamp((now - sh3.last) / 1000, 0, .05); sh3.last = now; sh3.t += dt; const M = sh3.M, B = sh3.pv || A.curBike(); if (sh3.B !== B.id) { sh3.B = B.id; standBike(M, B); }
     const w = innerWidth, h = innerHeight, wide = w > 820, panel = $('#panel').childElementCount > 0 || sh3.look > now; sh3.k += ((panel ? 1 : 0) - sh3.k) * Math.min(1, dt * 3.2); const k = sh3.k * sh3.k * (3 - 2 * sh3.k), mx = (a, b) => a + (b - a) * k, t = sh3.t, c = A.cam;
-    pA.set(mx(1.35, .95) + Math.sin(t * .35) * .05, mx(1.62, 1.75) + Math.sin(t * .5) * .012, mx(-2.15, wide ? .05 : .9)); pB.set(mx(1.62, .6), mx(1.5, 1.2), -4.3); M.g.updateMatrixWorld(); const loc = { x: pA.x, y: pA.y, z: pA.z }; M.g.localToWorld(pA); M.g.localToWorld(pB);
+    pA.set(mx(1.35, .95) + Math.sin(t * .35) * .05, mx(1.62, 1.75) + Math.sin(t * .5) * .012, mx(-2.15, wide ? .05 : .9)); pB.set(mx(1.62, .6), mx(1.5, 1.2), -4.3); /* בשטיפה המצלמה מתקרבת לאופניים ולצינור */sh3.wk = (sh3.wk || 0) + ((sh3.wash || sh3.drip > 4 ? 1 : 0) - (sh3.wk || 0)) * Math.min(1, dt * 2.6); { const q = sh3.wk; if (q > .001) { const d = clamp(1.72 / (w / h), 2.4, 3.9), cx = wide ? .5 : -.12 + .3 * clamp((w / h - .46) / .5, 0, 1);/* במסך צר מתרחקים עד שכל האופניים בפנים */pA.lerp(V(cx, 1.3, wide ? -1.2 : STAND.z + d), q); pB.lerp(V(wide ? .42 : cx, wide ? .84 : .8, -3.9), q); } } M.g.updateMatrixWorld(); const loc = { x: pA.x, y: pA.y, z: pA.z }; M.g.localToWorld(pA); M.g.localToWorld(pB);
     c.up.set(0, 1, 0); c.position.copy(pA); c.lookAt(pB); c.fov = wide ? mx(38, 48) : mx(50, 62); c.aspect = w / h; wide ? c.setViewOffset(w, h, -mx(.2, .215) * w, 0, w, h) : c.setViewOffset(w, h, 0, mx(.16, .22) * h, w, h); c.updateProjectionMatrix(); c.updateMatrixWorld();
-    sh3.spin = (sh3.spin || 0) + dt * 1.6; M.bm.update({ spin: [sh3.spin * .3, sh3.spin], crank: sh3.spin * .4, whip: 0, C: A.curCond() }); YO.tick(M.yo, dt, loc);
+    sh3.spin = (sh3.spin || 0) + dt * 1.6; M.bm.update({ spin: [sh3.spin * .3, sh3.spin], crank: sh3.spin * .4, whip: 0, C: A.curCond() }); { const w = sh3.wash; YO.tick(M.yo, dt, w ? { x: STAND.x, y: .9, z: STAND.z } : loc); washStep(M, dt); }
     if (sh3.live) { const W = A.G.W; A.ambStep(A.G, dt); M.yo.h.g.visible = true; if (W.sky) W.sky.position.copy(c.position); if (W.fcull) A.fcullRun(W, c); if (!st.on && A.mpFrame) A.mpFrame(dt); for (const q of sh3.hide) q.visible = false; }
     A.ppRender(sh3.sc, c);
   };
@@ -912,5 +938,5 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
   const open = () => { enter(); menuRender(); A.show('story'); };
   $('#bStory').onclick = open;
 
-  return Object.assign(st, { dbgPose: (q, dt) => drawHuman(q, dt), face, wantedMat, gain, juice, failStep, act, bods: () => [...st.gang.filter(r => r.shown !== false), ...(st.foes || [])], yoTick, owTick, owKey, shopOn, shopOff, shopTalk, shopLook, shopPreview, sh3, shop: () => A.G.W._yoel, frame, key, mini, back, placeYoel, exit, ready, restart, fromShop, open, play, advance, skipScene, nextLine, press, fk, mkPath, resolve, nav, YS, YG, loc2, setNight, dismount, mount, goTo, pathS, pathAt, MISSIONS, attack, menuRender, launch, VO });
+  return Object.assign(st, { dbgPose: (q, dt) => drawHuman(q, dt), face, wantedMat, gain, juice, failStep, act, bods: () => [...st.gang.filter(r => r.shown !== false), ...(st.foes || [])], yoTick, owTick, owKey, shopOn, shopOff, shopWash, shopTalk, shopLook, shopPreview, sh3, shop: () => A.G.W._yoel, frame, key, mini, back, placeYoel, exit, ready, restart, fromShop, open, play, advance, skipScene, nextLine, press, fk, mkPath, resolve, nav, YS, YG, loc2, setNight, dismount, mount, goTo, pathS, pathAt, MISSIONS, attack, menuRender, launch, VO });
 }
