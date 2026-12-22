@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="drop-ver" content="20261221-221008">
+<meta name="drop-ver" content="20261222-100703">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -212,6 +212,7 @@ import * as THREE from 'three';
 import trafficKit from './traffic.js';
 import SPK from './stairpark.js';import S2 from './shafir2.js';
 import HS from './houses.js';import PLC from './places.js';
+import physKit,{rootC,rootR,ROOT_SINK} from './physics.js';
 
 const $=s=>document.querySelector(s);
 const TAU=Math.PI*2,GRAV=900,WB=34,AX=14,WR=17,INERT=1100;
@@ -343,11 +344,13 @@ function sndInit(){
   SND.dtG=gain(0);chain(loop(NB.white),flt('bandpass',650,3),SND.dtG);
   // סביבה: רחש עלים/תנועה רחוקה
   SND.ambF=flt('bandpass',1200,.4);SND.ambG=gain(0);chain(loop(NB.white),SND.ambF,SND.ambG);
+  // החלקת צמיגים: שפשוף (חצץ/עפר) או חריקת גומי (אספלט), לפי החומר
+  SND.skF=flt('bandpass',900,1.1);SND.skG=gain(0);chain(loop(NB.white),SND.skF,SND.skG);SND.skO=AC.createOscillator();SND.skO.type='sawtooth';SND.skO.frequency.value=760;SND.skO.start();SND.skS=gain(0);chain(SND.skO,flt('bandpass',1500,3),SND.skS);
   SND.next=1;SND.sqk=0;SND.lvl=.01;SND.theme=0;
  }catch(e){console.warn(e)}
 }
 function sndTheme(ti){if(!SND)return;SND.theme=ti;const f=[1600,1400,180,900,2000][ti],l=[.012,.016,.05,.02,.006][ti];SND.ambF.frequency.value=f;SND.lvl=l;SND.next=.5}
-function sndSet(){if(!SND)return;const t=AC.currentTime;for(const k of['windG','rollG','grvG','fhG','brG','sqG','dtG','ambG'])SND[k].gain.setTargetAtTime(0,t,.05)}
+function sndSet(){if(!SND)return;const t=AC.currentTime;for(const k of['windG','rollG','grvG','fhG','brG','sqG','dtG','ambG','skG','skS'])SND[k].gain.setTargetAtTime(0,t,.05)}
 function ambEvent(){
  const t=AC.currentTime,th=SND.theme,pan=Math.random()*2-1;
  if(th===4){for(let r=0;r<3;r++)for(let i=0;i<3;i++)tone(t+r*.28+i*.045,4400,4300,.03,.012,'sine',null,pan);SND.next=.4+Math.random()*.9;return}
@@ -362,8 +365,9 @@ function sndUpdate(g,dt){
  const set=(p,val,tc=.05)=>p.setTargetAtTime(val,t,tc);
  const stairs=g.T.zones.some(z=>z[2]==='stairs'&&g.x>=z[0]&&g.x<=z[1]);
  set(SND.windG.gain,0,.5);/* רעש הרוח בוטל (המשתמש: מוגזם ומציק) */set(SND.windF.frequency,200+v01*330,.5);
- set(SND.rollG.gain,gr?v01*.55:0,.03);set(SND.rollF.frequency,90+v01*450,.1);
- set(SND.grvG.gain,gr?Math.min(1,v/2)*(.1+v01*.3)*(stairs?.35:Math.abs(g.u)>1.5?.5:1):0,.03);SND.grv.playbackRate.setTargetAtTime(.5+v01*1.5,t,.1);
+ const m=g.m,rg=g.rg||0,sk=g.sk||0;/* m = צליל החומר מ-MTL */set(SND.rollG.gain,gr?v01*(m?m[0]+rg*.35:.55):0,.03);set(SND.rollF.frequency,(90+v01*450)*(m?.6+m[0]*.7:1),.1);
+ set(SND.grvG.gain,gr?Math.min(1,v/2)*(.1+v01*.3)*(m?m[1]*.8:stairs?.35:Math.abs(g.u)>1.5?.5:1):0,.03);if(m)set(SND.grvF.frequency,m[2],.1);
+ set(SND.skG.gain,gr&&m?sk*(1-m[3]*.75)*.3:0,.03);if(m)set(SND.skF.frequency,Math.min(3200,m[2]*(.8+v01*.4)),.06);set(SND.skS.gain,gr&&m?Math.max(0,sk-.25)*m[3]*.035:0,.04);set(SND.skO.frequency,620+v01*380+sk*160,.05);SND.grv.playbackRate.setTargetAtTime(.5+v01*1.5,t,.1);
  const coast=on&&!ctrl.gas&&v>.6;set(SND.fhG.gain,coast?.06+v01*.07:0,.03);set(SND.fhO.frequency,Math.max(5,v/1.95*54),.03);
  const br=on&&ctrl.brake&&v>.4;set(SND.brG.gain,br?Math.min(1,v/6)*.16:0,.03);set(SND.sqG.gain,br&&g.C.brakes<80?(1-g.C.brakes/100)*.05*Math.min(1,v/4):br&&v>7?.006:0,.05);
  const ped=on&&ctrl.gas&&gr;set(SND.dtG.gain,ped?.025+v01*.03:0,.06);
@@ -372,8 +376,9 @@ function sndUpdate(g,dt){
  set(SND.ambG.gain,playing?SND.lvl:0,.3);
  if(playing){SND.next-=dt;if(SND.next<=0)ambEvent()}
 }
-function sfxLand(p,full){if(!SND)return;const t=AC.currentTime;p=Math.min(1.6,p);
- tone(t,95,38,.28,.25*p,'sine');noiseShot(t,.22,'lowpass',700,200,.7,.3*p,NB.brown);
+function sfxTick(p,k){if(!SND)return;const t=AC.currentTime;if(k==='root'){tone(t,150,70,.07,.12*p,'sine');noiseShot(t,.06,'lowpass',500,250,.8,.16*p,NB.brown)}else{tone(t,210,110,.05,.09*p,'triangle');noiseShot(t,.05,'bandpass',1500,900,1.2,.12*p)}if(p>.5)clink(t+.01,.02*p)}
+function sfxLand(p,full,m){if(!SND)return;const t=AC.currentTime,sf=m?m.soft:0,f=m?m.snd[4]:700;p=Math.min(1.6,p);
+ tone(t,95-sf*22,38,.28,.25*p,'sine');noiseShot(t,.22,'lowpass',f,Math.max(120,f*.3),.7,.3*p,NB.brown);if(m&&m.snd[1]>.7)noiseShot(t+.02,.2,'highpass',m.snd[2],m.snd[2],.6,.09*p*m.snd[1]);
  if(full)noiseShot(t+.02,.18,'bandpass',1800,900,1.5,.06*p);
  for(let i=0;i<2+p*3;i++)clink(t+.01+Math.random()*.12,.025*p)}
 function sfxCrash(){if(!SND)return;const t=AC.currentTime;tone(t,80,30,.45,.4,'sine');noiseShot(t,.35,'lowpass',900,150,.7,.45,NB.brown);noiseShot(t+.05,.8,'bandpass',1400,250,1.2,.22);for(let i=0;i<7;i++)clink(t+Math.random()*.7,.03+Math.random()*.03);tone(t+.1,180,120,.25,.05,'triangle')}
@@ -907,7 +912,7 @@ async function loadPeople(){if(PEO.p)return PEO.p;return PEO.p=(async()=>{try{co
  PEO.ready=true}catch(e){console.warn('people.bin unavailable',e.message)}})()}
 /* חומר הדמויות: בד (אריג + קפלים), ג'ינס, עור, שיער וקסדה, לפי מספר החלק */
 const HUMM={};function humanMat(acc){const key=acc||'';if(HUMM[key])return HUMM[key];const m=HUMM[key]=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:1,metalness:0,clearcoat:acc?1:0,clearcoatRoughness:.12,sheen:1,sheenRoughness:.72,sheenColor:new THREE.Color(1,1,1),side:THREE.DoubleSide});/* sheen = ברק רך של בד, רק בבגדים (pS) */m.userData.keep=true;
- m.onBeforeCompile=sh=>{sh.uniforms.uAcc={value:new THREE.Color(acc||'#888')};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aC;attribute vec3 aF;varying vec3 vRp,vF;varying float vPt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=position;vPt=aC.x;vF=aF;');
+ m.onBeforeCompile=sh=>{sh.uniforms.uAcc={value:new THREE.Color(acc||'#888')};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aC;attribute vec3 aF;varying vec3 vRp,vF;varying float vPt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=position;vPt=aC.x;vF=aF;').replace('#include <project_vertex>','#include <project_vertex>\nif(abs(aC.x-2.)<.4){/* מכנסיים מתחת לחולצה: עומק קצת רחוק יותר באזור המותניים, כדי שלא יבצבצו כשהרוכב מתכופף */vec4 qd=projectionMatrix*(mvPosition-vec4(0.,0.,.035*smoothstep(.7,.84,position.y),0.));gl_Position.z=qd.z/qd.w*gl_Position.w;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 uAcc;varying vec3 vRp,vF;varying float vPt;float pR,pB,pC,pS=0.,pH=0.;
 float ph(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -1330,14 +1335,12 @@ ROCK.p=ROCK.on?fetch('models/rock.bin').then(r=>r.ok?r.arrayBuffer():null).then(
 function wildAt(ix,iz){const st=WST,h=Math.abs(Math.sin(ix*41.31+iz*17.77)*43758.5453)%1,f2=(h*57.31)%1,f3=(h*191.7)%1,f4=(h*733.1)%1,x=(ix+(f2-.5)*.9)*st,z=(iz+(f3-.5)*.9)*st;const LB=MAP.lotBB;if(LB&&x>LB[0]&&x<LB[1]&&z>LB[2]&&z<LB[3]&&dPoly(MAP.lotW,x,z)<4||LB&&pip(MAP.lotW,x,z))return null;const s0=MAP.surfNat?MAP.surfNat(x,z):null;if(s0!=='field'&&s0!=='scrub'&&s0!=='dirt')return null;const D=vnoise(x*.055+3,z*.055-9),K=vnoise(x*.021-7,z*.021+4);
  let nt=0;for(const c of MAP.cell(x,z)){if(c.ws){/* לא בתוך נחל רבה */const[[ax,az],[bx,bz]]=c.ws,dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<2.4)return null}const r=c.r;if(!r||c.k===undefined)continue;const[ax,az]=r.p[c.k],[bx,bz]=r.p[c.k+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t)-r.w/2,nat=r.t==='path'||r.t==='track';if(d<(nat?-.12:.5)+(r.w>=6&&!r.ow?2.6:0))return null;if(nat&&d<1.6)nt=1}
  let k=-1;const a2=.035+.1*ss(.5,.85,K)+(nt?.1:0),a1=a2+.05+.3*ss(.42,.78,D);if(f4<a2)k=2;else if(f4<a1)k=1;else if(f4<a1+.2+.6*ss(.2,.6,1-D))k=0;if(s0==='dirt'&&k===0&&f2<.55)k=-1;/* אדמה חשופה: חצץ ואבנים קטנות */if(k<0&&s0!=='scrub'&&f3<.42)k=3;if(k<0)return null;if(MAP.blocked(x,z)!==null||MAP.deckAt(x,z))return null;if(MAP.shW(x,z)>.5){/* באזור שפיר רק על שדה/אדמה אמיתיים */const s1=MAP.surf(x,z);if(s1!=='field'&&s1!=='dirt'&&s1!=='scrub')return null}if(MAP.nw)for(const q of MAP.nw)if((x-q[0])**2+(z-q[1])**2<q[2]*q[2])return null;if(MAP.onMed(x,z)||(MAP.curb(x,z)||0)>.02||nearJn(x,z)&&junF(x,z)>-.4)return null;
- const y=MAP.base(x,z);if(k===3){const rr=.05+f2*f2*.11;return{k,x,y:y+rr*.1,z,s:rr,sy:rr*(.5+f3*.4),a:h*6.28,c:.75+f4*.4,h:f4*7%1}}if(k===2){const q=f2*f2,rr=(nt?.07:.1)+q*(nt?.2:.5);return{k,x,y:y+rr*.12,z,s:rr,sy:rr*(.55+f3*.35),a:h*6.28,c:.8+f3*.35,h:f4*9%1}}return{k,x,y:y-.02,z,s:k?.7+f2*.7:.75+f2*.55,sy:k?.36+f3*.4:.38+f3*.42,a:h*6.28,c:.8+f2*.4,h:f3}}
+ const y=MAP.base(x,z);if(k===3){const rr=.05+f2*f2*.11;return{k,x,y:y+rr*.1,z,s:rr,sy:rr*(.5+f3*.4),a:h*6.28,c:.75+f4*.4,h:f4*7%1}}if(k===2){const q=f2*f2,rr=(nt?.07:.1)+q*(nt?.2:.5),sy=rr*(.55+f3*.35);return{k,x,/* סלע גדול יושב עמוק באדמה: בולט עד 19 ס"מ, גובה שגלגל באמת עולה עליו */y:y+Math.min(rr*.12,.19-sy*.53),g:y,z,s:rr,sy,a:h*6.28,c:.8+f3*.35,h:f4*9%1}}return{k,x,y:y-.02,z,s:k?.7+f2*.7:.75+f2*.55,sy:k?.36+f3*.4:.38+f3*.42,a:h*6.28,c:.8+f2*.4,h:f3}}
 function owWild(o){const W=o.W;if(!W||!W.scene||MAP.id!=='city'||!QUAL.grass)return;const N=[2600,1500,900,1800];let D=W.wild;if(!D||D.sc!==W.scene){const S=wildSet(),mk=()=>[S.tall,S.thorn,S.rock,S.peb].map((g,i)=>{const m=new THREE.InstancedMesh(g,i>=2?S.rm:S.m,N[i]);m.setColorAt(0,new THREE.Color());m.userData.dyn=1;m.frustumCulled=false;m.receiveShadow=true;m.count=0;m.visible=false;W.scene.add(m);return m});D=W.wild={sc:W.scene,a:mk(),b:mk(),cx:1e9,cz:1e9,job:null,rk:[]};WCA.clear()}
  const R=QUAL.grassR>16?34:24;WILDR.value=R;if(!D.job&&Math.hypot(o.x-D.cx,o.z-D.cz)>5){const n=Math.ceil((R+6)/WST);if(WCA.size>60000)WCA.clear();D.job={ox:o.x,oz:o.z,gx:Math.round(o.x/WST),gz:Math.round(o.z/WST),n,i:0,tot:(2*n+1)**2,c:[0,0,0,0],rk:[]}}const J=D.job;if(!J)return;const t0=performance.now(),lim=D.cx>1e8?50:.8,w2=2*J.n+1,R2=(R+6)**2;
  while(J.i<J.tot){if((J.i&15)===0&&performance.now()-t0>lim)return;const ix=J.gx-J.n+J.i%w2,iz=J.gz-J.n+(J.i/w2|0);J.i++;if((ix*WST-J.ox)**2+(iz*WST-J.oz)**2>R2)continue;const gk=(ix+50000)*100003+iz+50000;let q=WCA.get(gk);if(q===undefined){q=wildAt(ix,iz);WCA.set(gk,q)}if(!q)continue;const n=J.c[q.k];if(n>=N[q.k])continue;const m=D.b[q.k],A=m.instanceMatrix.array,C=m.instanceColor.array,k=n*16,c=Math.cos(q.a)*q.s,sn=Math.sin(q.a)*q.s;A[k]=c;A[k+1]=0;A[k+2]=-sn;A[k+3]=0;A[k+4]=0;A[k+5]=q.sy;A[k+6]=0;A[k+7]=0;A[k+8]=sn;A[k+9]=0;A[k+10]=c;A[k+11]=0;A[k+12]=q.x;A[k+13]=q.y;A[k+14]=q.z;A[k+15]=1;
   const P=q.k===3?(q.h<.7?[1.05,1,.9]:[.8,.74,.66]):q.k===0?(q.h<.75?[1.12,.98,.78]:[.88,.78,.64]):q.k===1?(q.h<.6?[1,.95,.9]:q.h<.82?[.85,1,.75]:[1.2,.95,.75]):q.h<.8?[.5,.46,.4]:[.4,.26,.18];for(let e=0;e<3;e++)C[n*3+e]=P[e]*q.c;J.c[q.k]=n+1;if(q.k===2)J.rk.push(q)}
  D.b.forEach((m,i)=>{m.count=J.c[i];m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.visible=m.count>0});D.a.forEach(m=>m.visible=false);[D.a,D.b]=[D.b,D.a];D.cx=J.ox;D.cz=J.oz;D.rk=J.rk;D.job=null}
-/* גובה הסלע מתחת לגלגל (הבולמים מרגישים אותו) */
-function wildBump(x,z){const D=G&&G.W&&G.W.wild;if(!D)return 0;for(const q of D.rk){const dx=q.x-x,dz=q.z-z,r=q.s*.95;if(dx*dx+dz*dz<r*r)return Math.min(.16,(q.sy*.95)*Math.sqrt(1-(dx*dx+dz*dz)/(r*r)))}return 0}
 const GCA=new Map();let GCS=0;
 /* מה צומח בנקודה: גובה, צפיפות וצבע, תואם לצבע הקרקע. null = לא צומח כלום (ריצוף, שפה, מגרש) */
 function grassAt(x,z){const E=.17;if(MAP.roadNear&&MAP.roadNear(x,z,.3)||MAP.jn&&nearJn(x,z)&&junF(x,z)>-.2)return null;const med=MAP.onMed&&MAP.onMed(x,z),cb=MAP.curb?MAP.curb(x,z):0;if(cb!==cb)return null;if(med&&cb<.1)return null;if(!med&&cb>.03)return null;
@@ -1657,12 +1660,12 @@ function buildWorld(L,T,r){
  return W;
 }
 function makeDust(sc,color){
- const N=320,pos=new Float32Array(N*3),col=new Float32Array(N*4),vel=new Float32Array(N*3),life=new Float32Array(N);
+ const N=320,_dc=new Map(),pc=new Float32Array(N*3),pos=new Float32Array(N*3),col=new Float32Array(N*4),vel=new Float32Array(N*3),life=new Float32Array(N);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,4));
  const m=new THREE.PointsMaterial({size:.55,map:softTex(),transparent:true,depthWrite:false,vertexColors:true,sizeAttenuation:true});
  const pts=new THREE.Points(g,m);pts.frustumCulled=false;sc.add(pts);let k=0;
- return{spawn(p,v,n,spread){for(let i=0;i<n;i++){const j=k++%N;pos[j*3]=p.x+(Math.random()-.5)*.2;pos[j*3+1]=p.y;pos[j*3+2]=p.z+(Math.random()-.5)*.3;vel[j*3]=v.x+(Math.random()-.5)*spread;vel[j*3+1]=v.y+Math.random()*spread*.6;vel[j*3+2]=v.z+(Math.random()-.5)*spread;life[j]=1}},
-  update(dt){for(let j=0;j<N;j++){if(life[j]<=0){col[j*4+3]=0;continue}life[j]-=dt*.9;vel[j*3+1]-=1.5*dt;for(let a=0;a<3;a++){vel[j*3+a]*=1-1.8*dt;pos[j*3+a]+=vel[j*3+a]*dt}col[j*4]=color.r;col[j*4+1]=color.g;col[j*4+2]=color.b;col[j*4+3]=Math.max(0,life[j])*.55}
+ return{spawn(p,v,n,spread,hex){let c=color;if(hex){c=_dc.get(hex);if(!c)_dc.set(hex,c=new THREE.Color(hex))}for(let i=0;i<n;i++){const j=k++%N;pc[j*3]=c.r;pc[j*3+1]=c.g;pc[j*3+2]=c.b;pos[j*3]=p.x+(Math.random()-.5)*.2;pos[j*3+1]=p.y;pos[j*3+2]=p.z+(Math.random()-.5)*.3;vel[j*3]=v.x+(Math.random()-.5)*spread;vel[j*3+1]=v.y+Math.random()*spread*.6;vel[j*3+2]=v.z+(Math.random()-.5)*spread;life[j]=1}},
+  update(dt){for(let j=0;j<N;j++){if(life[j]<=0){col[j*4+3]=0;continue}life[j]-=dt*.9;vel[j*3+1]-=1.5*dt;for(let a=0;a<3;a++){vel[j*3+a]*=1-1.8*dt;pos[j*3+a]+=vel[j*3+a]*dt}col[j*4]=pc[j*3];col[j*4+1]=pc[j*3+1];col[j*4+2]=pc[j*3+2];col[j*4+3]=Math.max(0,life[j])*.55}
    g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true}};
 }
 /* שחרור מלא של עולם: כל מה שעלה לכרטיס המסך נרשם כאן (three מוסיף מאזין dispose בהעלאה).
@@ -1907,7 +1910,7 @@ function resetRig(bm,rd){for(const o of[bm.group,rd.group]){o.position.set(0,0,0
 // הופ: קפיצה קטנה מהקרקע (רווח)
 function owHopGo(g){// הקפיצה עצמה: הארדטייל/דרט קופצים קצת יותר (אין בולם אחורי שבולע את הכוח), והדחיסה של הבולמים מחזירה אנרגיה
  const S=g.sus,pop=S?(S.R.rig?.35:0)+Math.min(.45,(S.F.s+S.R.s)*3):0;
- g.ground=false;g.vh=g.v*Math.cos(g.slope);g.vy=g.v*Math.sin(g.slope)+3.1+pop;g.a=g.slope+Math.max(0,g.wa);g.w=.9;g.wa=0;g.waV=0;g.y+=.03;g.airT=0;g.airRot=0;sfxLand(.15,false)}
+ g.ground=false;g.vh=g.v*Math.cos(g.slope);g.vy=g.v*Math.sin(g.slope)+3.1+pop;g.a=g.slope+Math.max(0,g.wa);g.w=.9;g.wa=0;g.waV=0;g.y+=.03;g.offT=.12;g.airT=0;g.airRot=0;sfxLand(.15,false)}
 function hop(){
  const g=G;if(!g||!playing||g.dead||!g.ground)return;
  if(MODE==='ow'){if(g.hopP>0)return;g.hopP=.09;return} // באני הופ: קודם דוחסים את הבולמים (0.09 שנ'), ואז קופצים – ב-owHopGo
@@ -2051,12 +2054,13 @@ function makeTrack(cp,o){
   for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++){const L2=grid.get(key(ci+a,cj+c));if(!L2)continue;for(const i of L2){const dx=x-px[i],dz=z-pz[i],d=dx*dx+dz*dz;if(d<b){b=d;bi=i}}}
   if(bi<0)return null;return{i:bi,d:(x-px[bi])*(-tz[bi])+(z-pz[bi])*tx[bi],s:bi*ds,k:kap[bi]}};
  // גובה = מקסימום על כל הענפים הקרובים (לא רק הנקודה הכי קרובה), כדי שלא יהיו קפיצות גובה בסיכות ובפניות U
- const hAt=(i,d,ground)=>{const k=kap[i],ak=Math.abs(k),rf=1-ss(.05,.14,ak),bank=Math.min(o.bank,ak*o.bank*4.5),roll=prof(i*ds,rf);
+ /* al = כמה התקדמנו מנקודה i לאורך המסלול: בלי זה הגובה היה מדרגות של 5 ס"מ כל 20 ס"מ, והגלגלים הרגישו אותן */
+ const hAt=(i,d,ground,al=0)=>{const k=kap[i]+(kap[(i+(al<0?n-1:1))%n]-kap[i])*Math.min(1,Math.abs(al)/ds),ak=Math.abs(k),rf=1-ss(.05,.14,ak),bank=Math.min(o.bank,ak*o.bank*4.5),roll=prof((i*ds+al+L)%L,rf);
   const dd=clamp(d,-o.hw,o.hw),out=k>0?(o.hw-dd)/(2*o.hw):(dd+o.hw)/(2*o.hw);
   const top=ground+o.lift+roll+bank*out*out;if(Math.abs(d)<=o.hw)return top;const t=(Math.abs(d)-o.hw)/o.slope;return top+(ground-top)*ss(0,1,t)};
  const h=(x,z,ground)=>{if(x<bb[0]||x>bb[1]||z<bb[2]||z>bb[3])return null;const ci=Math.floor(x/C),cj=Math.floor(z/C),lim=o.hw+o.slope;let best=null,bd=1e9;
   for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++){const L2=grid.get(key(ci+a,cj+c));if(!L2)continue;for(const i of L2){const dx=x-px[i],dz=z-pz[i],al=dx*tx[i]+dz*tz[i];if(Math.abs(al)>ds*.75)continue;const d=dx*-tz[i]+dz*tx[i];if(Math.abs(d)>lim)continue;
-   const hh=hAt(i,d,ground);if(best===null||hh>best)best=hh;if(Math.abs(d)<bd)bd=Math.abs(d)}}
+   const hh=hAt(i,d,ground,al);if(best===null||hh>best)best=hh;if(Math.abs(d)<bd)bd=Math.abs(d)}}
   if(best===null)return null;return{h:best,s:bd<=o.hw||(bd-o.hw)/o.slope<.3?(o.surf||'pump'):null}};
  return{h,q,n,px,pz,tx,tz,kap,ds,L,bb,o};
 }
@@ -3976,7 +3980,7 @@ let BIRDG=null;function owBirds(o,dt){const W=o.W;if(!W||!W.scene)return;
   const grp=new THREE.Group();grp.userData.dyn=1;const B=[];for(let f=0;f<3;f++)for(let i=0;i<8;i++){const m=new THREE.Mesh(BIRDG.g,BIRDG.m);m.userData={f,i,ph:Math.random()*6,r:20+f*14+Math.random()*6,h:35+f*12+Math.random()*6,sp:.18+f*.05,off:i*.22+Math.random()*.1};grp.add(m);B.push(m)}W.scene.add(grp);W.birds={grp,B,cx:o.x,cz:o.z}}
  const bd=W.birds;bd.cx+=(o.x-bd.cx)*Math.min(1,dt*.15);bd.cz+=(o.z-bd.cz)*Math.min(1,dt*.15);const t=o.t,gy=MAP.base?MAP.base(bd.cx,bd.cz):0;
  for(const m of bd.B){const u=m.userData,a=t*u.sp+u.f*2.1+u.off,x=bd.cx+Math.cos(a)*u.r+Math.sin(u.f*3+t*.05)*30,z=bd.cz+Math.sin(a)*u.r;m.position.set(x,gy+u.h+Math.sin(t*.7+u.ph)*1.5,z);m.rotation.set(0,-a,0);const fl=Math.sin(t*9+u.ph);m.scale.set(1,1+fl*1.6,1)}}
-function owSpawn(sp){const o=G;crashEnd(o,o.W);if(o.W&&o.W.gridNear)o.W.gridNear(sp.x,sp.z);if(MAP.streamLots&&o.W)MAP.streamLots(sp.x,sp.z,o.W.scene,true);o.x=sp.x;o.z=sp.z;o.psi=sp.psi;o.y=owH(o.x,o.z);o.v=0;o.vy=0;o.vh=0;o.a=0;o.w=0;o.wa=0;o.waV=0;o.ground=true;o.airT=0;o.airRot=0;o.yawB=0;o.dead=false;o.trick=null;o.combo=[];o.comboPts=0;o.land=null;o.aCam=0;o.leanS=0;o.wheT=o.noseT=0;o.safe={x:o.x,z:o.z,psi:o.psi}}
+function owSpawn(sp){const o=G;crashEnd(o,o.W);if(o.W&&o.W.gridNear)o.W.gridNear(sp.x,sp.z);if(MAP.streamLots&&o.W)MAP.streamLots(sp.x,sp.z,o.W.scene,true);o.x=sp.x;o.z=sp.z;o.psi=sp.psi;o.y=owH(o.x,o.z);o.v=0;o.vy=0;o.vh=0;o.a=0;o.w=0;o.wa=0;o.waV=0;o.ground=true;o.airT=0;o.airRot=0;o.yawB=0;o.dead=false;o.trick=null;o.combo=[];o.comboPts=0;o.land=null;o.aCam=0;o.leanS=0;o.steerV=0;o.wheT=o.noseT=0;o.safe={x:o.x,z:o.z,psi:o.psi};PHY.reset(o)}
 // בודק שנקודה בטוחה לחזרה: קרקע ישרה, בלי קיר מקדימה, לא מדרגות/מים, ואין רכבים, אנשים או רוכבים קרובים
 function owSafe(p){const o=G,W=o.W,h=owH(p.x,p.z);
  for(let i=0;i<8;i++){const a=i/8*TAU;if(Math.abs(owH(p.x+Math.cos(a)*1.2,p.z+Math.sin(a)*1.2)-h)>.3)return false}
@@ -3996,86 +4000,77 @@ function owRespawn(near){const o=G;if(inStory())TRX.clear={x:o.x,z:o.z,r:16};/* 
  for(let i=T.length-1;i>=0;i--){if(T[i].t>lim)continue;if(owSafe(T[i])){pick=i;break}}
  if(pick<0){owRespawn(true);return}
  const p=T[pick];o.trail=T.slice(0,pick+1);owSpawn({x:p.x,z:p.z,psi:p.psi});o.inv=1.5}
-function owLand(){
+function owLand(w=0){/* w: -1 = האחורי נגע ראשון, 1 = הקדמי, 0 = שניהם. לא "מדביקים" את האופניים לקרקע: הזווית שבה נחתו נשארת (o.wa), והגלגל השני נטרק למטה לפי עוצמת הפגיעה */
  const o=G,B=o.B,M=mods(o.C),f=fw(o.psi),hF=owH(o.x+f.x*.6,o.z+f.z*.6),hR=owH(o.x-f.x*.6,o.z-f.z*.6),th=Math.atan2(hF-hR,1.2);
- const vn=-o.vh*Math.sin(th)+o.vy*Math.cos(th),impact=-vn;
- let diff=o.a-th;diff=((diff+Math.PI)%TAU+TAU)%TAU-Math.PI;
+ const vn=-o.vh*Math.sin(th)+o.vy*Math.cos(th),impact=-vn,lim=B.impact*K*.8*M.imp,diff=PHY.wrap(o.a-th),w0=o.w;let yr=0;
  o.ground=true;o.y=owH(o.x,o.z);
- if(o.sus){const sh=clamp(.5+diff*1.6,.12,.88),k=Math.max(0,impact)*.62;o.sus.R.hit=k*sh*2*.9;o.sus.F.hit=k*(1-sh)*2*.9;o.sus.R.hp=o.sus.F.hp=null}
+ if(o.sus){const k=Math.max(0,impact)*.56,q=k*(1+clamp(Math.abs(diff)*1.2,0,.6));o.sus.R.hit=diff<-.04?0:diff>.04?q:k;o.sus.F.hit=diff>.04?0:diff<-.04?q:k;o.sus.R.hp=o.sus.F.hp=null}
  if(o.airT>.12&&!o.dead)o.landFx=Math.max(o.landFx,Math.min(1.5,impact/6));
- if(o.yawB){const n=Math.round(o.yawB/TAU),r=o.yawB-n*TAU;/* עד 60° לכל צד = נחיתה טובה, ממשיכים לכיוון שנחתת (בקשת המשתמש) */const YL=Math.PI/3;if(Math.abs(r)>YL&&o.airT<.42){o.psi+=r*.3;o.yawB=0}else if(Math.abs(r)>YL&&!(o.kick&&Math.abs(r)<1.5)){crash('נחתת עקום!');o.yawB=0}else{if(n&&!o.dead){const tr=TRICKS.find(t=>t.spin===Math.min(2,Math.abs(n)));if(lvlOf(S.xp)>=tr.lvl){o.combo.push(tr.name);o.comboPts+=tr.pts}else pop(`${tr.name}! (נקודות מדרגה ${tr.lvl})`,'#ccc')}o.psi+=r;o.yawB=0}}
+ if(o.yawB){const n=Math.round(o.yawB/TAU),r=o.yawB-n*TAU;/* עד 60° לכל צד = נחיתה טובה, ממשיכים לכיוון שנחתת (בקשת המשתמש) */const YL=Math.PI/3;if(Math.abs(r)>YL&&o.airT<.42){o.psi+=r*.3;yr=r*.3;o.yawB=0}else if(Math.abs(r)>YL&&!(o.kick&&Math.abs(r)<1.5)){crash('נחתת עקום!');o.yawB=0}else{if(n&&!o.dead){const tr=TRICKS.find(t=>t.spin===Math.min(2,Math.abs(n)));if(lvlOf(S.xp)>=tr.lvl){o.combo.push(tr.name);o.comboPts+=tr.pts}else pop(`${tr.name}! (נקודות מדרגה ${tr.lvl})`,'#ccc')}o.psi+=r;yr=r;o.yawB=0}}
  if(o.dead){}
  else if(o.trick&&o.tkS>1){o.trick=null;pop('כמעט! הטריק לא נסגר','#ffb199')}/* סיפור, משימה 28: עמית מספיק לחזור לפדלים */
  else if(o.trick)crash('נחתת באמצע טריק!');
  else if(Math.abs(diff)>1)crash(diff>0?'נפלת אחורה!':'עפת מעל הכידון!');
- else if(impact>B.impact*K*.8*M.imp)crash('נחיתה קשה מדי!',impact/(B.impact*K*.8*M.imp));
+ else if(impact>lim)crash('נחיתה קשה מדי!',impact/lim);
  if(!o.dead&&o.toY!==undefined){const drop=o.toY-o.y,stairs=o.toSurf==='stairs'||o.toSurf==='tstep'||owSurf(o.x,o.z)==='stairs'||owSurf(o.x,o.z)==='tstep'||(MAP.id==='shafir'&&Math.abs(shAB(o.x,o.z).b)<3.3);
   if(o.clr&&drop>.38){o.combo.push('קליר!');o.comboPts+=Math.round(40+drop*60)}o.clr=false;
   if(drop>.45&&stairs){o.combo.push(`סט מדרגות ${drop.toFixed(1)} מ'`);o.comboPts+=Math.round(60+drop*90)}else if(drop>.6){o.combo.push(`דרופ ${drop.toFixed(1)} מ'`);o.comboPts+=Math.round(drop*90)}}
  o.toY=undefined;
- if(!o.dead){o.v=Math.max(0,o.vh*Math.cos(th)+o.vy*Math.sin(th))*(1-Math.abs(diff)*.08);if(o.airT>.3)o.land={rot:-o.airRot,air:o.airT,t:.12};else if(o.comboPts)landScore(0,0);o.safe={x:o.x,z:o.z,psi:o.psi}}
- /* ניתור קצר באמצע וילי/נוז לא מפיל את הגלגל, כל עוד מחזיקים */const kw=!o.dead&&o.airT<.5&&((ctrl.back&&!ctrl.fwd&&diff>.1)||(ctrl.fwd&&!ctrl.back&&diff<-.1))?clamp(diff,-.3,.7):0;
- o.a=th+kw;o.w=0;o.wa=kw;o.waV=0;o.vy=0;o.airT=0;o.airRot=0;
+ if(!o.dead){const vg=Math.max(0,o.vh*Math.cos(th)+o.vy*Math.sin(th))*(1-Math.abs(diff)*.08),cy=Math.cos(yr);o.v=vg*(.55+.45*cy);/* נחיתה באלכסון: חלק מהמהירות הופך להחלקה הצידה, והצמיגים מגרדים אותה */o.u=clamp(o.u*cy-vg*Math.sin(yr)*.55,-6,6);if(Math.abs(yr)>.12){o.saveT=.25+Math.abs(yr)*.5;o.slip=Math.min(1,Math.abs(yr)*1.3)}
+  /* נחיתה גרועה (עקומה, על גלגל אחד, או קשה) מערערת את היציבות: הכידון רועד והאחיזה מתאוששת בהדרגה */const bad=Math.max(0,Math.abs(yr)-.2)*.6+Math.max(0,Math.abs(diff)-.35)*.9+Math.max(0,impact/lim-.42)*1.1;if(bad>0){o.wob=Math.min(1,o.wob+bad);o.bal=Math.max(.3,o.bal-bad*.5)}
+  if(o.airT>.3)o.land={rot:-o.airRot,air:o.airT,t:.12};else if(o.comboPts)landScore(0,0);o.safe={x:o.x,z:o.z,psi:o.psi}}
+ /* ניתור קצר באמצע וילי/נוז לא מפיל את הגלגל, כל עוד מחזיקים */const held=!o.dead&&o.airT<.5&&((ctrl.back&&!ctrl.fwd&&diff>.1)||(ctrl.fwd&&!ctrl.back&&diff<-.1));
+ o.wa=held?clamp(diff,-.3,.7):Math.abs(diff)>.03&&!o.dead?clamp(diff,-.95,.95):0;o.waV=held||!o.wa?0:clamp(w0-Math.sign(diff)*Math.max(0,impact)*.8,-7,7);
+ o.a=th+o.wa;o.slope=th;o.w=0;o.vy=o.bV=o.vc=o.v*Math.sin(th);o.bY=o.y;o.airT=0;o.airRot=0;o.r=0;o.yr=0;o.thV=0;
 }
 /* מדרגה בודדת (עד 60 ס"מ) אף פעם לא מפילה (בקשת המשתמש). 0 = קיר אמיתי, 1 = נמוך אבל צר (ספסל): נעצרים, 2 = יש משטח מעליה: קופצים עליה */
 const LEDGE=.6;function owLedge(o,f,y){let H=y;for(const d of[.2,.4,.6,.8])H=Math.max(H,owH(o.x+f.x*d,o.z+f.z*d));if(H-y>LEDGE)return 0;return owH(o.x+f.x*1.1,o.z+f.z*1.1)>H-.25&&owH(o.x+f.x*1.5,o.z+f.z*1.5)>H-.25?2:1}
-function owStepUp(o,f){let H=o.y;for(const d of[.2,.4,.6,.8])H=Math.max(H,owH(o.x+f.x*d,o.z+f.z*d));const v=o.v;o.a=o.slope+o.wa;o.w=0;o.wa=0;o.waV=0;o.clr=false;o.toY=undefined;o.ground=false;o.airT=-.3;o.airRot=0;o.vh=v*.8;o.vy=Math.sqrt(2*OWG*(H-o.y+.1));o.y+=.02;o.shake=Math.max(o.shake,.4);if(o.sus)o.sus.F.hit=Math.max(o.sus.F.hit||0,1.2)}
+function owStepUp(o,f){let H=o.y;for(const d of[.2,.4,.6,.8])H=Math.max(H,owH(o.x+f.x*d,o.z+f.z*d));const v=o.v;o.a=o.slope+o.wa;o.w=0;o.wa=0;o.waV=0;o.clr=false;o.toY=undefined;o.ground=false;o.airT=-.3;o.offT=.1;o.airRot=0;o.vh=v*.8;o.vy=Math.sqrt(2*OWG*(H-o.y+.1));o.y+=.02;o.shake=Math.max(o.shake,.4);if(o.sus)o.sus.F.hit=Math.max(o.sus.F.hit||0,1.2)}
+/* צעד פיזיקה אחד (h קבוע = PHY.H). כאן השטח: קירות, שפות, המראה ונחיתה. הצמיגים, ההטיה, הבלימה והבולמים ב-physics.js */
 function owSub(h,M,st){
  const o=G,B=o.B,c=o.dead?{}:ctrl,bst=o.bst||0,top=B.speed*K*M.spd*(1+.42*bst),f=fw(o.psi);
  if(o.ground){
-  const surf=owSurf(o.x,o.z);
-  // אחיזת צמיגים: התאוצה הצידית בפנייה (v·קצב הסיבוב) מוגבלת ל-μ·g לפי המשטח. מעבר לזה האופניים מחליקים: פחות סיבוב, איבוד מהירות ואבק
-  const mu=(TMU[surf]||.8)*(o.C.tire<25?.85:1);let turn=st*1.9/(1+Math.abs(o.v)*.07)*Math.min(1,Math.abs(o.v)/1.2);
-  {const lat=Math.abs(o.v*turn),lim=mu*OWG;if(lat>lim&&!o.dead){const k=lim/lat;turn*=k+(1-k)*.35;o.slip=Math.min(1,(o.slip||0)+(1-k)*h*12);o.v*=1-(1-k)*.5*h}else o.slip=Math.max(0,(o.slip||0)-h*3)}
-  o.psi+=turn*h*(o.v<0?-1:1);
-  if((surf==='pump'||surf==='pump2')&&!st&&o.v>1){let best=null,bt=null;for(const t of MAP.tracks){const r=t.q(o.x,o.z);if(r&&(!best||Math.abs(r.d)<Math.abs(best.d))){best=r;bt=t}}
-   if(best&&Math.abs(best.d)<bt.o.hw+.8){let d=Math.atan2(bt.tx[best.i],-bt.tz[best.i]),dir=1;const df=((d-o.psi+Math.PI)%TAU+TAU)%TAU-Math.PI;if(Math.abs(df)>Math.PI/2)dir=-1;
-    const la=(best.i+dir*Math.round((1.2+o.v*.25)/bt.ds)+bt.n*4)%bt.n,lx=bt.px[la]-o.x,lz=bt.pz[la]-o.z;
-    const want=Math.atan2(lx,-lz),e=((want-o.psi+Math.PI)%TAU+TAU)%TAU-Math.PI;o.psi+=e*Math.min(1,8*h)}}
-  let hF=owH(o.x+f.x*.6,o.z+f.z*.6),hR=owH(o.x-f.x*.6,o.z-f.z*.6);
+  const surf=o.sf,pmp=surf==='pump'||surf==='pump2';
+  let hF=owH(o.x+f.x*.6,o.z+f.z*.6),hR=owH(o.x-f.x*.6,o.z-f.z*.6),lip=false;
   /* קפיצת גובה חדה (יותר מ-35 ס"מ ב-20 ס"מ) היא קיר ולא מדרון: מתנגשים בה עם הגלגל, לא מטפסים */
   const cliff=(sg,top)=>{if(top-o.y<.32)return false;let p=top;for(const d of[.4,.2,0]){const q=d?owH(o.x+f.x*d*sg,o.z+f.z*d*sg):o.y;if(p-q>.3)return true;p=q}return false};
   const wF=cliff(1,hF),wR=cliff(-1,hR);
   if(wF&&o.v>.05&&!o.dead){const v0=o.v,lg=owLedge(o,f,o.y);if(lg===2&&v0>2){owStepUp(o,f);return}if(!lg&&v0>3.4&&!(o.inv>0)){crash('נכנסת בקיר!',v0/top*.9);o.v*=-.12}else{if(v0>.6)o.shake=Math.max(o.shake,.25);o.v=-Math.min(1.2,v0*.25)}}else if(wR&&o.v<-.05)o.v=Math.min(.6,-o.v*.25);
   if(wF)hF=Math.min(hF,o.y+(o.y-Math.min(hR,o.y)));if(wR)hR=Math.max(Math.min(hR,o.y),o.y-.0);
   /* שפה של דרופ (יותר מ-30 ס"מ בבת אחת): הגלגל הקדמי באוויר, אז ממשיכים ישר ולא "גולשים" למטה. ככה אפשר לעשות קליר לדאבל */
-  if(o.v>2.4&&o.y-hF>.3&&!wF){let p=o.y,lip=false;for(const d of[.2,.4,.6]){const q=owH(o.x+f.x*d,o.z+f.z*d);if(p-q>.3){lip=true;break}p=q}if(lip)hF=o.y+(o.y-hR)}
-  const th=Math.atan2(hF-hR,1.2);o.slope=th;
-  let acc=0;
-  if(c.gas&&o.v<top)acc+=B.accel*K*.52*M.acc*(1-.5*o.v/top)*(1+1.3*bst);
-  if(c.brake){if(o.v>.2){const bd=B.brake*K*.5*M.brk,lim=mu*OWG*.95,flip=(o.leanS<-.3?.8:.66)*OWG,dec=Math.min(bd,lim);acc-=Math.min(dec,flip*1.15);o.skid=bd>lim?Math.min(1,(bd-lim)/lim+.3):0;
-    // העברת משקל: ברקס חזק על משטח אוחז מרים את האחורי (סטופי). נשענים אחורה (↓) = אפשר לבלום חזק יותר
-    if(dec>flip&&o.v>4&&o.wa<=0)o.waV-=(dec-flip)*2.2*h}else if(o.v>-1.6)acc-=2.2}else o.skid=0;
-  acc-=OWG*Math.sin(th)*.9;
-  if(o.leanS>.25&&th<-.03&&Math.abs(o.wa)<.1)acc+=OWG*.55*Math.abs(Math.sin(th))*o.leanS;
-  const drag={grass:.5,field:.42,scrub:.6,dirt:.3,dry:.45,water:2.6,pump:.025}[surf]||.05;acc-=o.v*drag+Math.sign(o.v)*((surf==='pump'||surf==='pump2')?.05:.1);
-  if(surf==='water'&&Math.abs(o.v)>1&&Math.random()<.3)o.W.splash.spawn(V3(o.x,o.y+.1,o.z),V3(0,1.5,0),2,1.6);
-  o.v+=acc*h;
-  const pumping=((surf==='pump'||surf==='pump2')||(th<-.05&&o.wa>-.05))&&o.leanS>0;/* המקש עצמו קובע: מחזיקים ↓/↑ = נשארים, משחררים = חוזרים מיד לשני גלגלים */const hB=c.back&&!c.fwd,hF_=c.fwd&&!c.back,lb=pumping?0:hB||hF_?-o.leanS:0;let tq=0;const rel=o.wa>0?!hB:!hF_&&!c.brake;
+  if(o.v>2.4&&o.y-hF>.3&&!wF){let p=o.y;for(const d of[.2,.4,.6]){const q=owH(o.x+f.x*d,o.z+f.z*d);if(p-q>.3){lip=true;break}p=q}if(lip)hF=o.y+(o.y-hR)}
+  const th=Math.atan2(hF-hR,1.2);o.thV+=((th-o.slope)/h-o.thV)*Math.min(1,h*22);o.slope=th;
+  o.abs=pmp&&o.leanS>-.3?.75:0;PHY.susp(o,h,hF,hR,lip);
+  PHY.drive(o,h,c,M,st,th,top,bst);
+  if(o.bal<=0&&!o.dead){o.bal=.6;if(!(o.inv>0)){crash('איבדת אחיזה!',Math.abs(o.v)/top*.6);return}}
+  if(o.cF.g&&o.cF.g.base==='water'&&Math.abs(o.v)>1&&Math.random()<.3)o.W.splash.spawn(V3(o.x,o.y+.1,o.z),V3(0,1.5,0),2,1.6);
+  const pumping=(pmp||(th<-.05&&o.wa>-.05))&&o.leanS>0;/* המקש עצמו קובע: מחזיקים ↓/↑ = נשארים, משחררים = חוזרים מיד לשני גלגלים */const hB=c.back&&!c.fwd&&!(c.brake&&o.v>1),hF_=c.fwd&&!c.back,lb=pumping?0:hB||hF_?-o.leanS:0;let tq=0;const rel=o.wa>0?!hB:!hF_&&!c.brake;
   if(Math.abs(o.wa)<1e-4&&Math.abs(lb)<.1)tq=0;
   // נקודת איזון: מחזיקים ↓ = הוילי נשאר בזווית יציבה, מחזיקים ↑ = מנואל יציב. משחררים = יורד בעדינות
   else if(o.wa>0||(o.wa===0&&lb>0))tq=lb>0?16*((o.nearDrop>0?.22+.1*lb:.36+.28*lb+(c.gas?.05:0))-o.wa):-(6+30*o.wa);
   else tq=lb<0?16*((-.1-.14*-lb)-o.wa):rel?6-30*o.wa:6.5*Math.sin(Math.max(.1,o.wa+.55));
-  o.waV+=tq*h;o.waV*=1-(lb?6:rel&&o.wa?8:1.3)*h;const nw=o.wa+o.waV*h;
-  if(o.wa>0&&nw<=0&&lb>-.2){o.wa=0;o.waV=0}else if(o.wa<0&&nw>=0&&lb<.2){o.wa=0;o.waV=0}else o.wa=nw;
-  /* אי אפשר ליפול מוילי או מנוז מנואל (בקשת המשתמש): הזווית נעצרת בגבול */if(o.wa>.85){o.wa=.85;if(o.waV>0)o.waV=0}else if(o.wa<-.5){o.wa=-.5;if(o.waV<0)o.waV=0}
-  const nx=o.x+f.x*o.v*h*Math.cos(th),nz=o.z+f.z*o.v*h*Math.cos(th),ng=owH(nx,nz);
-  if(ng-o.y>.33){const lg=o.v>0&&!o.dead?owLedge(o,f,o.y):0;if(lg===2&&o.v>2){owStepUp(o,f);return}if(!lg&&Math.abs(o.v)>4.2&&!o.dead)crash('נכנסת בקיר!',Math.abs(o.v)/top*.9);else if(!o.dead)o.shake=Math.max(o.shake,.3);o.v*=-.2;return}
+  o.waV+=tq*h;o.waV*=1-(lb?6:rel&&o.wa?8:1.3)*h;
+  /* אי אפשר ליפול מוילי או מנוז מנואל (בקשת המשתמש): הזווית נעצרת בגבול (אחרי נחיתה תלולה היא יכולה להתחיל מעבר לו, ורק יורדת) */const hi=Math.max(.85,o.wa),lo=Math.min(-.5,o.wa);let nw=o.wa+o.waV*h;if(nw>hi){nw=hi;if(o.waV>0)o.waV=0}else if(nw<lo){nw=lo;if(o.waV<0)o.waV=0}
+  if((o.wa>0&&nw<=0&&lb>-.2)||(o.wa<0&&nw>=0&&lb<.2)){/* הגלגל שהיה באוויר נוחת: מכה לבולם שלו */const s=Math.abs(o.waV),q=o.wa>0?o.sus.F:o.sus.R;q.hit=Math.min(3.4,s*.62);q.hp=null;if(s>1.6)o.slap=Math.max(o.slap,Math.min(1,s*.16));o.wa=0;o.waV=0}else o.wa=nw;
+  const f2=fw(o.psi),ct=Math.cos(th)*h,nx=o.x+(f2.x*o.v-f2.z*o.u)*ct,nz=o.z+(f2.z*o.v+f2.x*o.u)*ct,ng=owH(nx,nz);
+  if(ng-o.y>.33){const lg=o.v>0&&!o.dead?owLedge(o,f,o.y):0;if(lg===2&&o.v>2){owStepUp(o,f);return}if(!lg&&Math.abs(o.v)>4.2&&!o.dead)crash('נכנסת בקיר!',Math.abs(o.v)/top*.9);else if(!o.dead)o.shake=Math.max(o.shake,.3);o.v*=-.2;o.u*=-.2;return}
   // עלייה על אבן שפה בלי להרים את הגלגל הקדמי: מכה, איבוד מהירות (פחות עם בולם ארוך); אף פעם לא התרסקות
-  if(ng-o.y>.08&&o.wa<.12&&Math.abs(o.v)>1.2&&!o.dead&&(o.curbT||0)<=0){const tF=o.sus?o.sus.F.T:.1,k=clamp((ng-o.y)/.15,0,1.5);o.curbT=.25;const v0=Math.abs(o.v);o.v*=1-k*clamp(.22-tF*.7,.06,.2);o.shake=Math.max(o.shake,.25+k*.2);}
-  const ball=o.y+o.vy*h-.5*OWG*h*h;
-  const stick=(surf==='pump'||surf==='pump2')&&o.leanS>-.3?.09:.02;
-  if(ng<ball-stick&&Math.abs(o.v)>.5){o.ground=false;o.clr=o.wa>.08;o.toY=o.y;o.toSurf=surf;if(o.leanS<-.3&&(surf==='pump'||surf==='pump2'))o.vy+=1.2*-o.leanS;o.vh=o.v*Math.cos(th);o.a=th+o.wa;o.w=o.waV*.6;o.x=nx;o.z=nz;o.y=ball;o.vy-=OWG*h;o.airT=0;o.airRot=0;o.wa=0;o.waV=0;return}
+  if(ng-o.y>.08&&o.wa<.12&&Math.abs(o.v)>1.2&&!o.dead&&(o.curbT||0)<=0){const tF=o.sus.F.T,k=clamp((ng-o.y)/.15,0,1.5);o.curbT=.25;o.v*=1-k*clamp(.22-tF*.7,.06,.2);o.shake=Math.max(o.shake,.25+k*.2);o.wob=Math.min(1,o.wob+k*.12)}
+  /* המראה טבעית: הקרקע רק דוחפת, היא לא מושכת. הגוף ממשיך במסלול בליסטי (bY,bV), וכשהקרקע יורדת ממנו מהר יותר ממה שהבולמים יכולים לעקוב – ממריאים.
+     בפאמפ, בלי ↓, הרולרים נבלעים (הרוכב סופג אותם ברגליים) */
+  const abs_=pmp&&o.leanS>-.3,dy=ng-o.y,vg=o.v*Math.sin(th);if(Math.abs(dy)<.05)o.vc+=(clamp(dy/h,-20,Math.abs(o.v)*.55)-o.vc)*Math.min(1,h*32);
+  if(abs_||!(Math.abs(o.bY-o.y)<.3)){o.bY=o.y;o.bV=o.vy}const ball=o.bY+o.bV*h-.5*OWG*h*h;o.bV-=OWG*h;if(ng>=ball){o.bY=ng;o.bV=Math.max(vg,o.vc>0?o.vc*.92:o.vc,o.bV)}else o.bY=ball;
+  const stick=abs_?.09:pmp?.03:.03+.22*(o.sus.F.T+o.sus.R.T)*.5;
+  if(ng<ball-stick&&Math.abs(o.v)>.5){/* המראה: מהירות, כיוון, סיבוב וגובה ממשיכים בדיוק מאיפה שהיו על הקרקע */o.ground=false;o.clr=o.wa>.08;o.toY=o.y;o.toSurf=surf;o.vh=o.v*Math.cos(th);o.a=th+o.wa;o.w=o.waV*.6+(lip?0:clamp(o.thV,-1.6,1.6)*.3);o.yr=o.r*.25;o.offT=.72/Math.max(1,Math.abs(o.v));o.x=nx;o.z=nz;o.y=ball+.6*Math.abs(Math.sin(th+o.wa)-Math.sin(th));o.vy=o.bV+(o.leanS<-.3&&pmp?1.2*-o.leanS:0);o.airT=0;o.airRot=0;o.wa=0;o.waV=0;o.ld=null;return}
   o.vy=o.v*Math.sin(th);o.x=nx;o.z=nz;o.y=ng;o.a=th+o.wa;
-  o.spin[0]+=o.v/.31*h;o.spin[1]+=o.v/.31*h;
  }else{
-  o.vy-=OWG*h;o.x+=f.x*o.vh*h;o.z+=f.z*o.vh*h;o.y+=o.vy*h;
-  const wc=B.spin*.85;if(o.clr&&o.leanS<-.2&&o.airT<1.5){const an0=((o.a+Math.PI)%TAU+TAU)%TAU-Math.PI;o.w+=((.2-an0)*9-o.w*3.5)*h}else o.w+=-o.leanS*B.spin*1.6*h;if(o.w>wc)o.w=wc;if(o.w<-wc)o.w=-wc;if(Math.abs(o.leanS)<.05){o.w*=1-2.5*h;const an=((o.a+Math.PI)%TAU+TAU)%TAU-Math.PI;if(Math.abs(an)<1.3)o.w+=clamp(-an,-1,1)*2.2*h}
-  o.a+=o.w*h;o.airRot+=o.w*h;o.airT+=h;if(!o.dead&&o.airT>.18)o.yawB+=st*(o.kick?2:7.8)*h;/* ירידה קטנה מאבן שפה היא לא סיבוב */
-  o.spin[0]+=o.vh/.31*h*.98;o.spin[1]+=o.vh/.31*h*.98;
+  o.vy-=OWG*h;PHY.fly(o,h,c,M,st);PHY.susp(o,h,0,0);o.x+=(f.x*o.vh-f.z*o.u)*h;o.z+=(f.z*o.vh+f.x*o.u)*h;o.y+=o.vy*h;
   const ng=owH(o.x,o.z);
   if(ng>o.y+.42){o.x-=f.x*o.vh*h*2;o.z-=f.z*o.vh*h*2;const g0=owH(o.x,o.z),lg=o.dead||o.vh<=0?0:owLedge(o,f,g0);if(lg===2&&o.vh>2){o.vy=Math.max(o.vy,Math.sqrt(2*OWG*Math.max(.1,ng-o.y+.1)));o.vh*=.8;o.y=Math.max(o.y,ng-.4)}else{if(!lg&&Math.abs(o.vh)>5&&!o.dead)crash('נכנסת בקיר!',1);o.vh*=-.25}}
   else if(o.y<=ng)owLand();
+  else if(!o.dead&&o.vy<1&&o.airT>o.offT&&o.y-ng<.62){/* כל גלגל בודק את הקרקע שלו: מי שנוגע ראשון קובע את הנחיתה */const d=fw(o.psi+o.yawB),sn=.6*Math.sin(o.a),cs=.6*Math.cos(o.a),gR=owH(o.x-d.x*cs,o.z-d.z*cs),gF=owH(o.x+d.x*cs,o.z+d.z*cs),pR=gR-o.y+sn,pF=gF-o.y-sn,R=pR>0&&pR<.3,F=pF>0&&pF<.3;
+   if((R||F)&&!(R&&F)&&Math.abs(gR+gF-2*ng)>.34){/* גלגל אחד משפשף שפה של דרופ והגוף כבר מעבר לה: זו לא נחיתה. הגלגל נדחף למעלה, האופניים מסתובבות מעט וממשיכות ליפול */if(!(o.clipT>o.t-.25)){const s=R?-1:1;o.w+=s*.9;o.vy=Math.max(o.vy,-.9);(R?o.sus.R:o.sus.F).hit=1.2;o.landFx=Math.max(o.landFx,.16);o.clipT=o.t}}
+   else if(R||F){const df=PHY.wrap(o.a-Math.atan2(gF-gR,1.2));if(Math.abs(df)<1)owLand(R&&(!F||pR>pF)?-1:1);else if(Math.abs(df)<1.9)o.w-=Math.sign(df)*26*h/* הגלגל שנגע דוחף את האופניים להתיישר, לפני שהגוף מגיע לקרקע */}}
  }
 }
 
@@ -4096,38 +4091,39 @@ const BOX24=(()=>{const g=new THREE.BoxGeometry(1,1,1);return{p:[...g.attributes
 const BGV=new THREE.Color(1.25,.28,2.1);/* בוגנוויליה, אחרי הכפלה בירוק של המשוכה */
 let _hg=null;const hedgeGeo=()=>{if(_hg)return _hg;const g=new THREE.BoxGeometry(1,1,1,10,3,2),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y>-.49){const n=Math.sin(x*47+y*31+z*19)*.55+Math.sin(x*23.1+z*7.7)*.5+Math.sin(x*11.3-y*13.9)*.5;const r=1+n*.06;z*=r;y=y+(y>.4?-Math.abs(z)*.35:0)+n*.04}p.setXYZ(i,x,y,z)}g.computeVertexNormals();g.userData.keep=true;return _hg=g};
 let _pv2=null;const paveTx2=()=>_pv2||(_pv2=canvasTex(64,64,(x,w,h)=>{x.fillStyle='#bdb6a8';x.fillRect(0,0,w,h);for(let j=0;j<4;j++)for(let i=0;i<2;i++){x.fillStyle=`hsl(35,${8+Math.random()*8}%,${64+Math.random()*8}%)`;x.fillRect(i*32+(j%2?16:0)+1,j*16+1,30,14)}}));
-const TMU={scrub:.5,asphalt:.95,pave:.85,tpave:.85,stairs:.8,tstep:.8,rubber:.9,rubberR:.9,pitch:.6,grass:.5,field:.48,dirt:.55,dry:.52,sand:.38,tsand:.38,rock:.65,pump:.8,pump2:.8,path:.75,water:.3,splash:.55,turf:.7};
-const ROUGH={grass:.012,field:.014,scrub:.022,dirt:.008,dry:.01,sand:.006,tsand:.006,pump:.002,pump2:.002};
-function susInit(o){const t=SUSP[o.B.id]||[120,0],mk=(mm,sag,rig)=>({T:rig?.022:mm/1000,sag:rig?.006:mm/1000*sag,z:rig?.12:.32,rig,s:0,v:0,yb:null,vb:0,hp:null,d:0});
- o.sus={F:mk(t[0],.22,!t[0]),R:mk(t[1],.28,!t[1]),pv:0,ps:o.psi};}
-function susNoise(x,z){return Math.sin(x*7.3+z*2.1)*.5+Math.sin(x*3.1-z*8.7)*.35+Math.sin(x*13.7+z*11.3)*.15}
-function susStep(o,dt){
- if(!o.sus)susInit(o);const S=o.sus,f=fw(o.psi),g=OWG,wear=.45+.55*o.C.susp/100;
- const ax=dt?clamp((o.v-S.pv)/dt,-14,14):0;S.pv=o.v;
- const yaw=dt?(((o.psi-S.ps+Math.PI)%TAU+TAU)%TAU-Math.PI)/dt:0;S.ps=o.psi;const an=o.ground?Math.abs(o.v*yaw):0,corner=Math.sqrt(g*g+an*an)-g;
- for(const e of['F','R']){const q=S[e],sg=e==='F'?1:-1,wx=o.x+f.x*.6*sg,wz=o.z+f.z*.6*sg;
-  const inAir=!o.ground||(e==='F'&&o.wa>.03)||(e==='R'&&o.wa<-.03)||o.dead;
-  if(inAir){q.s+=(0-q.s)*Math.min(1,dt*14);q.v=0;q.yb=null;q.d=q.s;continue}
-  const hw=owH(wx,wz)+(ROUGH[owSurf(wx,wz)]||.0015)*susNoise(wx,wz)+wildBump(wx,wz),L=.35;
-  if(q.hp!==null&&Math.abs(hw-q.hp)>1)q.yb=null;
-  if(q.yb===null||q.hp===null){q.yb=hw+L-q.s;q.vb=(o.vy||0)-(q.hit||0);q.hp=hw;q.hit=0}
-  const n=4,h=dt/n,hwd=dt?(hw-q.hp)/dt:0;
-  const om2=g/q.sag,c=2*q.z*Math.sqrt(om2)*wear;
-  const ext=(e==='F'?-ax*1.1:ax*.8)-corner-(o.hopP>0?22:0)-(o.pumpK||0);
-  for(let i=0;i<n;i++){const hh=q.hp+(hw-q.hp)*(i+1)/n,s=hh+L-q.yb,sd=hwd-q.vb;let acc=-g+ext;
-   if(s>0){const r=s/q.T;acc+=om2*s*(1+(q.rig?0:2.2*r*r*r*r))+c*sd*(sd>0?.8:1.25)}
-   q.vb+=acc*h;q.yb+=q.vb*h;
-   const s2=hh+L-q.yb;if(s2>q.T){const u=hwd-q.vb;q.yb=hh+L-q.T;q.vb=hwd;if(u>.8&&!o.dead){o.shake=Math.max(o.shake,Math.min(1,u*(q.rig?.35:.22)));if(!q.rig){o.C.susp=Math.max(0,o.C.susp-u*.15);if(u>2.2&&(o.botT||0)<=0){o.botT=1;pop('בוטום אאוט!','#bbb')}}}}
-   if(s2<-.25){q.yb=hh+L;q.vb=hwd}}
-  q.hp=hw;q.s=clamp(hw+L-q.yb,0,q.T);q.d=q.s}
- if(o.botT>0)o.botT-=dt;
-}
+/* פיזיקת הרכיבה (physics.js): מה מתחת לגלגלים, ומה קורה כשהבולם נסגר עד הסוף או כשגלגל עולה על סלע/שורש */
+const PHY=physKit({clamp,ss,g:OWG,fw,SUSP,H:(x,z)=>owH(x,z),surf:phySurf,near:phyNear,wet:()=>inStory()?0:ENVU.uWet.value,
+ bottom(o,q,u){o.shake=Math.max(o.shake,Math.min(1,u*(q.rig?.35:.22)));if(!q.rig){o.C.susp=Math.max(0,o.C.susp-u*.15);if(u>2.2&&(o.botT||0)<=0){o.botT=1;pop('בוטום אאוט!','#bbb')}}},
+ tick(o,k,p){if(p>.12){o.shake=Math.max(o.shake,p*.22);o.tkP=Math.max(o.tkP||0,p);o.tkK=k}}});
+/* משטח לגלגל: מה שהמפה אומרת, ובנוסף מה שרואים בעין: אבני חצץ על אדמה חשופה, ובוץ ומים ליד הנחל */
+function strmD(x,z){let d=1e9;for(const c of MAP.cell(x,z)){if(!c.ws)continue;const[[ax,az],[bx,bz]]=c.ws,dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.hypot(x-ax-dx*t,z-az-dz*t))}return d}
+function phySurf(x,z){const s=owSurf(x,z);if((s==='field'||s==='dirt'||s==='dry'||s==='scrub')&&MAP.id==='city'){const d=MAP.roadAt(x,z)?9:strmD(x,z);if(d<1.8)return'water';if(d<3.6)return'mud';if(s!=='scrub'){const ix=Math.round(x/WST),iz=Math.round(z/WST);let n=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=WCA.get((ix+i+50000)*100003+iz+j+50000);if(q&&q.k===3)n++}if(n>3)return'gravel'}}return s}
+const _nr=[];function phyNear(x,z){_nr.length=0;const W=G&&G.W;if(!W)return _nr;const D=W.wild;if(D)for(const q of D.rk)if(Math.abs(q.x-x)<1.4&&Math.abs(q.z-z)<1.4)_nr.push(q.nb||(q.nb=/* המידות של מודל הסלע עצמו: אליפסה מסובבת וגובה הבליטה מהקרקע */ROCK.geo?{k:'rock',x:q.x,z:q.z,c:Math.cos(q.a),s:Math.sin(q.a),a:q.s*.7,r:q.s,h:q.y-q.g+q.sy*.53}:{k:'rock',x:q.x,z:q.z,c:1,s:0,a:q.s*.95,r:q.s*.95,h:q.y-q.g+q.sy*.95}));const T=W.roots;if(T)for(const q of T.L)if(Math.abs(q.x-x)<3.2&&Math.abs(q.z-z)<3.2)_nr.push(q);return _nr}
+/* שורשים חשופים סביב עצים שעומדים על אדמה או דשא טבעי: מודל קצר ומתפתל (instanced), ואותו קו בדיוק מורגש בגלגלים. הצורה והכיוונים הם השערה דטרמיניסטית לכל עץ */
+let ROOTG=null;const rootGeo=()=>{if(ROOTG)return ROOTG;const N=12,M=6,P=[],I=[],C=[];for(let i=0;i<=N;i++){const s=i/N*.985,c=rootC(s),r=rootR(s);for(let j=0;j<=M;j++){const a=Math.PI*j/M,k=.62+.3*Math.sin(a)+.1*Math.sin(i*2.3+j*1.7);P.push(s,Math.sin(a)*r-r*ROOT_SINK,c+Math.cos(a)*r);C.push(k,k,k)}}for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;I.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();g.userData.keep=true;const m=dm('#8a7358',[0,.35,0,0],[0,.4],{vertexColors:true,side:THREE.DoubleSide});m.userData.keep=true;return ROOTG={g,m}};
+const ROOTC=new WeakMap(),ROOTS={forest:1,field:.9,scrub:1,dirt:1,dry:.9,meadow:.7,grass:.55};
+function treeRoots(b){let L=ROOTC.get(b);if(L)return L;L=[];ROOTC.set(b,L);const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,n=5+(h2(x*.37,z*.71)*3|0);for(let i=0;i<n;i++){const r1=h2(x+i*3.1,z-i*1.7),r2=h2(z*.9+i*2.3,x*1.1+i),a=(i+r1*.7)/n*TAU,l=1.15+r2*1.25,cx=Math.cos(a),cz=Math.sin(a),x0=x+cx*.12,z0=z+cz*.12,x1=x+cx*l,z1=z+cz*l,s=owSurf(x1,z1),s0=owSurf(x+cx*l*.5,z+cz*l*.5);if(!(r2<(ROOTS[s]||0))||!ROOTS[s0]||(MAP.curb&&MAP.curb(x1,z1)>.02))continue;const y0=owGround(x0,z0).h,y1=owGround(x1,z1).h;if(Math.abs(y1-y0)>l*.6)continue;L.push({k:'root',x:x0,z:z0,y:y0,dy:y1-y0,cx,cz,L:l,sg:r1<.5?-1:1,c:.75+r1*.45})}return L}
+function owRoots(o){const W=o.W;if(!W||!W.scene||MAP.id==='shafir')return;const N=700;let D=W.roots;if(!D||D.sc!==W.scene){const R=rootGeo(),m=new THREE.InstancedMesh(R.g,R.m,N);m.setColorAt(0,new THREE.Color());m.count=0;m.visible=false;m.frustumCulled=false;m.receiveShadow=true;m.userData.dyn=1;W.scene.add(m);D=W.roots={sc:W.scene,m,L:[],cx:1e9,cz:1e9,q:null}}
+ if(!D.q&&Math.hypot(o.x-D.cx,o.z-D.cz)>9){const S=new Set(),IX=owIndex(),i0=Math.floor(o.x/OWC8),j0=Math.floor(o.z/OWC8);for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const c=IX.get(owKey(i0+i,j0+j));if(c)for(const b of c.b)if(b.kind==='tree')S.add(b)}D.q={T:[...S],i:0,L:[],x:o.x,z:o.z}}
+ const q=D.q;if(!q)return;const t0=performance.now();while(q.i<q.T.length){q.L.push(...treeRoots(q.T[q.i++]));if(performance.now()-t0>(D.cx>1e8?6:.6))return}
+ const A=D.m.instanceMatrix.array,c=_rtC;let n=0;for(const r of q.L){if(n>=N)break;const k=n*16,h=Math.hypot(r.L,r.dy),ux=r.cx*r.L,uy=r.dy,uz=r.cz*r.L,l=r.L;A[k]=ux;A[k+1]=uy;A[k+2]=uz;A[k+3]=0;A[k+4]=0;A[k+5]=l;A[k+6]=0;A[k+7]=0;A[k+8]=-r.cz*l*r.sg;A[k+9]=0;A[k+10]=r.cx*l*r.sg;A[k+11]=0;A[k+12]=r.x;A[k+13]=r.y;A[k+14]=r.z;A[k+15]=1;D.m.setColorAt(n++,c.setScalar(r.c))}
+ D.m.count=n;D.m.visible=n>0;D.m.instanceMatrix.needsUpdate=true;D.m.instanceColor.needsUpdate=true;D.L=q.L;D.cx=q.x;D.cz=q.z;D.q=null}
+const _rtC=new THREE.Color();
+const LERPK=['x','y','z','psi','yawB','a','slope','wa','ph','ground'];
+/* פאמפ טרק בלי קלט: הרוכב מכוון לאורך המסלול (מבט קדימה על קו המרכז). מחזיר עקמומיות מבוקשת, והאופניים מבצעים אותה דרך ההטיה והצמיגים */
+function pumpLine(o,st){if(!o.ground||o.dead||st||o.v<1||!(o.sf==='pump'||o.sf==='pump2'))return 0;let best=null,bt=null;for(const t of MAP.tracks){const r=t.q(o.x,o.z);if(r&&(!best||Math.abs(r.d)<Math.abs(best.d))){best=r;bt=t}}
+ if(!best||Math.abs(best.d)>=bt.o.hw+.8)return 0;let d=Math.atan2(bt.tx[best.i],-bt.tz[best.i]),dir=1;if(Math.abs(PHY.wrap(d-o.psi))>Math.PI/2)dir=-1;
+ let km=0;for(let s=0;s<=2.2+o.v*.45;s+=.4)km=Math.max(km,Math.abs(bt.kap[(best.i+dir*Math.round(s/bt.ds)+bt.n*4)%bt.n]));o.kV=km>.05?Math.sqrt(12.5/km):0;
+ const D=1.3+o.v*.3,la=(best.i+dir*Math.round(D/bt.ds)+bt.n*4)%bt.n,lx=bt.px[la]-o.x,lz=bt.pz[la]-o.z,e=PHY.wrap(Math.atan2(lx,-lz)-o.psi-Math.atan2(o.u,Math.max(1,o.v)));return clamp(2.2*Math.sin(clamp(e,-1.4,1.4))/Math.max(1,Math.hypot(lx,lz)),-.95,.95)}
 function owStep(dt){
  const o=G;o.t+=dt;o.hard-=dt;const M=mods(o.C);
  const li=o.dead?0:(ctrl.fwd?1:0)-(ctrl.back?1:0);o.leanS+=(li-o.leanS)*Math.min(1,dt*(li?(o.ground?7:6):12));
  const st=o.dead?0:(ctrl.right?1:0)-(ctrl.left?1:0);o.steerV+=(st-o.steerV)*Math.min(1,dt*8);
- const sp0=o.spin[0];for(let k=0;k<6;k++){owSub(dt/6,M,st);owPostHit()}
- if(ctrl.gas&&!o.dead&&o.ground)o.crank+=(o.spin[0]-sp0)/2.6;
+ /* צעד קבוע: הזמן נצבר, רצים צעדים של PHY.H, והציור משלים את השארית בין שני המצבים האחרונים (owRender) */
+ if(!o.rb)PHY.reset(o);if(!o.sus)PHY.init(o);o.acc=Math.min(.1,o.acc+dt);const sp0=o.spin[0],nS=Math.floor(o.acc/PHY.H+1e-6),P=o.prv||(o.prv={});o.acc=Math.max(0,o.acc-nS*PHY.H);
+ if(nS){o.sf=owSurf(o.x,o.z);o.kA=pumpLine(o,st);PHY.wheels(o,dt);if(!o.ground)PHY.predict(o);for(let k=0;k<nS;k++){if(k===nS-1)for(const q of LERPK)P[q]=o[q];owSub(PHY.H,M,st);owPostHit()}PHY.rider(o,dt,o.dead?{}:ctrl)}
+ /* פדלים: בדיווש הם מסתובבים עם הגלגל. באוויר, רגע אחרי נחיתה ובגלישה הם ישרים, ובפנייה חזקה הפדל החיצוני למטה */
+ if(!o.dead){o.crH=!o.ground&&o.airT>.1?.3:Math.max(0,(o.crH||0)-dt);const tl=Math.abs(o.ph)>.38&&o.ground;if(ctrl.gas&&o.ground&&!o.crH&&!tl)o.crank+=(o.spin[0]-sp0)/2.6;else if(!o.ground||Math.abs(o.v)>1.5){const p=tl?TAU:Math.PI,b=tl?(o.ph>0?-Math.PI/2:Math.PI/2):0;let q=((b-o.crank)%p+p)%p;if(q>p*.6)q-=p;o.crank+=clamp(q*9,-9,12)*dt}}
  o.vx=o.v/K;o.stopT=(o.ground&&Math.abs(o.v)<.3&&!ctrl.gas&&!o.dead)?(o.stopT||0)+dt:0;o.footK=(o.footK||0)+(ss(.15,.5,o.stopT)-(o.footK||0))*Math.min(1,dt*5);
  if(o.trick){o.trick.t+=dt*(o.tkS||1);if(o.trick.t>=o.trick.d.dur&&!o.dead){o.combo.push(o.trick.d.name);o.comboPts+=o.trick.d.pts;pop(o.trick.d.name+'!','#fff');o.trick=null}}
  if(o.land){o.land.t-=dt;if(o.land.t<=0){landScore(o.land.rot,o.land.air);o.land=null}}
@@ -4143,10 +4139,10 @@ function owStep(dt){
  else if(o.ground){const d=Math.abs(o.v)*dt/K;o.C.chain=Math.max(0,o.C.chain-d/5000);o.C.tire=Math.max(0,o.C.tire-d/15000);if(ctrl.brake&&o.v>1)o.C.brakes=Math.max(0,o.C.brakes-.35*dt)}
  if(o.curbT>0)o.curbT-=dt;
  if(MAP.streamLots)MAP.streamLots(o.x,o.z,o.W.scene);
- catStairs(o,dt);owGrass(o);owLeaves(o);owWild(o);owJunc(o);owSigns(o);owBirds(o,dt);
+ catStairs(o,dt);owGrass(o);owLeaves(o);owWild(o);owRoots(o);owJunc(o);owSigns(o);owBirds(o,dt);
  if(o.hopP>0){o.hopP-=dt;if(o.hopP<=0){o.hopP=0;if(o.ground&&!o.dead)owHopGo(o)}}
  o.pumpK=o.ground&&!o.dead&&o.leanS>.2&&o.slope<-.03?9*o.leanS:0; // פאמפינג: הרוכב דוחף את האופניים למטה בירידה של הרולר
- susStep(o,dt);
+ if(o.botT>0)o.botT-=dt;
  owNPC(dt);owSit(o,dt);
 }
 const _v3n=new THREE.Vector3();
@@ -4200,8 +4196,13 @@ function owNPC(dt){
  }
 }
 const _OSND={vx:0,ground:true,dead:false,done:false,C:null,T:{zones:[]},x:0,u:0};
-function owRender(dt){
- const o=G,W=o&&o.W;if(!W||!o.ow)return;
+/* מציירים מצב משולב בין שני צעדי הפיזיקה האחרונים (צעד קבוע + קצב מסך משתנה = בלי רעידות), ואז מחזירים את המצב האמיתי */
+const _LV={};
+function owRender(dt){const o=G,P=o&&o.prv;if(!P||P.x===undefined||o.dead||!o.ow||Math.abs(P.x-o.x)+Math.abs(P.z-o.z)>1.2||P.ground!==o.ground)return owDraw(dt);
+ const t=clamp((o.acc||0)/PHY.H,0,1),n=LERPK.length-1;for(let i=0;i<n;i++){const k=LERPK[i];_LV[k]=o[k];if(k==='psi'&&Math.abs(P.psi-o.psi)>.5)continue;o[k]=P[k]+(o[k]-P[k])*t}
+ try{owDraw(dt)}finally{for(let i=0;i<n;i++)o[LERPK[i]]=_LV[LERPK[i]]}}
+function owDraw(dt){
+ const o=G,W=o&&o.W;if(!W||!o.ow)return;if(!o.rb)PHY.reset(o);
  if(W.cull&&((W._cf=(W._cf||0)+1)%12===0)){for(const c of W.cull){c.dv=Math.abs(c.x-o.x)+Math.abs(c.z-o.z)<c.r;c.g.visible=c.dv;c.g.matrixWorldAutoUpdate=c.dv;if(c.dv&&!(W.moving&&W.moving.has(c.g))){/* קבוצה שכולה קפואה ולא השתנתה – לא לטייל בעץ בכל פריים */if(c.g.updateMatrixWorld===_NOOP){if(c.g.children.length!==c.fzC){delete c.g.updateMatrixWorld;c.fzN=-1}}else if(!c.fzX&&(c.fzT=(c.fzT||0)+1)<40){let n=0,au=0;c.g.traverse(q=>{n++;if(q.matrixAutoUpdate||q.isSkinnedMesh)au++});if(au>20)c.fzX=1;else if(!au&&n===c.fzN){c.g.updateMatrixWorld(true);c.g.updateMatrixWorld=_NOOP;c.fzC=c.g.children.length}else c.fzN=n}}if(c.lod&&c.dv){const far=Math.max(Math.abs(c.x-o.x),Math.abs(c.z-o.z))>300;if(c.far!==far){c.far=far;for(const[im]of c.lod)im.castShadow=!far}}}ilodRun(W,o);
   /* שקוף+דו-צדדי: three מצייר פעמיים ומסמן needsUpdate בכל ציור (בדיקת תוכנית מחדש) – מעבר אחד מספיק */
   /* אריחים סטטיים גדולים שכולם מעבר לטווח הציור: מחוץ לשכבה 0 (לא נבדקים בכלל, גם לא בצל) */
@@ -4211,38 +4212,39 @@ function owRender(dt){
  const head=o.psi+o.yawB,psi=Math.PI/2-head,f=fw(o.psi);
  _f.set(f.x,0,f.z);
  const p=o.ground?o.slope+o.wa:o.a;
+ /* ההטיה מגיעה מהפיזיקה (o.ph), לא מהמקש */
+ o.rollV+=((o.dead?0:o.ph)-o.rollV)*(dt?Math.min(1,dt*30):1);o._dt=dt;
  g_rigPlace(o,p,head);
  const tr=o.trick,prog=tr?Math.min(1,tr.t/tr.d.dur):0,id=tr?tr.d.id:'';
  o.brakeV=(o.brakeV||0)+(((ctrl.brake&&!o.dead&&playing)?1:0)-(o.brakeV||0))*Math.min(1,dt*16);
- o.bm.update({sF:o.sus?o.sus.F.d:0,sR:o.sus?o.sus.R.d:0,spin:o.spin,crank:o.crank,whip:id==='whip'?prog*TAU:0,C:o.C,steer:o.cr?o.cr.st*(1-Math.exp(-o.cr.t*7)):o.ground?o.steerV:0,brake:o.brakeV,fingers:!(id==='nohand'&&prog>.12&&prog<.88)});
+ /* זווית הכידון האמיתית (o.del): בפנייה איטית היא גדולה, במהירות היא קטנה, ובהחלקה הפוכה */{const s=o.dead?0:clamp((o.ground?o.del:o.del*.4)*5,-2.1,2.1);o.stV=o.stV===undefined||!dt?s:o.stV+(s-o.stV)*Math.min(1,dt*28)}
+ o.bm.update({sF:o.sus?o.sus.F.d:0,sR:o.sus?o.sus.R.d:0,spin:o.spin,crank:o.crank,whip:id==='whip'?prog*TAU:0,C:o.C,steer:o.cr?o.cr.st*(1-Math.exp(-o.cr.t*7)):o.stV,brake:o.brakeV,fingers:!(id==='nohand'&&prog>.12&&prog<.88)});
  o.leanV+=((o.dead||!playing?0:o.leanS)-o.leanV)*Math.min(1,dt*8);
  if(o.dead&&!o.cr&&dt)crashStart(o,W,_f,o.ground?o.v:o.vh,o.vy,o.crBack||o.wa>.4);
  if(o.cr&&dt)crashStep(o,dt,owH);
  const pose=o.cr?o.cr.pose||riderPose('crash',.5,o.crank,0):riderPose(id,prog,o.crank,o.leanV,o.footK,o.brakeV);
- // הרגליים בולעות יחד עם הבולמים: הגוף מתכופף לפי עומק הדחיסה
- if(o.sus&&!o.cr){const S=o.sus,k=clamp((S.F.d+S.R.d)/((S.F.rig?.06:S.F.T)+(S.R.rig?.06:S.R.T)),0,1),ck=k*k*.16;o.ck=(o.ck||0)+(ck-(o.ck||0))*Math.min(1,dt*10);pose.hip.y-=o.ck;pose.sh.y-=o.ck*.85;pose.hd.y-=o.ck*.8;pose.hip.x-=o.ck*.3}
- if(!o.cr)o.bm.grip(pose,o.ground?o.steerV:0);o.rd.set(pose);
+ // הגוף של הרוכב הוא מסה על קפיצים (PHY.rider): נזרק קדימה בבלימה, מתכופף בנחיתה, יושב אחורה בירידה תלולה ונוטה החוצה בפנייה
+ if(!o.cr){PHY.pose(pose,o,id?.45:1);o.bm.grip(pose,o.stV)}o.rd.set(pose);
  const fp=camMode===0&&!o.cr;o.rd.fp(fp);
- o.rollV+=((o.ground&&!o.dead?o.steerV*Math.min(1,Math.abs(o.v)/7)*.38:0)-o.rollV)*Math.min(1,dt*6);
  const pS=o.pSus??p;o.aCam+=(pS-o.aCam)*Math.min(1,dt*12);if(!dt)o.aCam=pS;
  const sp=clamp(Math.abs(o.v)/(o.B.speed*K),0,1.3);o.shake=Math.max(0,o.shake-dt*2.2);const t=o.t;
  if(fp){
-  _q.setFromEuler(_e.set(o.rollV*.7,psi,o.aCam,'YZX'));
-  const eye=_v.copy(pose.hd).add(EYE).applyQuaternion(_q).add(W.rig.position);
+  /* העיניים זזות עם הגוף, אבל הראש נשאר כמעט ישר מול האופק (כמו רוכב אמיתי, ובלי בחילה) */
+  _q.setFromEuler(_e.set(o.rollV,psi,o.aCam,'YZX'));const eye=_v.copy(pose.hd).add(EYE).applyQuaternion(_q).add(W.rig.position);_q.setFromEuler(_e.set(o.rollV*.42,psi,o.aCam,'YZX'));
   let look=LOOK,roll=0;
   if(o.dead){const k=clamp(1-o.deadT/1.3,0,1);eye.y-=k*.8;roll=k*1.2;look-=k*.5}
-  const vib=(o.ground?sp*(o.B.full?.004:.008)*(1.4-o.C.susp/250):0)+o.shake*.035;
+  const vib=(o.ground?(sp*.0016+o.rgh*(o.B.full?.011:.017))*(1.4-o.C.susp/250):0)+o.shake*.035;
   _q2.setFromEuler(_e.set(-look+Math.sin(t*41)*vib,Math.sin(t*29)*vib*.6,roll+Math.sin(t*37)*vib*.8,'YXZ'));
   cam.quaternion.copy(_q).multiply(qYm90).multiply(_q2);cam.position.copy(eye);o.chase=0;
  }else{
   /* CP = מצלמה שרודפת אחרי האופניים. העכבר מסובב אותה סביב הרוכב (LK), וכשממשיכים לרכוב בלי להזיז אותו היא חוזרת לאט לאחור */
-  const P=W.rig.position,CP=o.chP||(o.chP=V3()),CA=o._ca||(o._ca={t:0,a:0,d:0});CA.t=o.ground||o.cr?0:CA.t+(dt||0);/* קפיצה: המצלמה נסוגה ועולה מעט כדי לראות את הנחיתה; נחיתה: שקיעה קצרה */CA.a+=(clamp((CA.t-.22)/.6,0,1)-CA.a)*Math.min(1,(dt||0)*3.5);CA.d+=(Math.min(1,o.shake)-CA.d)*Math.min(1,(dt||0)*14);const tgt=_v.copy(P).addScaledVector(_f,-4.6-CA.a*1.1-Math.min(1,sp)*.45);tgt.y+=1.9+CA.a*.35;
+  const P=(o._pc||(o._pc=V3())).copy(W.rig.position).sub(o._ls),CP=o.chP||(o.chP=V3()),CA=o._ca||(o._ca={t:0,a:0,d:0});CA.t=o.ground||o.cr?0:CA.t+(dt||0);/* קפיצה: המצלמה נסוגה ועולה מעט כדי לראות את הנחיתה; נחיתה: שקיעה קצרה */CA.a+=(clamp((CA.t-.22)/.6,0,1)-CA.a)*Math.min(1,(dt||0)*3.5);CA.d+=(Math.min(1,o.shake)-CA.d)*Math.min(1,(dt||0)*14);const tgt=_v.copy(P).addScaledVector(_f,-4.6-CA.a*1.1-Math.min(1,sp)*.45);tgt.y+=1.9+CA.a*.35;
   if(!o.chase||!dt){CP.copy(tgt);if(!o.chase){LK.y=LK.p=0}o.chase=1}
   CP.lerp(tgt,Math.min(1,dt*4));LK.t+=dt;if(LK.t>2.2&&Math.abs(o.v)>1.5){const k=Math.exp(-dt*2.4);LK.y*=k;LK.p*=k}
   const ca=Math.cos(LK.y),sa=Math.sin(LK.y),dx=CP.x-P.x,dz=CP.z-P.z,up=CP.y-P.y,hd=Math.hypot(dx,dz)||1,an=clamp(Math.atan2(up,hd)+LK.p,-.08,1.2),R3=Math.hypot(hd,up),cx=(dx*ca-dz*sa)/hd,cz=(dx*sa+dz*ca)/hd,ch=Math.cos(an)*R3,cy=Math.sin(an)*R3;
   let q=1;const turned=Math.abs(LK.y)+Math.abs(LK.p)>.02||CZ.k>1.05;if(turned)for(;q>.3;q-=.1)if(owH(P.x+cx*ch*q*CZ.k,P.z+cz*ch*q*CZ.k)<P.y+cy*q*CZ.k+.1)break;q*=CZ.k;
   cam.position.set(P.x+cx*ch*q,P.y+cy*q,P.z+cz*ch*q);const gy=owH(cam.position.x,cam.position.z)+.4;if(cam.position.y<gy)cam.position.y=gy;
-  cam.position.y-=CA.d*.13;cam.lookAt(_v2.set(P.x+(_f.x*ca-_f.z*sa)*1.4,P.y+.55-CA.a*.3-CA.d*.06,P.z+(_f.x*sa+_f.z*ca)*1.4));cam.rotateZ(-o.rollV*.13);
+  cam.position.y-=CA.d*.13;cam.lookAt(_v2.set(P.x+(_f.x*ca-_f.z*sa)*1.4,P.y+.55-CA.a*.3-CA.d*.06,P.z+(_f.x*sa+_f.z*ca)*1.4));cam.rotateZ(-o.rollV*.09);
  }
  if(o.cr)crashCam(o,dt||.016);else{cam.fov=(fp?80:62)+sp*9;cam.updateProjectionMatrix()}
  W.sky.position.copy(cam.position);
@@ -4251,14 +4253,17 @@ function owRender(dt){
  if(!W.jetI&&W.jets.length){const a=W.jets[0],n=W.jets.length,mk=m=>{const q=new THREE.InstancedMesh(m.geometry,m.material,n);q.frustumCulled=false;W.scene.add(q);return q};W.jetI=[mk(a.m),mk(a.cap||a.m)];for(const j of W.jets){W.scene.remove(j.m);if(j.cap)W.scene.remove(j.cap)}}
  if(W.jetI)W.jetI[0].visible=W.jetI[1].visible=W._jn;let ji=0;
  if(W._jn)for(const j of W.jets){const s=(j.tall||1.6)+Math.sin(t*2.2+j.ph)*.45;j.m.scale.y=s;j.m.position.y=-.06+s/2;if(j.cap){j.cap.position.set(j.m.position.x,-.06+s,j.m.position.z);j.cap.scale.setScalar(.8+Math.sin(t*9+j.ph)*.2)}j.m.updateMatrix();W.jetI[0].setMatrixAt(ji,j.m.matrix);if(j.cap){j.cap.updateMatrix();W.jetI[1].setMatrixAt(ji,j.cap.matrix)}if(++ji===W.jets.length)W.jetI[0].instanceMatrix.needsUpdate=W.jetI[1].instanceMatrix.needsUpdate=true}
+ if(PDBG&&PDBG.on)PDBG.frame(o);
  if(dt){
-  const rw=W.rig.localToWorld(_v2.set(-.61,-.55,0)),surf=owSurf(o.x,o.z),dirty=surf==='grass'||surf==='dirt'||surf==='dry';
-  if(o.ground&&dirty&&Math.abs(o.v)>3&&Math.random()<.4)W.dust.spawn(rw,_v.copy(_f).multiplyScalar(-o.v*.15).add(V3(0,.6,0)),o.brakeV>.5?3:1,.8);
-  // החלקה/נעילת גלגל על משטח רך: אבק מהגלגל האחורי
-  if(o.ground&&!o.dead&&Math.abs(o.v)>2&&Math.max(o.slip||0,o.skid||0)>.3){const sf=owSurf(o.x,o.z);if(sf==='dirt'||sf==='field'||sf==='dry'||sf==='grass'||sf==='sand'||sf==='tsand'||sf==='pitch'){o.dustT=(o.dustT||0)+dt;if(o.dustT>.05){o.dustT=0;W.dust.spawn(rw,_v.set(0,.35,0),3,1.4)}}else if(o.skid>.5){o.shake=Math.max(o.shake,.08)}}
-  if(o.landFx){W.dust.spawn(rw,_v.set(0,.5,0),Math.round(8+o.landFx*16),2.2);if(!o.dead)sfxLand(o.landFx,o.B.full);o.landFx=0}
+  const rw=W.rig.localToWorld(_v2.set(-.61,-.55,0)),mR=o.cR.m,mF=o.cF.m,du=mR.dust,av=Math.abs(o.v),sl=Math.max(o.slip,o.skid),on=o.ground&&!o.dead;
+  /* אבק/עפר/בוץ לפי החומר שמתחת לגלגל האחורי: מעט בגלגול, הרבה בהחלקה ובנעילה */
+  if(on&&du&&av>1.5){o.dustT=(o.dustT||0)+dt*(du[0]*ss(2.5,9,av)*9+(sl>.2?sl*du[0]*48:0)+(o.wsp>.2?o.wsp*30:0));let n=Math.min(4,Math.floor(o.dustT));if(n){o.dustT-=n;W.dust.spawn(rw,_v.copy(_f).multiplyScalar(-av*.12-o.wsp*2).add(_v3n.set(0,.45+sl*.5,0)),n,.7+sl*.8,du[1])}}
+  skidMarks(o,sl);
+  if(o.landFx){if(du||o.landFx>=2)W.dust.spawn(rw,_v.set(0,.5,0),Math.round(4+o.landFx*16*(du?du[0]:.6)),2.2,du?du[1]:undefined);if(!o.dead)sfxLand(o.landFx,o.B.full,mR);o.landFx=0}
+  if(o.slap>0){if(!o.dead){sfxLand(o.slap*.45,false,mF);o.shake=Math.max(o.shake,o.slap*.3)}o.slap=0}
+  if(o.tkP>0){if(on)sfxTick(o.tkP,o.tkK);o.tkP=0}
   W.dust.update(dt);W.splash.update(dt);
-  Object.assign(_OSND,{vx:o.v/K,ground:o.ground,dead:o.dead,C:o.C,u:dirty?2:0});sndUpdate(_OSND,dt);
+  Object.assign(_OSND,{vx:o.v/K,ground:o.ground,dead:o.dead,C:o.C,u:0,m:mR.snd,sk:on?sl*ss(.8,3,av):0,rg:o.rgh});sndUpdate(_OSND,dt);
   if(SND){const F=MAP.fount,fd=F?Math.hypot(o.x-F.x,o.z-F.z):99;SND.lvl=.018+.06*clamp(1-fd/22,0,1);SND.ambF.frequency.value=fd<22?2600:1400}
  }
  if(W.fcull)fcullRun(W,cam);
@@ -4267,19 +4272,29 @@ function owRender(dt){
 /* הרצועות של כבישים ושבילים מצוירות קצת מעל base (‎.03–.06), אז הגלגלים 'שקעו'. הרמה ויזואלית בלבד לפי המשטח */
 const VLIFT={asphalt:.058,cycle:.053,pave:.04,dirt:.04,tpave:.02};const vLift=(x,z)=>VLIFT[owSurf(x,z)]||0;
 function g_rigPlace(o,p,head){
- const W=o.W,f=fw(o.psi),S=o.sus,sF=S?S.F.d:0,sR=S?S.R.d:0;
- // דחיסת הבולמים: הגלגלים עולים ביחס לשלדה, אז השלדה יורדת ומשנה זווית
- const fx=FA.x+SU.x*sF,fy=FA.y+SU.y*sF,rxL=RA.x,ryL=RA.y+sR;p-=Math.atan2(fy-ryL,fx-rxL);o.pSus=p;
+ const W=o.W,f=fw(o.psi),S=o.sus,sF=S?S.F.d:0,sR=S?S.R.d:0,dt=o._dt||0,bF=o.ground&&o.cF?o.cF.b:0,bR=o.ground&&o.cR?o.cR.b:0;
+ // דחיסת הבולמים: הגלגלים עולים ביחס לשלדה, אז השלדה יורדת ומשנה זווית. גבשושיות, אבנים ושורשים מרימים כל גלגל בנפרד
+ const fx=FA.x+SU.x*sF,fy=FA.y+SU.y*sF,rxL=RA.x,ryL=RA.y+sR;p-=Math.atan2(fy-ryL,fx-rxL);if(o.ground&&Math.abs(o.wa)<.02)p+=(bF-bR)/1.2;
+ /* מעבר קרקע↔אוויר: אותה תנוחה ואותו גובה, וההפרש הקטן שנשאר (סאג, קימור השפה) נעלם בהדרגה ולא בקפיצה */
+ const flip=dt&&o._gs!==undefined&&o._gs!==o.ground;if(flip&&o._rp!==undefined){const d=PHY.wrap(o._rp+(o._wp||0)*dt-p);o._op=Math.abs(d)<.6?d:0}
+ o._op=(o._op||0)*(dt?Math.exp(-dt*13):0);p+=o._op;
  const cp=Math.cos(p),sp=Math.sin(p);
  let X,Y,Z;
- if(o.ground&&o.wa>=0){const rx=o.x-f.x*.6,rz=o.z-f.z*.6,ry=owH(rx,rz)+.306,dx=-(rxL*cp-ryL*sp),dy=-(rxL*sp+ryL*cp);X=rx+f.x*dx;Z=rz+f.z*dx;Y=ry+dy}
- else if(o.ground){const ax=o.x+f.x*.6,az=o.z+f.z*.6,ay=owH(ax,az)+.306,dx=-(fx*cp-fy*sp),dy=-(fx*sp+fy*cp);X=ax+f.x*dx;Z=az+f.z*dx;Y=ay+dy}
+ if(o.ground&&o.wa>=0){const rx=o.x-f.x*.6,rz=o.z-f.z*.6,ry=owH(rx,rz)+.306+bR,dx=-(rxL*cp-ryL*sp),dy=-(rxL*sp+ryL*cp);X=rx+f.x*dx;Z=rz+f.z*dx;Y=ry+dy}
+ else if(o.ground){const ax=o.x+f.x*.6,az=o.z+f.z*.6,ay=owH(ax,az)+.306+bF,dx=-(fx*cp-fy*sp),dy=-(fx*sp+fy*cp);X=ax+f.x*dx;Z=az+f.z*dx;Y=ay+dy}
  else{X=o.x;Y=o.y+.556;Z=o.z}
- // דריפט: כשהצמיגים מחליקים, האופניים מסתובבים קצת הצידה (האחורי בורח החוצה)
- o.drift=(o.drift||0)+(((o.ground&&!o.dead)?(o.slip||0)*(o.steerV||0)*.26:0)-(o.drift||0))*.15;
  {const t=vLift(o.x,o.z);o.vl=o.vl===undefined?t:o.vl+(t-o.vl)*.2;Y+=o.vl}
- W.rig.position.set(X,Y,Z);W.rig.rotation.set(o.rollV-(o.footK||0)*.13,Math.PI/2-head-o.drift,p,'YZX');W.rig.updateMatrixWorld();
+ if(flip&&o._rY!==undefined){const d=o._rY+(o._wY||0)*dt-Y;o._oy=Math.abs(d)<.45?d:0}o._oy=(o._oy||0)*(dt?Math.exp(-dt*13):0);Y+=o._oy;
+ if(dt){o._wY=o._rY===undefined||Math.abs(Y-o._rY)>1?0:(Y-o._rY)/dt;o._wp=o._rp===undefined?0:PHY.wrap(p-o._rp)/dt;o._gs=o.ground}o._rY=Y;o._rp=p;o.pSus=p;
+ /* ההטיה היא סביב קו המגע של הצמיגים עם הקרקע, לא סביב מרכז האופניים */const rl=o.rollV-(o.footK||0)*.13,L=o._ls||(o._ls=V3()),h=o.ground?.556:.2,sh=h*Math.sin(rl);L.set(-f.z*sh,-h*(1-Math.cos(rl)),f.x*sh);
+ W.rig.position.set(X+L.x,Y+L.y,Z+L.z);W.rig.rotation.set(rl,Math.PI/2-head,p,'YZX');W.rig.updateMatrixWorld();
 }
+/* סימני צמיגים: רצועה דקה על הקרקע במקום שבו גלגל באמת החליק או ננעל. מש אחד, חוצץ מעגלי */
+const SKN=260;function skidMarks(o,sl){const W=o.W;let D=W.skid;if(!D){const g=new THREE.BufferGeometry(),P=new Float32Array(SKN*12),C=new Float32Array(SKN*16),I=[];for(let i=0;i<SKN;i++)I.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,4));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide,forceSinglePass:true}));m.frustumCulled=false;m.userData.dyn=1;m.renderOrder=2;W.scene.add(m);D=W.skid={m,P,C,k:0,last:[null,null]}}
+ const f=fw(o.psi),on=o.ground&&!o.dead,q=[on&&o.wa<=.02&&o.slip>.3?o.slip:0,on&&o.wa>=-.02&&sl>.3?sl:0];
+ for(let e=0;e<2;e++){const s=e?-.6:.6,mt=e?o.cR.m:o.cF.m;if(!q[e]||mt.base==='water'){D.last[e]=null;continue}const x=o.x+f.x*s,z=o.z+f.z*s,L=D.last[e];if(!L){D.last[e]={x,z,a:null};continue}const dx=x-L.x,dz=z-L.z,l=Math.hypot(dx,dz);if(l<.1)continue;if(l>1.5){D.last[e]={x,z,a:null};continue}
+  const w=.022+.02*(mt.loose||0),nx=-dz/l*w,nz=dx/l*w,y=owH(x,z)+vLift(x,z)+.014,a=[x+nx,y,z+nz,x-nx,y,z-nz],b=L.a||[L.x+nx,y,L.z+nz,L.x-nx,y,L.z-nz],k=D.k++%SKN;D.P.set(b,k*12);D.P.set(a,k*12+6);const hard=!mt.dust,c=hard?[.012,.012,.013]:[.09,.065,.045],al=Math.min(hard?.5:.42,q[e]*(hard?.5:.45));for(let i=0;i<4;i++)D.C.set([c[0],c[1],c[2],al],k*16+i*4);
+  L.x=x;L.z=z;L.a=a;D.m.geometry.attributes.position.needsUpdate=true;D.m.geometry.attributes.color.needsUpdate=true}}
 
 /* ---------- משחק עם חברים (room של claude.ai): כל מי שפתוח באותו דף ובאותה מפה רואה את השאר ---------- */
 const MP={room:null,ghosts:new Map(),name:'',col:'',W:null,n:0};
@@ -4607,7 +4622,8 @@ import('./progress.js').then(m=>m.default(API,EVH,PRH)).catch(e=>console.error('
 import('./career.js').then(m=>m.default(API,EVH,CRH)).catch(e=>console.error('career',e));
 import('./social.js').then(m=>m.default(API,EVH,SOH)).catch(e=>console.error('social',e));
 import('./env.js').then(m=>{m.default(API,EVH,ENH,ENVU);if(G&&G.W&&ENH.attach&&!G.W._envA){G.W._envA=1;ENH.attach(G.W)}}).catch(e=>console.error('env',e));
-window.__drop={mergeGeo,smoothN,riderBody,LD,LDW,ENH,ENVU,TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)}};
+/* תצוגת פיזיקה למפתחים בלבד (F9) */let PDBG=null;{let d=false;try{d=localStorage.getItem('drop-phys')==='1'}catch(e){}if(d||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/[?&]dev=1/.test(location.search))import('./phys-debug.js').then(m=>{PDBG=m.default(API,PHY)}).catch(()=>{})}
+window.__drop={PHY,PDBG:()=>PDBG,mergeGeo,smoothN,riderBody,LD,LDW,ENH,ENVU,TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,setCam:v=>{camMode=v},step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)}};
 </script>
 </body>
 </html>
