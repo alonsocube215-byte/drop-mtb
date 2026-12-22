@@ -10,7 +10,11 @@ const EVCORE: any = require(path.join(__dirname, "..", "src", "eventsCore.js"));
 // Public roster: names/colours/bikes only. Positions are NOT in the synced state;
 // they are sent per-client as "snap" messages filtered by distance (interest management).
 const envNum = (k: string, d: number) => { const v = Number(process.env[k]); return Number.isFinite(v) && v > 0 ? v : d };
-const ENV_CFG = { seed: envNum("DROP_ENV_SEED", 20261220) | 0, day: envNum("DROP_DAY_SEC", 2880), nf: envNum("DROP_NIGHT_FRAC", .3), wb: envNum("DROP_WX_SEC", 720) };
+const envFrac = (k: string, d: number) => { const s = process.env[k], v = Number(s); return s !== undefined && s !== "" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : d };
+const envList = (k: string, d: number[]) => { const v = (process.env[k] || "").split(",").map(Number); return v.length === d.length && v.every(x => Number.isFinite(x) && x >= 0) && v.some(x => x > 0) ? v : d };
+const ENV_CFG = { seed: envNum("DROP_ENV_SEED", 20261220) | 0, day: envNum("DROP_DAY_SEC", 2880), nf: envNum("DROP_NIGHT_FRAC", .3), wb: envNum("DROP_WX_SEC", 720),
+  // weather: relative chance of clear / partly / overcast / light rain / heavy rain, then fog, gale and morning-mist chance (0..1); season 1 = rain follows the real month
+  w: envList("DROP_WX_WEIGHTS", [34, 25, 15, 14, 8]), fog: envFrac("DROP_FOG", .1), gale: envFrac("DROP_GALE", .16), mist: envFrac("DROP_MIST", .45), season: envFrac("DROP_SEASON", 1) };
 
 export class PlayerInfo extends Schema {
   @type("string") name = "רוכב";

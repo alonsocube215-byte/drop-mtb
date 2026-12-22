@@ -126,7 +126,7 @@ vec3 natG(vec2 P,vec2 uv,float wy,vec4 N,vec4 T,vec3 n,float ds,float nf,inout v
  if(ds<80.){float e=.3,k2=(1.-smoothstep(35.,80.,ds))*(1.-T.w*.55);vec2 h=vec2(tn((P+vec2(e,0.))*.9+5.)-b,tn((P+vec2(0.,e))*.9+5.)-b)/e;gr+=h*.11*k2;}
  col*=(.86+.28*b)*(.93+.14*c);
  float mu=smoothstep(.3,.7,T.z+(b-.5)*.5);if(T.z>.02){vec3 q=dLay(${LAY.soil}.,uv/2.3,.8,nf,gr,T.z);col=mix(col,${v3(M_('mud').col)}*q,mu);}
- float wt=uWet*(1.-st*.55);col*=1.-.45*wt;float pd=smoothstep(.56,.72,tn(P*.33+80.))*smoothstep(.12,.03,g)*(N.y+T.w)*(1.-st);rg=mix(rg,.62,wt*.55*(1.-gp*.5));/* שלולית: מים מיישרים את התבליט, אז משתקף שמיים ולא נצנוץ של אבנים */float pw=smoothstep(.3,.85,wt*pd);gr*=1.-.94*pw;rg=mix(rg,.42,wt*pd*(1.-pw));rg=mix(rg,.09,pw);col*=1.-.3*wt*pd;col=mix(col,vec3(.2,.155,.105),pw*.45);rg=mix(rg,${f1(M_('mud').rough)},mu);
+ float wt=uSoil*(1.-st*.55);col*=1.-.45*wt;float pd=smoothstep(.8-.24*uPud,.88-.16*uPud,tn(P*.33+80.))*step(.005,uPud)*smoothstep(.12,.03,g)*(N.y+T.w)*(1.-st);rg=mix(rg,.62,wt*.55*(1.-gp*.5));/* שלולית: מים מיישרים את התבליט, אז משתקף שמיים ולא נצנוץ של אבנים */float pw=smoothstep(.3,.85,wt*pd);gr*=1.-.94*pw;rg=mix(rg,.42,wt*pd*(1.-pw));rg=mix(rg,.09,pw);col*=1.-.3*wt*pd;col=mix(col,vec3(.2,.155,.105),pw*.45);rg=mix(rg,${f1(M_('mud').rough)},mu);
  return col;}
 `;
   const TRU = { uNc: { value: new THREE.Vector3(0, 0, 0) } };
@@ -134,10 +134,10 @@ vec3 natG(vec2 P,vec2 uv,float wy,vec4 N,vec4 T,vec3 n,float ds,float nf,inout v
   function mkMat(trail, sg) {
     const m = A.uberBase(1); m.side = THREE.FrontSide; if (trail) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = THREE.DoubleSide; }
     const o = m.onBeforeCompile; m.onBeforeCompile = sh => {
-      o(sh); sh.uniforms.uNc = TRU.uNc; sh.uniforms.uSg = { value: sg || 0 };
+      o(sh); sh.uniforms.uSoil = A.soilU; sh.uniforms.uNc = TRU.uNc; sh.uniforms.uSg = { value: sg || 0 };
       const vp = `varying vec4 vNt;varying vec4 vTt;${trail ? 'varying vec3 vL;' : ''}`;
       sh.vertexShader = `attribute vec4 aN;attribute vec4 aT;${trail ? 'attribute vec3 aL;' : ''}${vp}\n` + sh.vertexShader.replace('vW=aW;vQ=aQ;', `vW=aW;vQ=aQ;vNt=aN;vTt=aT;${trail ? 'vL=aL;' : ''}`);
-      const F = sh.fragmentShader.replace('void main() {', `${vp}uniform vec3 uNc;uniform float uSg;float nRg=1.,nMx=0.;\n${GL}\nvoid main() {`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>');
+      const F = sh.fragmentShader.replace('void main() {', `${vp}uniform vec3 uNc;uniform float uSg,uSoil;float nRg=1.,nMx=0.;\n${GL}\nvoid main() {`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>');
       /* אחרי בלוק הפרט של חומר-העל */
       const cut = 'diffuseColor.rgb*=m+max(0.,1.-tw);}'; if (!F.includes(cut)) console.error('terrain: uber shader changed');
       sh.fragmentShader = F.replace(cut, cut + `
@@ -157,7 +157,7 @@ vec3 natG(vec2 P,vec2 uv,float wy,vec4 N,vec4 T,vec3 n,float ds,float nf,inout v
   diffuseColor.rgb=mix(diffuseColor.rgb,q,nMx);dGr=mix(dGr,g2,nMx);if(abs(n.y)>.6){dU=vec3(1.,0.,0.);dV=vec3(0.,0.,1.);}}}`)
         .replace('float metalnessFactor=vQ.w;', 'float metalnessFactor=vQ.w;roughnessFactor=mix(roughnessFactor,nRg*(1.+.25*dRg),nMx);');
     };
-    m.customProgramCacheKey = () => trail ? 'trail9' : 'ground9'; m.userData.keep = true; return m;
+    m.customProgramCacheKey = () => trail ? 'trail10' : 'ground10'; m.userData.keep = true; return m;
   }
   let GM = null, TF = null, TN_ = null;
   const groundMat = () => GM || (GM = mkMat(false)), farMat = () => TF || (TF = mkMat(true, 1)), nearMat = () => TN_ || (TN_ = mkMat(true, -1));

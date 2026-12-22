@@ -51,12 +51,12 @@ export default A => {
   /* ---------- שלוליות: בדיוק איפה שהשיידר מצייר אותן (dn1 בכבישים, tn באדמה), ורק כשרטוב ---------- */
   const fr = x => x - Math.floor(x), dh = (x, y) => { x = fr(x * .1031); y = fr(y * .1030); const d = x * (y + 33.33) + y * (x + 33.33); x += d; y += d; return fr((x + y) * x); };
   const dn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = dh(i, j), b = dh(i + 1, j), c = dh(i, j + 1), d = dh(i + 1, j + 1); return (a + (b - a) * f) * (1 - g) + (c + (d - c) * f) * g; };
-  const puddle = (x, z, M) => { const w = A.wet(); if (w < .2 || M.soft > .3 && M.name !== 'mud') return 0; const k = ss(.2, .6, w); return k * (M.mud > .05 ? ss(.58, .68, A.tn(x * .33 + 80, z * .33 + 80)) : ss(.55, .66, dn(x * .11, z * .11))); };
+  const puddle = (x, z, M) => { const w = A.pud(); if (w < .06 || M.soft > .3 && M.name !== 'mud') return 0; const k = ss(.06, .35, w), q = 1 - w; /* אותם ספים כמו בשיידר: השלולית מתכווצת כשהיא מתייבשת */ return k * (M.mud > .05 ? ss(.58 + .24 * q, .68 + .19 * q, A.tn(x * .33 + 80, z * .33 + 80)) : ss(.55 + .27 * q, .66 + .19 * q, dn(x * .11, z * .11))); };
 
   /* ---------- מה הקרקע נותנת לגלגל ברגע הזה ---------- */
   const NONE = {}, HEX = new Map(), hexc = h => { let c = HEX.get(h); if (!c) HEX.set(h, c = lin(h)); return c; };
   const give = (M, pd, G) => {
-    const t = TAKE[M.base] || NONE, w = clamp(A.wet(), 0, 1), earth = (t.d || 0) > .15 ? 1 : 0;
+    const t = TAKE[M.base] || NONE, earth = (t.d || 0) > .15 ? 1 : 0, w = clamp(earth ? Math.max(A.soil(), A.wet() * .6) : A.wet(), 0, 1);
     G.d = (t.d || 0) * (1 - Math.min(1, w * 1.6)); G.s = t.s || 0; G.g = t.g || 0; G.h = (t.h || 0); G.m = Math.max(t.m || 0, M.name === 'mud' ? .85 : (M.mud || 0) * w * .9, earth * pd * .5); G.w = Math.max(t.w || 0, w * .8, pd); G.film = t.h > .5 ? Math.max(w, pd) : 0; G.pd = Math.max(pd, M.base === 'water' ? 1 : M.base === 'splash' ? .55 : 0);
     G.cd = M.dust ? hexc(M.dust[1]) : M.base === 'mud' ? MUD : DUST; const c = M.base === 'mud' ? MUD : MUDS[M.base] || MUD; G.cm = c; return G;
   };
@@ -86,7 +86,7 @@ export default A => {
      q = {v, psi, pitch, spin:[אחורי,קדמי], on:[קדמי,אחורי], M:[קדמי,אחורי], pd, slip:[..], load:[..], ws:[מהירות גלגל..]} */
   const GG = [{}, {}];
   function step(s, dt, q) {
-    const rain = clamp(A.wet() * 1.15 - .1, 0, 1), dry = 1 - rain, va = abs(q.v), pr = s.sp;
+    const rain = clamp(A.rain() * 1.4, 0, 1), dry = 1 - rain, va = abs(q.v), pr = s.sp;
     for (let e = 0; e < 2; e++) {
       const G = give(q.M[e], q.on[e] ? q.pd[e] : 0, GG[e]), sp = q.spin[1 - e], th = -Math.PI / 2 - q.pitch + sp, d = pr[e] === null || abs(sp - pr[e]) > 6 ? 0 : sp - pr[e]; pr[e] = sp; G.on = q.on[e];
       if (q.on[e]) roll(s, e, th - d, d, Math.max(0, va * dt - abs(d) * WR) * (q.slip[e] > .1 ? 1 : 0), G, q.load[e], q.slip[e]);

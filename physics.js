@@ -74,7 +74,7 @@ export default A => {
   /* ---------- חומרים ---------- */
   const EFF = new Map(), mudOf = MTL.mud;
   const mat = name => {
-    let n = MTL[name] ? name : ALIAS[name] || 'asphalt'; const wet = Math.round(clamp(A.wet(), 0, 1) * 10), key = n + wet; let e = EFF.get(key); if (e) return e;
+    let n = MTL[name] ? name : ALIAS[name] || 'asphalt'; const wet = Math.round(clamp(MTL[n].mud > .05 && A.soil ? A.soil() : A.wet(), 0, 1) * 10)/* אדמה מתייבשת לאט מהאספלט */, key = n + wet; let e = EFF.get(key); if (e) return e;
     const m = MTL[n], w = wet / 10, k = m.mud * w; e = { ...m, name: k > .5 ? 'mud' : n, base: n }; for (const q of NUM) e[q] = m[q] + (mudOf[q] - m[q]) * k; e.mu = (m.mu * (1 + (m.wet - 1) * w)) * (1 - k * .25); if (w > .4) e.dust = k > .4 ? mudOf.dust : null; if (k > .4) e.clod = mudOf.clod; EFF.set(key, e); return e;
   };
   const noise = (x, z) => Math.sin(x * 7.3 + z * 2.1) * .5 + Math.sin(x * 3.1 - z * 8.7) * .35 + Math.sin(x * 13.7 + z * 11.3) * .15;

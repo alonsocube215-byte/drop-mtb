@@ -20,6 +20,7 @@ const hourAt = (s, C) => { const p = ((s / C.day) % 1 + 1) % 1, d = 1 - C.nf; re
   ok(A.env.length === 1 && B.env.length === 1, "env config sent exactly once to each player");
   const a = A.env[0], b = B.env[0];
   ok(a && ["seed", "day", "nf", "wb"].every(k => Number.isFinite(a[k]) && a[k] === b[k]), "both got identical config " + JSON.stringify(a));
+  ok(a && Array.isArray(a.w) && a.w.length === 5 && JSON.stringify(a.w) === JSON.stringify(b.w) && ["fog", "gale", "mist", "season"].every(k => a[k] >= 0 && a[k] <= 1 && a[k] === b[k]), "same weather chances for both");
   ok(Math.abs(A.now - B.now) < 400, "clock offsets agree (" + (A.now - B.now) + " ms)");
   const t = (Date.now() + A.now) / 1000, h1 = hourAt(t, a), h2 = hourAt((Date.now() + B.now) / 1000, b);
   ok(Math.abs(h1 - h2) < .02, "same in-game hour: " + h1.toFixed(3) + " vs " + h2.toFixed(3));
