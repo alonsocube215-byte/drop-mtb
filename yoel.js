@@ -79,7 +79,7 @@ export default function (A) {
     /* כיס קנגורו: משטח שנצמד לצורת הגוף */{ const W = 14, H = 8, g = new THREE.PlaneGeometry(1, 1, W, H), p = g.attributes.position, y0 = nk[1] - .43; for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, v = p.getY(i) + .5, hw = .135 - .045 * ss(.45, 1, v), x = u * hw, y = y0 + v * .15, c = K.chest(x, y); p.setXYZ(i, x - jc[0], y - jc[1], c.p.z + .011 - .014 * ss(.86, 1, Math.max(Math.abs(u), Math.abs(v * 2 - 1))) - jc[2]); } g.computeVertexNormals(); const q = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#202024', roughness: .95, side: THREE.DoubleSide })); q.receiveShadow = true; ch.add(q); }
     h.jaw = k => { mo.visible = k > .12; mo.scale.y = Math.max(.05, k); for (const m of face) if (m.morphTargetInfluences) m.morphTargetInfluences[0] = k; }; h.yoel = true; return h;
   };
-  const make = () => { const r = rng(4711), h = A.makePerson(r, false, { id: 'm1', sh: HOOD, pa: '#5d615b', so: '#8d8f8e', skin: SKIN }); return dress(h); };
+  const make = () => { const r = rng(4711), h = A.makePerson(r, false, { old: 1, id: 'm1', sh: HOOD, pa: '#5d615b', so: '#8d8f8e', skin: SKIN }); return dress(h); };
 
   /* ---------- התנהגות בחנות ---------- */
   const mk = () => ({ h: make(), t: 0, talk: 0, jaw: 0, wave: 0, yaw: 0, pit: 0, act: 'idle', pose: null });

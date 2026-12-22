@@ -163,3 +163,10 @@ body #gfxQ{display:grid;grid-template-columns:repeat(3,1fr)}body #gfxQ button{ma
 body #gfxC .seg{margin:0;flex-wrap:nowrap}body #gfxC .seg button{min-height:34px;padding:4px 8px;font-size:13px}
 .gfxS{display:flex;gap:10px;align-items:center}.gfxS input{flex:1;accent-color:#e9b44c;min-height:28px}.gfxS output{min-width:58px;font:600 13px Heebo;color:var(--ink);font-variant-numeric:tabular-nums}.gfxN{margin:8px 0 0;font:400 12.5px Heebo;color:var(--mute)}
 @media(max-width:520px){.gfxR{grid-template-columns:1fr;gap:4px}}
+/* המראה של הרוכב */
+.lkE{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:22px;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.lkP{display:grid;gap:6px;align-content:start;justify-items:center}.lkP canvas{width:100%;height:auto;border-radius:6px;background:#2a211d;cursor:grab;touch-action:pan-y}.lkP canvas:active{cursor:grabbing}.lkP small{color:var(--mute)}
+.lkO{display:grid;align-content:start;gap:4px;min-width:0}.lkT{display:flex;flex-wrap:wrap;gap:6px}.lkO button{border-radius:5px;min-height:36px;padding:4px 12px;font-size:14px}.lkO button.on{border-color:var(--gold);color:var(--gold)}
+.lkR h4{margin:12px 0 6px;font:600 14px var(--disp);color:var(--mute)}.lkC{display:flex;flex-wrap:wrap;gap:6px}.lkO .sw{width:34px;height:34px;min-height:34px;padding:0;border:2px solid rgba(255,255,255,.16)}.lkO .sw.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.lkD{justify-self:start;margin-top:14px}
+.lkP{position:sticky;top:78px}@media(max-width:760px){.lkE{grid-template-columns:minmax(120px,38%) 1fr;gap:14px}.lkO button{padding:4px 9px}}

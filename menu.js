@@ -25,13 +25,35 @@ export default function (A, EVH, H3) {
   function close() { D.classList.remove('on'); restore(); if (back && back.focus) back.focus({ preventScroll: true }); back = null }
   D.addEventListener('click', e => { if (e.target === D || e.target.closest('.hx')) close() });
   new MutationObserver(() => { if (!hubOn() && D.classList.contains('on')) { back = null; close() } }).observe(hub, { attributes: true, attributeFilter: ['class'] });
-  $('#bFriends').onclick = () => open('hpFriends'); $('#bRider').onclick = () => open('hpRider'); $('#bChal').onclick = () => open('hpChal'); $('#bSet').onclick = $('#hSet').onclick = () => open('hpSet');
+  $('#bFriends').onclick = () => open('hpFriends'); $('#bRider').onclick = () => { open('hpRider'); LV = null; look() }; $('#bChal').onclick = () => open('hpChal'); $('#bSet').onclick = $('#hSet').onclick = () => open('hpSet');
   $('#hFull').onclick = () => { const d = document; try { d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen().catch(() => { }) } catch (e) { } };
   if (!document.documentElement.requestFullscreen) $('#hFull').style.display = 'none';
   $('#bGo').onclick = () => $('#bCity').click(); $('#hubEv').onclick = () => $('#bCity').click();
   for (const [id, k] of [['#goPrg', 'PRH'], ['#goCar', 'CRH'], ['#goSoc', 'SOH']]) $(id).onclick = () => { const h = A[k]; if (h && h.dbg && h.dbg.panel) { document.body.classList.add('hubP'); h.dbg.panel(true) } };
   $('#mpPub').onclick = () => { const u = new URL(location.href); u.searchParams.delete('room'); location.href = u.toString() };
   $('#mpCopy').addEventListener('click', () => { const b = $('#mpCopy'); clearTimeout(b._t); b.classList.add('ok'); b._t = setTimeout(() => { b.textContent = 'העתק קישור הזמנה'; b.classList.remove('ok') }, 2200) });
+
+  /* ---------- המראה של הרוכב: כל בחירה נשמרת מיד, ונראית גם אצל החברים ---------- */
+  const LKG = [['ראש', ['k', 'K', 'q', 'e', 'l']], ['בגדים', ['JC', 't', 'T', 'p', 'P', 'g', 'f', 'F']], ['הגנה ותיק', ['n', 'm', 'a']], ['פנים ושיער', ['b', 's', 'h', 'c', 'd']]];
+  let LV = null, tab = 0, yaw = .55, pic = null, picT = 0;
+  const look = () => { const E = $('#lkE'), LK = A.LK; if (!E || !LK) return; if (!LV) LV = LK.parse(A.MP.lk);
+    if (!E.firstChild) { E.innerHTML = '<div class="lkP"><canvas width="380" height="470" aria-label="תצוגה של הרוכב"></canvas><small>גוררים כדי לסובב</small></div><div class="lkO"><div class="lkT"></div><div class="lkR"></div><button class="lkD" type="button">חזרה למראה הרגיל</button></div>';
+      const c = E.querySelector('canvas'); let x0 = null; c.addEventListener('pointerdown', e => { x0 = e.clientX; c.setPointerCapture(e.pointerId) }); c.addEventListener('pointermove', e => { if (x0 === null) return; yaw -= (e.clientX - x0) * .012; x0 = e.clientX; shoot() }); c.addEventListener('pointerup', () => x0 = null); c.addEventListener('pointercancel', () => x0 = null);
+      E.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { tab = +b.dataset.t; look(); return } if (b.classList.contains('lkD')) LV = LK.parse(''); else if (b.dataset.jc) { A.MP.col = b.dataset.jc; try { localStorage.setItem('drop-mp-col', A.MP.col) } catch (er) { } } else if (b.dataset.k) LV[b.dataset.k] = +b.dataset.v; else return; A.MP.lk = LK.code(LV); try { localStorage.setItem('drop-look', A.MP.lk) } catch (er) { } look() }) }
+    E.querySelector('.lkT').innerHTML = LKG.map((g, i) => `<button type="button" data-t="${i}" class="${i === tab ? 'on' : ''}">${g[0]}</button>`).join('');
+    const sw = (at, c, on, n) => `<button type="button" class="sw${on ? ' on' : ''}" ${at} style="background:${c}" aria-label="${n}"></button>`, JC = ['#f2c230', '#e8452c', '#2f8de4', '#3fb950', '#b25ee8', '#ff8a1f', '#14b8a6', '#f472b6', ...LK.PAL.JER.slice(1, 13)]; if (A.MP.col && !JC.includes(A.MP.col)) JC.unshift(A.MP.col);
+    E.querySelector('.lkR').innerHTML = LKG[tab][1].map(k => { if (k === 'JC') return `<h4>צבע חולצה</h4><div class="lkC">${JC.map(c => sw(`data-jc="${c}"`, c, c === A.MP.col, 'צבע חולצה')).join('')}</div>`; if (k === 'l' && LV.e > 1) return ''; const f = LK.F.find(q => q.k === k); return `<h4>${f.n}</h4><div class="lkC">${(f.c || f.o).map((o, i) => f.c ? sw(`data-k="${k}" data-v="${i}"`, o, LV[k] === i, f.n + ' ' + (i + 1)) : `<button type="button" data-k="${k}" data-v="${i}" class="${LV[k] === i ? 'on' : ''}">${esc(o)}</button>`).join('')}</div>` }).join('');
+    shoot() };
+  /* התצוגה מצוירת עם הכרטיס של סצנת התפריט, רק כשמשהו משתנה */
+  function shoot() { clearTimeout(picT); picT = setTimeout(() => { try { draw3() } catch (e) { console.warn('look', e) } }, 16) }
+  function draw3() {
+    const H = H3.H, c = document.querySelector('#lkE canvas'); if (!H || !H.r || !c || !A.HU || !A.HU.ready) { if (c && !D.querySelector('#hpRider').hidden) picT = setTimeout(draw3, 400); return }
+    const T = A.THREE, W = c.width, HH = c.height, k = (A.MP.lk || '') + '|' + A.MP.col + '|' + A.S.cur;
+    if (!pic) { const sc = new T.Scene(); sc.background = new T.Color('#463a34'); sc.environment = H.sc.environment; sc.environmentIntensity = .95; sc.add(new T.HemisphereLight('#e6ecf4', '#6a5644', 1.25)); const l = new T.DirectionalLight('#ffe6c4', 3.1), l2 = new T.DirectionalLight('#8fb4e0', 1.3); l.position.set(2.4, 3.4, 3); l2.position.set(-3, 2, -2.4); sc.add(l, l2); pic = { sc, cm: new T.PerspectiveCamera(27, W / HH, .1, 30), rt: new T.WebGLRenderTarget(W, HH, { samples: 4 }), buf: new Uint8Array(W * HH * 4), lut: Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * Math.pow(i / 255, 1 / 2.2))), g: null, k: null } }
+    if (pic.k !== k) { if (pic.g) { pic.sc.remove(pic.g); if (pic.bm) pic.bm.dispose(); if (pic.rd.body && pic.rd.body.dispose) pic.rd.body.dispose() } const g = pic.g = new T.Group(), bm = pic.bm = A.makeBike(A.BIKES.find(b => b.id === A.S.cur) || A.BIKES[0]), rd = pic.rd = A.makeRider(A.MP.col || undefined, { ...A.LK.decode(A.MP.lk, A.MP.col), sync: 1, near: 1 }); g.add(bm.group, rd.group); rd.fp(false); const p = A.riderPose('', 0, .35, 0, 0, 0); bm.update({ spin: [.3, .8], crank: .35, whip: 0, C: {}, steer: 0, brake: 0 }); bm.grip(p, 0); rd.set(p); pic.sc.add(g); pic.k = k }
+    const a = yaw, R = H.r, ot = R.getRenderTarget(), im = c.getContext('2d').createImageData(W, HH), L = pic.lut, B = pic.buf; pic.cm.position.set(Math.cos(a) * 4.3, .95, Math.sin(a) * 4.3); pic.cm.lookAt(-.03, .23, 0); pic.sc.updateMatrixWorld(true); R.setRenderTarget(pic.rt); R.clear(); R.render(pic.sc, pic.cm); R.readRenderTargetPixels(pic.rt, 0, 0, W, HH, B); R.setRenderTarget(ot);
+    for (let y = 0; y < HH; y++) for (let x = 0, s = (HH - 1 - y) * W * 4, d = y * W * 4; x < W; x++, s += 4, d += 4) { im.data[d] = L[B[s]]; im.data[d + 1] = L[B[s + 1]]; im.data[d + 2] = L[B[s + 2]]; im.data[d + 3] = 255 } c.getContext('2d').putImageData(im, 0, 0);
+  }
 
   /* מי בחדר */
   function people() {

@@ -21,6 +21,7 @@ export class PlayerInfo extends Schema {
   @type("string") color = "#f2c230";
   @type("string") bike = "kaktus";
   @type("string") crew = ""; // crew name tag (social.ts)
+  @type("string") look = ""; // appearance code (looks.js LK.code), '' = default gear
 }
 
 export class WorldState extends Schema {
@@ -43,6 +44,7 @@ const SNAP_HZ = 10;
 const NAME_RE = /^[\p{L}\p{N} _\-'".]{1,16}$/u;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
 const BIKE_RE = /^[a-z0-9_\-]{1,24}$/i;
+const LOOK_RE = /^a[0-9a-z]{4,40}$/;
 
 const num = (v: unknown, lo: number, hi: number): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
@@ -202,6 +204,7 @@ export class WorldRoom extends Room<WorldState> {
     if (name && NAME_RE.test(name)) p.name = name;
     if (typeof o.color === "string" && COLOR_RE.test(o.color)) p.color = o.color;
     if (typeof o.bike === "string" && BIKE_RE.test(o.bike)) p.bike = o.bike;
+    if (typeof o.look === "string" && (o.look === "" || LOOK_RE.test(o.look))) p.look = o.look;
   }
 
   private onProfile(client: Client, raw: any) {

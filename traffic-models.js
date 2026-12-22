@@ -1,6 +1,6 @@
 /* מודלים של רכבים. x קדימה, y למעלה, ראשית הצירים באמצע בין הסרנים.
    uv.x = סוג החלק: 0 רגיל, 1 פח (צבע הרכב), 2 פנס ברקס, 3 איתות שמאל, 4 איתות ימין, 5 פנס קדמי, 6 זכוכית, 7 הרוכב */
-export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
+export function models({ THREE, mergeGeo, smoothN, PEO, riderBody, HU }) {
   const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), K = '#0d0e0f', CHR = '#8d9195', GL = '#10161b';
   const tint = (g, col, flag = 0) => { if (g.index) g = g.toNonIndexed(); const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3), u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; u[i * 2] = flag; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g; };
   const box = (L, w, h, d, c, x, y, z, f, rz = 0) => L.push(tint(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), c, f));
@@ -319,16 +319,28 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
     return { geo: mergeGeo(L), len: 1.95, wid: .78, wb: a * 2, R: r, wz: 0, ww: .125, two: 1 };
   };
   /* הרוכב: אותה דמות אנושית בתנוחת ישיבה, אפויה לרשת אחת; בלי הקסדה והתיק של רוכב ההרים, ועם קסדת אופנוע מלאה. 7 = צבע המעיל, 6.6 = בד שלא נצבע */
+  /* הראש (מרכז וחצאי מידות) → קסדת אופנוע מלאה */
   const rider = p => {
-    const g = new THREE.Group(), b = riderBody(g, '#ffffff'); b.set(p); g.updateMatrixWorld(true); const s = b.mesh; s.skeleton.update(); const G = b.lod[0], I = G.index, C4 = PEO.c.rider.c, pa = G.attributes.position, P = [], C = [], U = [], v = V(0, 0, 0), m = new Map(), ca = G.attributes.color, dk = { 2: [.42, .46, .55], 3: [.7, .7, .7] };
+    if (HU && HU.ready) return riderHU(p); const g = new THREE.Group(), b = riderBody(g, '#ffffff'); b.set(p); g.updateMatrixWorld(true); const s = b.mesh; s.skeleton.update(); const G = b.lod[0], I = G.index, C4 = PEO.c.rider.c, pa = G.attributes.position, P = [], C = [], U = [], v = V(0, 0, 0), m = new Map(), ca = G.attributes.color, dk = { 2: [.42, .46, .55], 3: [.7, .7, .7] };
     let hem = 9; for (let i = 0; i < pa.count; i++) if (C4[i * 4] === 1 && Math.abs(pa.getX(i)) < .12) hem = Math.min(hem, pa.getY(i));
     for (let i = 0; i < I.count; i += 3) { const a0 = I.getX(i); if (C4[a0 * 4] > 10 || C4[a0 * 4] === 2 && Math.min(pa.getY(a0), pa.getY(I.getX(i + 1)), pa.getY(I.getX(i + 2))) > hem + .03) continue; for (let j = 0; j < 3; j++) { const k = I.getX(i + j), t = C4[k * 4], d = dk[t] || [1, 1, 1]; let q = m.get(k); if (!q) { s.getVertexPosition(k, v); v.applyMatrix4(s.matrixWorld); m.set(k, q = [v.x, v.y, v.z]); } P.push(...q); const e = t === 1 ? 1.5 : 1; C.push(Math.min(1, ca.getX(k) * d[0] * e), Math.min(1, ca.getY(k) * d[1] * e), Math.min(1, ca.getZ(k) * d[2] * e)); U.push(t === 1 ? 7 : 6.6, 0); } }
     const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const L = [smoothN(o, .1)];
     const bb = new THREE.Box3(); for (let i = 0; i < pa.count; i++) if (C4[i * 4] === 11) bb.expandByPoint(v.fromBufferAttribute(pa, i)); const c = bb.getCenter(V(0, 0, 0)), h = bb.getSize(V(0, 0, 0)).multiplyScalar(.455), M = new THREE.Matrix4().multiplyMatrices(s.skeleton.bones[4].matrixWorld, s.skeleton.boneInverses[4]);
+    helmet(L, c, h, M); return mergeGeo(L.map(q => q.index ? q.toNonIndexed() : q));
+  };
+  const helmet = (L, c, h, M) => { const v = V(0, 0, 0);
     const shp = (az, el, k) => { let y = Math.sin(el), q = Math.cos(el) ** .86, x = Math.sin(az) * q, z = Math.cos(az) * q; if (y < -.62) y = -.62 - (-.62 - y) * .35; if (z > 0 && y < -.1) z *= 1 + .1 * Math.min(1, (-.1 - y) * 2.4); if (z < 0) z *= 1.02; return v.set(c.x + x * h.x * .97 * k, c.y + .012 + y * h.y * 1.02 * k, c.z - .004 + z * h.z * .96 * k).applyMatrix4(M).toArray(); };
     const patch = (a0, a1, na, e0, e1, ne, k, col, fl) => { const Q = [], X = []; for (let i = 0; i <= ne; i++) for (let j = 0; j <= na; j++) Q.push(...shp(a0 + (a1 - a0) * j / na, e0 + (e1 - e0) * i / ne, typeof k === 'function' ? k(j / na, i / ne) : k)); for (let i = 0; i < ne; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, d = a + na + 1; X.push(a, a + 1, d, a + 1, d + 1, d); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); q.setIndex(X); q.computeVertexNormals(); L.push(tint(q.toNonIndexed(), col, fl)); }, Hf = Math.PI / 2;
     const vA = 1.2, e0 = -.24, e1 = .42; patch(-vA, vA, 14, e1, Hf, 8, 1, '#fff', 1); patch(vA, TAU - vA, 18, -Hf, Hf, 16, 1, '#fff', 1); patch(-vA, vA, 14, -Hf, e0, 7, 1, '#fff', 1); patch(-vA - .05, vA + .05, 16, e0 - .03, e1 + .03, 6, (a, b) => 1.012 + .012 * Math.sin(b * Math.PI), '#0a0d11', 6); patch(-vA, vA, 14, e0, e1, 2, .985, '#0c0d0e', 0); patch(-.34, .34, 6, -.62, -.44, 2, 1.012, '#0c0d0e', 0); patch(-.2, .2, 4, 1.0, 1.16, 1, 1.01, '#0c0d0e', 0); patch(0, TAU, 28, -.82, -.68, 1, 1.008, '#101112', 0);
-    return mergeGeo(L.map(q => q.index ? q.toNonIndexed() : q));
+  };
+  /* רוכב אופנוע ממנוע הדמויות החדש: מעיל (צבע משתנה), ג'ינס, כפפות, נעליים ותיק שליחים קטן */
+  const riderHU = p => {
+    const g = new THREE.Group(), b = HU.rider(g, HU.riderSpec({ jc: '#ffffff', helmet: 'trail', eye: '', top: 'jersey', jd: 0, bot: 'pants', p1: '#2b3340', pack: 0, hand: 'grip', glove: '#17181a', shoe: 0, s1: '#2a2c30', s2: '#17181a', body: { mM: .3, mW: .2, m: .5 } }), { sync: 1 }), s = b.mesh; b.set(Object.assign({ hd: V(p.sh.x + .1, p.sh.y + .25, 0), hR: p.wR, hL: p.wL, hdA: .1, flex: .3, elb: .5 }, p)); s.geometry = b.lods.get(1); g.updateMatrixWorld(true); const B = HU.bake(s), G = s.geometry, I = G.index.array, sub = G.attributes.aA.array, P = [], N = [], C = [], U = [];
+    const COL = { 0: [.42, .26, .17], 1: [1, 1, 1], 2: [.026, .034, .052], 3: [.03, .032, .036], 4: [.012, .012, .013], 18: [.012, .012, .013], 19: [.02, .02, .02] }; let hx = 0, hy0 = 9, hy1 = -9, hz0 = 9, hz1 = -9; const J = G.attributes.position.array;
+    for (let i = 0; i < I.length; i += 3) { const t = sub[I[i] * 4], c = COL[t]; if (!c || t === 0 && J[I[i] * 3 + 1] > b.m.J.neck[1] + .06) continue; for (let j = 0; j < 3; j++) { const k = I[i + j]; P.push(B.P[k * 3], B.P[k * 3 + 1], B.P[k * 3 + 2]); N.push(B.N[k * 3], B.N[k * 3 + 1], B.N[k * 3 + 2]); C.push(...c); U.push(t === 1 ? 7 : 6.6, 0); } }
+    for (let i = 0; i < J.length / 3; i++) if (sub[i * 4] === 0 && J[i * 3 + 1] > b.m.J.head[1] + .03) { hx = Math.max(hx, Math.abs(J[i * 3])); hy1 = Math.max(hy1, J[i * 3 + 1]); hz0 = Math.min(hz0, J[i * 3 + 2]); hz1 = Math.max(hz1, J[i * 3 + 2]); } hy0 = b.m.J.head[1] - .03;
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const L = [o], bn = s.skeleton.bones[4], M = new THREE.Matrix4().compose(bn.position, bn.quaternion, V(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(-b.m.J.head[0], -b.m.J.head[1], -b.m.J.head[2]));
+    helmet(L, V(0, (hy0 + hy1) / 2 + .012, (hz0 + hz1) / 2 - .004), V(.134, (hy1 - hy0) / 2 + .034, (hz1 - hz0) / 2 + .026), M); return mergeGeo(L.map(q => q.index ? q.toNonIndexed() : q));
   };
   /* צי ישראלי: רובו לבן, אפור וכסוף */
   const PAL = ['#b4b6b6', '#b4b6b6', '#b4b6b6', '#b4b6b6', '#8f9396', '#8f9396', '#8a8d90', '#54585c', '#54585c', '#3c4045', '#17181a', '#17181a', '#1d2c44', '#2b4a72', '#6e1b18', '#857a68'], MP = ['#17181a', '#17181a', '#7a1b16', '#1f3f6e', '#8a8d90', '#2c2f33', '#b4b6b6'];
@@ -340,7 +352,7 @@ export function models({ THREE, mergeGeo, smoothN, PEO, riderBody }) {
       suv: { ...shell({ L: 4.5, W: 1.86, hood: 1.06, belt: 1.1, roof: 1.67, f: [1.12, .5], r: [-2.02, -1.66], bp: .02, bp2: -.96, wb: 2.66, R: .36, c: .2, sus: .07, ty: .95, rails: 1, py: .76 }), p: .25 },
       van: { ...shell({ van: 1, tall: 1, box: .75, kh: 1, L: 4.85, W: 1.9, hood: 1.16, belt: 1.15, roof: 1.93, f: [1.55, .92], r: [-2.3, -2.16], bp: .42, bp2: -.78, wb: 3.0, R: .335, c: .12, sus: .03, ty: 1.0, th: .34, py: .7 }), p: .07 },
       truck: { ...truck(), p: .04 }, bus: { ...bus(), p: .05 } };
-    if (PEO.ready && PEO.c.rider) {
+    if (HU && HU.ready || PEO.ready && PEO.c.rider) {
       t.moto = { ...moto(), p: .04, rider: rider({ hip: V(-.27, .95, 0), sh: V(-.0, 1.42, 0), wR: V(.215, 1.165, .325), wL: V(.215, 1.165, -.325), fR: V(-.0, .37, .2), fL: V(-.0, .37, -.2) }) };
       t.scoot = { ...scoot(), p: .05, rider: rider({ hip: V(-.32, .92, 0), sh: V(-.25, 1.43, 0), wR: V(.185, 1.09, .3), wL: V(.185, 1.09, -.3), fR: V(.2, .31, .14), fL: V(.2, .31, -.14) }) };
     }
