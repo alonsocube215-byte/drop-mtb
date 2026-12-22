@@ -27,6 +27,7 @@ export class WorldState extends Schema {
 type Pose = {
   m: string; x: number; y: number; z: number; rx: number; ry: number; rz: number;
   s: number; c: number; l: number; d: number; t: number;
+  q: number; // how dirty the bike is, packed (dirt.js code())
   crash: [number, number, number, number] | null; // how the rider crashed: kind, speed, vertical speed, side – lets others replay the fall
 };
 
@@ -250,6 +251,7 @@ export class WorldRoom extends Room<WorldState> {
       crash: raw.d && num(raw.ct, 0, 5) !== null
         ? [Math.floor(raw.ct), num(raw.cv, -30, 30) ?? 0, num(raw.cy, -30, 30) ?? 0, raw.cs === -1 ? -1 : 1]
         : null,
+      q: Math.floor(num(raw.q, 0, 16777215) ?? 0), // 24-bit summary of how dirty the bike is (visual only)
       t: now,
     });
     if (m === "city") this.ev.pose(client.sessionId, x, z, now);
@@ -281,7 +283,7 @@ export class WorldRoom extends Room<WorldState> {
       for (const [id, p] of this.poses) {
         if (id === client.sessionId || now - p.t > 5000) continue;
         if (me && (p.m !== me.m || Math.hypot(p.x - me.x, p.z - me.z) > VIEW_RADIUS)) continue;
-        out.push([id, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.s, p.c, p.l, p.d, p.m, ...(p.crash || [])]);
+        out.push([id, p.x, p.y, p.z, p.rx, p.ry, p.rz, p.s, p.c, p.l, p.d, p.m, ...(p.crash || (p.q ? [null, null, null, null] : [])), ...(p.q ? [p.q] : [])]);
       }
       client.send("snap", out);
     }

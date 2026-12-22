@@ -115,7 +115,7 @@ export default A => {
   /* ---------- צעד רכיבה על הקרקע: מעדכן v,u,r,psi, הטיה, גלגלים ואיזון ---------- */
   const drive = (o, h, c, M, st, th, top, bst) => {
     const B = o.B, S = o.sus, F = o.cF.m, R = o.cR.m, v = o.v, av = abs(v), V = Math.hypot(v, o.u), ct = Math.cos(th), sn = Math.sin(th);
-    const tw = o.C.tire < 25 ? .85 : 1, muF = F.mu * tw, muR = R.mu * tw, up = o.wa > .02, rUp = o.wa < -.02;
+    const tw = o.C.tire < 25 ? .85 : 1, muF = F.mu * tw * (o.cF.tg || 1), muR = R.mu * tw * (o.cR.tg || 1),/* tg = מה שיש על הצמיג עצמו (בוץ, מים, חול) על משטח קשה, dirt.js */ up = o.wa > .02, rUp = o.wa < -.02;
     /* מרכז המסה: הרוכב הוא רוב המשקל, אז תזוזה שלו מעבירה עומס בין הגלגלים */
     const cx = o.rb.x + o.leanS * .13, lr = clamp(HW + cx * .8, .38, .82), lf = WB - lr, hc = HC + o.rb.y * .7;
     let gF = clamp((g * ct * lr - o.fx * hc) / WB, 0, g * 1.6), gR = Math.max(0, g * ct - gF); if (up) { gF = 0; gR = g * ct; } else if (rUp) { gR = 0; gF = g * ct; }
@@ -162,7 +162,7 @@ export default A => {
     const cF = Math.sqrt(Math.max(0, (muF * NF) ** 2 - ff * ff)), cR = Math.sqrt(Math.max(0, (muR * NR) ** 2 - Math.max(fr, aG) ** 2)) * (1 - .55 * lock);
     const dyn = v > 0 && !up && !rUp ? ss(1.3, 2.6, V) : 0;
     const Vd = Math.max(av, 1), aF = de - Math.atan2(o.u + lf * o.r, Vd), aR = -Math.atan2(o.u - lr * o.r, Vd), yF = tire(aF, cF, F), yR = tire(aR, cR, R); o.yF = yF * dyn; o.yR = yR * dyn;
-    const rs = (F.rr * NF + R.rr * NR) * (o.C.flat ? 3 : 1) + hold, dg = (F.vd + R.vd) * .5 * v + .011 * v * av + Math.min(3, (S.F.dis + S.R.dis) * .22 / Math.max(av, 2));
+    const rs = (F.rr * NF + R.rr * NR) * (o.C.flat ? 3 : 1) + hold, dg = ((F.vd + R.vd) * .5 + ((o.cF.pw || 0) + (o.cR.pw || 0)) * .14) * v +/* pw = שלולית: המים מתנגדים */ .011 * v * av + Math.min(3, (S.F.dis + S.R.dis) * .22 / Math.max(av, 2));
     let ax = aG - ez - (ff + fr) - g * sn * .96 - dg - yF * Math.sin(de) * dyn; if (o.leanS > .25 && th < -.03 && abs(o.wa) < .1) ax += g * .55 * abs(sn) * o.leanS;/* פאמפינג */
     if (av < .08 && abs(ax) < rs) { o.v = 0; ax = 0; } else ax -= Math.sign(v) * Math.min(rs, av / h);
     o.fx = aG - ff - fr;
