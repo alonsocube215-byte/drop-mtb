@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="drop-ver" content="20261222-204656">
+<meta name="drop-ver" content="20261223-065814">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -213,7 +213,7 @@ import * as THREE from 'three';
 import trafficKit from './traffic.js';
 import SPK from './stairpark.js';import S2 from './shafir2.js';
 import HS from './houses.js';import PLC from './places.js';
-import physKit,{MTL,rootC,rootR,ROOT_SINK} from './physics.js';import terrainKit from './terrain.js';import dirtKit from './dirt.js';import humanKit from './human.js';import looksKit from './looks.js';
+import physKit,{MTL,rootC,rootR,ROOT_SINK} from './physics.js';import terrainKit from './terrain.js';import dirtKit from './dirt.js';import humanKit from './human.js';import looksKit from './looks.js';import escKit from './escooter.js';
 
 const $=s=>document.querySelector(s);
 const TAU=Math.PI*2,GRAV=900,WB=34,AX=14,WR=17,INERT=1100;
@@ -2555,7 +2555,7 @@ MAPS.shafir={
   const stairL=[shXZ(-3,1),shXZ(SH_ST.len*.5,1),shXZ(SH_ST.len+3,1),[onRoad(SY_ZOH-9,-30)[0],onRoad(SY_ZOH-9,-30)[1]],shXZ(SH_ST.len+3,-1),shXZ(SH_ST.len*.5,-1),shXZ(-3,-1)];
   W.zones={plazaN:[-24,26,-38,-20],pg:[SH_PG[0]-5,SH_PG[0]+5,SH_PG[1]-5,SH_PG[1]+5]};
   W.loops={ring:ringL,stairs:stairL,yal:[onRoad(16.5,-120),onRoad(16.5,120)],zoh:[onRoad(SY_ZOH-9,-110),onRoad(SY_ZOH-9,80)]};
-  W.scootLoops=[ringL.map(([x,z])=>[x*1.15,z*1.15]),[onRoad(16.8,-150),onRoad(16.8,150)],[onRoad(SY_ZOH-9.2,-140),onRoad(SY_ZOH-9.2,100)],[[-20,-30],[25,-32],[22,-22],[-22,-21]]];
+  W.scootLoops=[ringL.map(([x,z])=>[x*1.15,z*1.15]),[onRoad(18.1,68),onRoad(18.1,146)],Object.assign([onRoad(SY_ZOH-10.05,-74),onRoad(SY_ZOH-10.05,-9)],{y:.045/* המדרכה מצוירת קצת מעל הפיזיקה */}),[[-27,-27],[4,-27.3],[13,-24],[15,-20.6],[-27,-20.3]]];
   return{people:[['ring',7],['plazaN',6],['stairs',5],['yal',4],['zoh',3],['pg',4,true]],arse:[['ring',3],['plazaN',3],['stairs',2]],scoot:[[0,1],[0,2],[3,1],[1,2],[1,1],[2,1],[3,2]],riders:[]};
  },
  spawns(){const sp=(a,b,dir)=>{const[x,z]=shXZ(a,b);const fx=SN_[0]*dir,fz=SN_[1]*dir;return{x,z,psi:Math.atan2(fx,-fz)}};
@@ -2579,17 +2579,8 @@ function makeArse(R1,hand){
  const base=p.anim.bind(p);p.anim=function(speed,dt){base(speed*.85,dt);const s=Math.sin(this.ph)*Math.min(1,speed);this.body.rotation.z=s*.09;this.body.rotation.y=s*.12;this.arms[0].rotation.x*=1.5;this.arms[1].rotation.x*=1.5;this.arms[0].rotation.z=-.25;this.arms[1].rotation.z=.25};
  return p;
 }
-function makeScooter(R1,n){
- const g=new THREE.Group(),tilt=new THREE.Group();g.add(tilt);tilt.position.x=-.42;const inner=new THREE.Group();inner.position.x=.42;tilt.add(inner);
- const blk=mat('#1d1f22',{roughness:.5,metalness:.4}),rub=mat('#111',{roughness:.9});
- const deck=new THREE.Mesh(new THREE.BoxGeometry(.95,.06,.2),blk);deck.position.y=.16;inner.add(deck);
- for(const x of[-.42,.42]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.06,18).rotateX(Math.PI/2),rub);w.position.set(x,.11,0);inner.add(w)}
- inner.add(cyl(V3(.4,.14,0),V3(.47,1.12,0),.022,.022,blk,10));const hb=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.55),blk);hb.position.set(.47,1.12,0);inner.add(hb);
- const riders=[];for(let i=0;i<n;i++){const p=makeArse(R1,i?'relax':'grip');if(!p.hu)p.g.scale.setScalar(.95);p.g.position.set(i?-.18:.08,.19,0);p.g.rotation.y=Math.PI/2;if(!p.hu)p.arms.forEach(a=>{a.rotation.x=-(i?.7:.78)});inner.add(p.g);riders.push(p)}
- /* הידיים על הכידון, והרוכב השני מחזיק בראשון; הברכיים רכות והגוף עובד בפנייה */const pose=dt=>{for(let i=0;i<riders.length;i++){const p=riders[i];if(!p.hu)return;p.anim(0,dt);const s=1/p.g.scale.y,sw=Math.sin((p.clip.ti||0)*1.3+i)*.02;p.body.position.x+=sw*.5;for(const l of p.legs){l.rotation.x-=.16;l.userData.knee.rotation.x+=.3;l.userData.foot.rotation.x-=.14}p.body.position.y+=p.ground()-p.body.position.y-.0;p.bn.spine.rotation.x+=i?.06:.1;p.bn.head.rotation.x-=i?.04:.1;if(i){p.reach('R',-.17*s,1.0*s,.2*s);p.reach('L',.17*s,1.0*s,.2*s)}else{p.reach('R',-.24*s,.935*s,.37*s);p.reach('L',.24*s,.935*s,.37*s)}}};pose(.016);
- g.traverse(o=>{if(o.isMesh)o.castShadow=true});
- return{g,tilt,riders,pose};
-}
+/* קורקינטים חשמליים: הדגם, תנוחת הרוכב והנסיעה ב-escooter.js */const ESC=escKit({THREE,ENVU,inBed:(x,z,m)=>inBed(x,z,m),ground:(x,z)=>scGround(x,z),stand:(x,z,h)=>LIV.tools?LIV.tools.stand(x,z,h,false,.42):h,live:()=>LIV.dbg&&LIV.busy&&LIV.busy()?LIV.dbg.ACT:null});
+const scGround=(x,z)=>owGround(x,z).h;
 
 // ===== ראש העין – כל השכונה, מנתוני OpenStreetMap (© OpenStreetMap contributors, ODbL) =====
 // ראשית = המזרקות בשפיר. שפיר ממוקם בדיוק במקומו (אותה מערכת צירים), והפאמפ טרק מוזז למיקום האמיתי שלו.
@@ -3980,7 +3971,7 @@ async function buildOW(r,mapId){
   o.tx=o.x;o.tz=o.z;W.people.push(o)}};
  for(const [route,n,kid] of npc.people)addP(route,n,kid);
  for(const [route,n] of (npc.arse||[]))addP(route,n,false,makeArse);
- W.scoots=[];for(const [li,n] of (npc.scoot||[])){const sc2=makeScooter(R1,n);sc.add(sc2.g);const L=W.scootLoops[li],wi=R1()*L.length|0;W.scoots.push({...sc2,L,wi,x:L[wi][0],z:L[wi][1],spd:3.5+R1()*2.5,cur:0,wt:2+R1()*8,wa:0,dir:1})}
+ W.scoots=[];for(const [li,n] of (npc.scoot||[])){const sc2=ESC.make(R1,n,(r,h)=>makeArse(r,h));sc.add(sc2.g);const L=W.scootLoops[li],wi=R1()*L.length|0;W.scoots.push({...sc2,L,wi,x:L[wi][0],z:L[wi][1],spd:3.5+R1()*2.5,cur:0,wt:2+R1()*8,wa:0,dir:1})}
  for(const [ti,B,jc,v,kid] of npc.riders){const bm=makeBike(B),rd=makeRider(jc,{...LOOKS.mtb(W.riders.length*31+7,jc),...(kid?{body:{c:.45,m:.55},beard:0,stub:0,helmet:'full',eye:'goggles',bot:'pants',pack:0,spine:0}:{})}),g=new THREE.Group();g.add(bm.group,rd.group);if(kid)g.scale.setScalar(.68);sc.add(g);const t=MAP.tracks[ti];W.riders.push({g,bm,rd,t,s:R1()*t.L,v,v0:v,spin:0,kid})}
  W.R1=R1;W.spawns=MAP.spawns();
  // ---- איחוד אובייקטים סטטיים: כל המשים שישירות בסצנה עם אותו חומר, באותו אריח של 300 מ', הופכים למש אחד (פחות קריאות ציור = יותר FPS)
@@ -4253,15 +4244,7 @@ function owNPC(dt){
   if(sp>.05)p.p.g.rotation.y=Math.atan2(vx,vz);
   if(Math.abs(p.x-o.x)+Math.abs(p.z-o.z)<150&&seen(p.x,p.z,dpl)){p.p.g.visible=p.p.g.matrixWorldAutoUpdate=true;if(p.p.g.userData.baked){const b=p.p.g.userData.baked,L=p.p.g.userData.lod;b.castShadow=dpl<32;if(L){const q=L[dpl>15?1:0];if(b.geometry!==q)b.geometry=q}}p.p.g.position.set(p.x,owGround(p.x,p.z).h,p.z);if(dpl<40)p.p.anim(sp/1.3,dt);else if((W._nf+(p.wi|0))%2===0)p.p.anim(sp/1.3,dt*2)}else p.p.g.visible=p.p.g.matrixWorldAutoUpdate=false;
  }
- for(const s2 of W.scoots||[]){if(dy&&(s2._hh=s2._hh??Math.random())>dy.scoot){s2.g.visible=s2.g.matrixWorldAutoUpdate=false;continue}
-  const L=s2.L,tg=L[(s2.wi+1)%L.length],dx=tg[0]-s2.x,dz=tg[1]-s2.z,d=Math.hypot(dx,dz);
-  const near=Math.hypot(o.x-s2.x,o.z-s2.z);let sp=s2.spd;if(near<4)sp*=.3;
-  if(d<1.2||inBed(tg[0],tg[1],.6)){s2.wi=(s2.wi+1)%L.length}else{s2.x+=dx/d*sp*dt;s2.z+=dz/d*sp*dt;const bd=inBed(s2.x,s2.z,.6);if(bd){const bx=s2.x-bd[0],bz=s2.z-bd[1],bl=Math.hypot(bx,bz)||1,s=-dx*bz+dz*bx<0?-1:1,k=(bd[2]+.61)/bl;s2.x=bd[0]+bx*k-bz/bl*s*sp*dt*.5;s2.z=bd[1]+bz*k+bx/bl*s*sp*dt*.5}const want=-Math.atan2(dz,dx);let e=((want-s2.g.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;s2.g.rotation.y+=e*Math.min(1,dt*4)}
-  s2.g.visible=s2.g.matrixWorldAutoUpdate=near<150&&seen(s2.x,s2.z,near);if(s2.g.visible){s2.g.position.set(s2.x,owGround(s2.x,s2.z).h,s2.z);if(s2.pose){if(near<40)s2.pose(dt);for(const p of s2.riders)if(p.hu)p.g.userData.baked.geometry=p.L.get(near<12?0:near<45?1:2)}}
-  s2.wt-=dt;if(s2.wt<0&&s2.wa===0){s2.wa=1.2+R1()*1.5;s2.wt=6+R1()*12}if(s2.wa>0)s2.wa=Math.max(0,s2.wa-dt);
-  const tw=s2.wa>0?.32+Math.sin(o.t*3)*.05:0;s2.tilt.rotation.z+=(tw-s2.tilt.rotation.z)*Math.min(1,dt*6);
-  if(near<.8&&o.ground&&Math.abs(o.v)>2.5&&!o.dead)crash('התנגשת בקורקינט!',.5);
- }
+ ESC.frame({W,o,seen,day:dy,crash},dt);
  owTraffic(dt);
  if(W.anims){W.t=(W.t||0)+dt;for(const f of W.anims)f(dt)}
  for(const r of W.riders){if(r.mute)continue;if(dy&&(r._hh=r._hh??Math.random())>dy.pump){r.g.visible=r.g.matrixWorldAutoUpdate=false;r.g.position.set(1e6,0,1e6);r.hid=1;continue}if(r.hid){r.hid=0;r.g.visible=true}
@@ -4703,7 +4686,7 @@ const ambStep=(o,dt)=>{o.t+=dt;o.clock=(o.clock||0)+dt;o.inv=1;if(MAP.streamLots
 const spawnGhost=(B,col,name,sc,look)=>{const bm=makeBike(B),rd=makeRider(col,look==='old'?look:{...(look||LOOKS.decode('',col)),hand:'brake'}),g=new THREE.Group(),tag=name?mpTag(name,col):null;g.add(bm.group,rd.group);if(tag){tag.position.set(0,1.75,0);g.add(tag)}G.W.scene.add(g);rd.fp(false);const dz=g.userData.dz=DIRT.attach(bm,DIRT.make('gh_'+B.id));bakeRig(g,bm,rd);g.updateMatrixWorld=_VIS;return{g,bm,rd,tag,dz}};
 const swapBike=()=>{const o=G,B=curBike();o.C=curCond();if(o.B.id===B.id)return;const bm=GAME_BIKES[B.id]||(GAME_BIKES[B.id]=makeBike(B));o.W.rig.remove(o.bm.group);o.B=B;o.bm=bm;o.sus=null;resetRig(bm,o.rd);bakeOwn(bm,o.rd);o.W.rig.add(bm.group)};
 /* noRide מתעדכן מיד (לפני הציור) בכל פתיחה/סגירה של מסך */const rideUI=()=>{const on=i=>$('#'+i).classList.contains('on');document.body.classList.toggle('noRide',!on('play')||['load','ovStart','ovPause','ovEnd','bigMap'].some(on))};{const mo=new MutationObserver(rideUI);['play','load','ovStart','ovPause','ovEnd','bigMap'].forEach(i=>mo.observe($('#'+i),{attributes:true,attributeFilter:['class']}));rideUI()}
-const API={LIV,HU,LK:LOOKS,rideSet,handCurl,owNear,isPost,mergeGeo,simpleMat,sfxTick,tone,noiseShot,get MASTER(){return MASTER},get SND(){return SND},get NB(){return NB},ENH,ENVU,WIND_GLSL,get TER(){return TER},DIRT,riding:()=>!document.body.classList.contains('noRide'),QUAL,PP,CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,inStory:()=>inStory(),mpFrame,curBike,GAME_BIKES,curCond,ac,cityText,newRenderer,vnoise,dm,wildSet,treeSet,ROCK,WIND,loadPeople,loadHands,TRICKS,need,lvlOf,PRH,CRH,SOH,MP_CODE,get story(){return STORY},
+const API={LIV,ESC,HU,LK:LOOKS,rideSet,handCurl,owNear,isPost,mergeGeo,simpleMat,sfxTick,tone,noiseShot,get MASTER(){return MASTER},get SND(){return SND},get NB(){return NB},ENH,ENVU,WIND_GLSL,get TER(){return TER},DIRT,riding:()=>!document.body.classList.contains('noRide'),QUAL,PP,CZ,vLift,KICK,TRAF,TRX,THREE,ctrl,BIKES,PEO,BM,fw,clamp,esc,pip,fresh,newCond,owStep,owRender,owHud,owH,owSurf,owSpawn,owGround,tpSpot,tpGo,makeBike,makeRider,bakeOwn,makeHuman,makePerson,bakeActor,riderPose,g_rigPlace,ppRender,fcullRun,owPost,crash,pop,flash,show,startOW,begin,pause,resize,sndInit,sndSet,sfxLand,sfxChime,sfxBell,sfxWrench,sfxCrash,beep,save,openShop,goHub,ambStep,spawnGhost,swapBike,mpTag,OWP,OWB,OWC,YO_P,YO_H,issues,ensureGL,envFor,owOpen:()=>MODE==='ow'&&!!G&&!!G.W,inStory:()=>inStory(),mpFrame,curBike,GAME_BIKES,curCond,ac,cityText,newRenderer,vnoise,dm,wildSet,treeSet,ROCK,WIND,loadPeople,loadHands,TRICKS,need,lvlOf,PRH,CRH,SOH,MP_CODE,get story(){return STORY},
  get G(){return G},get MAP(){return MAP},get S(){return S},set S(v){S=v},get cam(){return cam},get camMode(){return camMode},get R(){return R},get playing(){return playing},set playing(v){playing=v},get AC(){return AC},get OUT(){return OUT},get MP(){return MP},run(){playing=true;last=performance.now();requestAnimationFrame(loop)}};
 import('./menu3d.js').then(m=>{H3D=m.default(API);return import('./menu.js')}).then(m=>{HUBUI=m.default(API,EVH,H3D);if($('#hub').classList.contains('on')){HUBUI.refresh();heroStart()}}).catch(e=>console.error('menu',e));
 import('./update.js').catch(e=>console.error('update',e));
@@ -4715,7 +4698,7 @@ import('./social.js').then(m=>m.default(API,EVH,SOH)).catch(e=>console.error('so
 import('./living.js').then(m=>{m.default(API,EVH,ENH,LIV);return import('./wild.js')}).then(m=>{m.default(API,ENH,LIV);return import('./ambience.js')}).then(m=>m.default(API,ENH,LIV)).catch(e=>console.error('living',e));
 import('./env.js').then(m=>{m.default(API,EVH,ENH,ENVU);if(G&&G.W&&ENH.attach&&!G.W._envA){G.W._envA=1;ENH.attach(G.W)}}).catch(e=>console.error('env',e));
 /* תצוגת פיזיקה למפתחים בלבד (F9) */let PDBG=null;{let d=false;try{d=localStorage.getItem('drop-phys')==='1'}catch(e){}if(d||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/[?&]dev=1/.test(location.search))import('./phys-debug.js').then(m=>{PDBG=m.default(API,PHY)}).catch(()=>{})}
-window.__drop={LIV,TER,PHY,PDBG:()=>PDBG,mergeGeo,smoothN,riderBody,LD,LDW,ENH,ENVU,TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,setCam:v=>{camMode=v},step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)}};
+window.__drop={LIV,ESC,makeArse,TER,PHY,PDBG:()=>PDBG,mergeGeo,smoothN,riderBody,LD,LDW,ENH,ENVU,TRX,TRAF,story:()=>STORY,API,crash,mpFrame,hop,tpGo,CAT,tdXZ,tdUV,srAL,srUV,TD_SR,PEO,makeBike,makeRider,riderPose,BIKES,SC:()=>THREE,view:(px,py,pz,tx,ty,tz,fov=55)=>{cam.position.set(px,py,pz);cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);cam.fov=fov;cam.updateProjectionMatrix();G.W.sky.position.copy(cam.position);if(G.W.fcull)fcullRun(G.W,cam);ppRender(G.W.scene,cam)},Q:()=>QUAL,QG:()=>QG,pp:()=>PP,qSet,scene:()=>G.W.scene,H:(x,z)=>owH(x,z),cam:()=>cam,blocks:()=>({OWB,OWC,OWP,OWR}),surf:(x,z)=>owSurf(x,z),map:()=>MAP,mp:()=>MP,gl:()=>R,get G(){return G},startLevel,begin,ctrl,toggleCam,setCam:v=>{camMode=v},step:dt=>step(dt),startOW:(m,si)=>startOW(m,si),owStep:dt=>owStep(dt),owRender:dt=>owRender(dt),owSpawn:i=>owSpawn(G.W.spawns[i]),owH:(x,z)=>owH(x,z),top:(h=60,x=0,z=0,fov=50)=>{cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,h,z+.01);cam.up.set(0,0,-1);cam.lookAt(x,0,z);cam.up.set(0,1,0);R.render(G.W.scene,cam)}};
 </script>
 </body>
 </html>

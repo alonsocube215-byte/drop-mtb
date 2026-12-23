@@ -7,6 +7,7 @@ const HANDP = {
   open: [[4, 4, 4], [5, 6, 4], [5, 7, 4], [7, 9, 5], [9, 10, 6]],
   relax: [[8, 10, 14], [20, 26, 16], [27, 32, 18], [32, 36, 20], [36, 38, 22]],
   grip: [[24, 26, 36], [62, 78, 46], [66, 82, 48], [68, 82, 48], [66, 78, 46]],
+  bar: [[6, 10, 14], [62, 78, 46], [66, 82, 48], [68, 82, 48], [66, 78, 46]], /* כידון של קורקינט: האגודל על ידית הגז */
   hoods: [[14, 16, 20], [34, 52, 34], [56, 74, 42], [60, 76, 44], [62, 74, 42]],
   brake: [[22, 26, 34], [12, 34, 24], [66, 82, 48], [68, 82, 48], [66, 78, 46]],
   fist: [[34, 38, 48], [82, 94, 58], [84, 96, 58], [84, 94, 58], [82, 90, 56]],
@@ -87,14 +88,24 @@ export function humanCore(ab) {
     const HM = {}; if (hand && HANDP[hand]) { const h = handOf(F.J, HANDP[hand]); for (const s of ['L', 'R']) { const q = R['hd' + s]; HM[s] = { c: ap(q, h[s].c.map(x => x * .1)), d: ap(q, h[s].d), a: ap(q, h[s].a), r: h[s].r }; } }
     return { J, R, rest: r, hand: HM, H: (F.top - ground) * .1, E: [(F.E[1] - ground) * .1, F.E[2] * .1], hk: F.hk, face: F.face * .1, leg: r.thL[1] - r.ftL[1] };
   }
+  /* כיפה: מורמת לגובה התסרוקת, והשיער שמתחתיה נדחס (אחרת היא שוקעת בשיער ונראית כמו כתמים) */
+  const isHair = a => a === 'buzz' || a === 'curls' || a.startsWith('hair_');
+  function kipFit(s, F) {
+    const kp = s.parts.find(p => p.a === 'kippa'), hp = s.parts.find(p => isHair(p.a)) || { a: 'none' }; if (!kp || !AS.kippa) return null; const C = [0, F.E[1] + .1, F.E[2]], pol = (o, n) => { const q = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const x = o[i] - C[0], y = o[n + i] - C[1], z = o[2 * n + i] - C[2], r = Math.hypot(x, y, z) || 1; q[i * 4] = x / r; q[i * 4 + 1] = y / r; q[i * 4 + 2] = z / r; q[i * 4 + 3] = r; } return q; };
+    const kn = AS.kippa.np, K = pol(points(AS.kippa, F), kn), hn = AS[hp.a] ? AS[hp.a].np : 0, H = hn ? pol(points(AS[hp.a], F), hn) : null, df = []; for (let i = 0; i < kn; i++) { let m = 0; for (let j = 0; j < hn; j++) if (H[j * 4 + 3] > m && K[i * 4] * H[j * 4] + K[i * 4 + 1] * H[j * 4 + 1] + K[i * 4 + 2] * H[j * 4 + 2] > .9955) m = H[j * 4 + 3]; df.push(m ? m - K[i * 4 + 3] : 0); }
+    /* השוליים: כל מה שמעבר לרדיוס 6.8 ס"מ נאסף לעיגול נקי (המש המקורי חתוך לפי משולשים) */
+    const A0 = nrm([0, F.E[1] + 1.02 * F.hk[1] - C[1], F.E[2] - .42 * F.hk[2] - C[2]]), TM = .6, ex = new Uint8Array(kn), K0 = K.slice(); for (let i = 0; i < kn; i++) { const q = [K0[i * 4], K0[i * 4 + 1], K0[i * 4 + 2]], d = clamp(dot(q, A0), -1, 1), th = Math.acos(d); ex[i] = Math.round(clamp(th / TM, 0, 1) * 255); if (th <= TM) continue; const s1 = nrm([0, 1, 2].map(c => q[c] - A0[c] * d)), u = [0, 1, 2].map(c => A0[c] * Math.cos(TM) + s1[c] * Math.sin(TM)); let b = -1, m = -1; for (let j = 0; j < kn; j++) { const e = K0[j * 4] * u[0] + K0[j * 4 + 1] * u[1] + K0[j * 4 + 2] * u[2]; if (e > m) { m = e; b = j; } } for (let c = 0; c < 3; c++) K[i * 4 + c] = u[c]; K[i * 4 + 3] = K0[b * 4 + 3]; }
+    df.sort((a, b) => a - b); const up = clamp(df[kn * .85 | 0], 0, .5) + .02, put = (o, n, i, q, r) => { for (let c = 0; c < 3; c++) o[c * n + i] = C[c] + q[i * 4 + c] * r; };
+    return { ex, kippa(o, n) { for (let i = 0; i < n; i++) put(o, n, i, K, K[i * 4 + 3] + up); }, hair(o, n) { const Q = pol(o, n); for (let i = 0; i < n; i++) { if (Q[i * 4 + 1] < 0) continue; let b = -1, m = .994; for (let j = 0; j < kn; j++) { const d = K[j * 4] * Q[i * 4] + K[j * 4 + 1] * Q[i * 4 + 1] + K[j * 4 + 2] * Q[i * 4 + 2]; if (d > m) { m = d; b = j; } } if (b >= 0 && Q[i * 4 + 3] > K[b * 4 + 3] + up - .045) put(o, n, i, Q, K[b * 4 + 3] + up - .045); } } };
+  }
   /* s = מפרט: {k,f,hand,hat,parts:[{a,c1,c2,de,l,ex,loose,skip,lods}]}; lod 0..2. מחזיר מערכים */
   function build(s, lod) {
     const F = fit(s.k, s.f), use = s.parts.filter(p => AS[p.a] && !(p.min !== undefined && lod > p.min) && !(p.from !== undefined && lod < p.from)), del = new Uint8Array(DB); for (const p of s.parts) { const d = AS[p.a] && AS[p.a].del; if (d) for (let i = 0; i < DB; i++) del[i] |= d[i]; }
-    let nv = 0, ni = 0; const L = [];
+    let nv = 0, ni = 0; const L = [], kf = kipFit(s, F);
     for (const p of use) {
       const A = AS[p.a], np = A.np, o = points(A, F), N = new Float32Array(np * 3); let I;
       if (A.G) { if (s.hand && s.hand !== 'none') curl(o, np, F.J, HANDP[s.hand] || HANDP.relax); const l = []; A.G.forEach((g, gi) => { normalsOf(A, o, g[lod], N); if (p.skip && p.skip.includes(gi)) return; const G = g[lod], V = A.VP; for (let t = 0; t < G.length; t += 3) { const a = V[G[t]], b = V[G[t + 1]], c = V[G[t + 2]], h = (del[a >> 3] >> (a & 7) & 1) + (del[b >> 3] >> (b & 7) & 1) + (del[c >> 3] >> (c & 7) & 1); if (h > (lod === 2 ? 1 : 2)) continue; if (p.mask === 'goggles') { const y = (o[np + a] - F.E[1]) / F.hk[1], z = (o[2 * np + a] - F.E[2]) / F.hk[2]; if (gi === 0 && (y > .5 || (z < .45 && y > -1.05))) continue; } l.push(G[t], G[t + 1], G[t + 2]); } }); I = l; }
-      else { I = A.I[lod]; if (s.hat && p.a.startsWith('hair_')) press(o, np, F, s.hat); normalsOf(A, o, I, N); }
+      else { I = A.I[lod]; if (s.hat && p.a.startsWith('hair_')) press(o, np, F, s.hat); if (kf) { if (p.a === 'kippa') kf.kippa(o, np); else if (isHair(p.a)) kf.hair(o, np); } normalsOf(A, o, I, N); }
       for (let i = 0; i < np; i++) { const l = Math.hypot(N[i], N[np + i], N[2 * np + i]) || 1; N[i] /= l; N[np + i] /= l; N[2 * np + i] /= l; }
       if (p.loose) { const w = new Float32Array(np), V = A.VP; for (let v = 0; v < A.nv; v++) { const y = A.LC[v * 4 + 1] / 32767, a = A.LC[v * 4 + 3] / 16384; w[V[v]] = a > 0 ? ss(0, .25, a) * (1 - ss(1.75, 1.95, a)) * .7 : 1 - ss(.8, .95, y); } for (let i = 0; i < np; i++) for (let c = 0; c < 3; c++) o[c * np + i] += N[c * np + i] * p.loose * w[i]; }
       if (p.push) for (let i = 0; i < np * 3; i++) o[i] += N[i] * p.push;
@@ -105,7 +116,7 @@ export function humanCore(ab) {
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), aA = new Uint8Array(nv * 4), c1 = new Uint8Array(nv * 4), c2 = new Uint8Array(nv * 4), aL = new Int16Array(nv * 4), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let t = 0; const enc = c => (c || [.5, .5, .5]).map(x => Math.round(Math.sqrt(clamp(x, 0, 1)) * 255));
     for (const { p, A, o, N, I, mp, list, b } of L) {
       const np = A.np, k1 = enc(p.c1), k2 = enc(p.c2), kg = p.gl && enc(p.gl), ly = p.l ?? A.l, de = p.de || 0; for (let i = 0; i < I.length; i++) ix[t++] = mp[I[i]] + b;
-      for (let j = 0; j < list.length; j++) { const v = list[j], q = A.VP[v], n = b + j, t = A.PC[v * 4]; pos[n * 3] = o[q] * .1; pos[n * 3 + 1] = (o[np + q] - ground) * .1; pos[n * 3 + 2] = o[2 * np + q] * .1; for (let c = 0; c < 3; c++) { nor[n * 4 + c] = Math.round(N[c * np + q] * 127); c1[n * 4 + c] = kg && A.PC[v * 4 + 1] === 3 ? kg[c] : k1[c]; c2[n * 4 + c] = k2[c]; } uv[n * 2] = A.UV[v * 2]; uv[n * 2 + 1] = A.UV[v * 2 + 1]; aA[n * 4] = p.t !== undefined && t !== 8 && !(p.a === 'body' && p.t === 18 && A.PC[v * 4 + 1] !== 3) ? p.t : t; aA[n * 4 + 1] = ly; aA[n * 4 + 2] = A.PC[v * 4 + 1]; aA[n * 4 + 3] = de; c1[n * 4 + 3] = A.PC[v * 4 + 3]; c2[n * 4 + 3] = A.PC[v * 4 + 2]; for (let c = 0; c < 4; c++) { aL[n * 4 + c] = A.LC[v * 4 + c]; si[n * 4 + c] = A.SI[q * 4 + c]; sw[n * 4 + c] = A.SW[q * 4 + c]; } }
+      for (let j = 0; j < list.length; j++) { const v = list[j], q = A.VP[v], n = b + j, t = A.PC[v * 4]; pos[n * 3] = o[q] * .1; pos[n * 3 + 1] = (o[np + q] - ground) * .1; pos[n * 3 + 2] = o[2 * np + q] * .1; for (let c = 0; c < 3; c++) { nor[n * 4 + c] = Math.round(N[c * np + q] * 127); c1[n * 4 + c] = kg && A.PC[v * 4 + 1] === 3 ? kg[c] : k1[c]; c2[n * 4 + c] = k2[c]; } uv[n * 2] = A.UV[v * 2]; uv[n * 2 + 1] = A.UV[v * 2 + 1]; aA[n * 4] = p.t !== undefined && t !== 8 && !(p.a === 'body' && p.t === 18 && A.PC[v * 4 + 1] !== 3) ? p.t : t; aA[n * 4 + 1] = ly; aA[n * 4 + 2] = A.PC[v * 4 + 1]; aA[n * 4 + 3] = de; c1[n * 4 + 3] = A.PC[v * 4 + 3]; c2[n * 4 + 3] = kf && p.a === 'kippa' ? kf.ex[q] : A.PC[v * 4 + 2]; for (let c = 0; c < 4; c++) { aL[n * 4 + c] = A.LC[v * 4 + c]; si[n * 4 + c] = A.SI[q * 4 + c]; sw[n * 4 + c] = A.SW[q * 4 + c]; } }
     }
     return { nv, ni, pos, nor, uv, aA, c1, c2, aL, si, sw, ix, m: skel(F, ground, s.hand) };
   }
