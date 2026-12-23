@@ -5,6 +5,7 @@
    replay-cam.js = מצלמות ובמאי · photo.js = עדשה, חשיפה וצילום · replay-ui.js = הממשק */
 import camKit from './replay-cam.js';
 import photoKit from './photo.js';
+import videoKit from './video.js';
 import uiKit from './replay-ui.js';
 
 export default function replay(A, EVH, ENH, RPL) {
@@ -194,13 +195,15 @@ export default function replay(A, EVH, ENH, RPL) {
   };
   /* מה שהאפקטים צריכים לדעת על הרוכב: מהירות, חומר מתחת לגלגלים, החלקה, נחיתה */
   const live = (S, e, f, T, fwd) => {
-    const len = (O4[1].I[P4[1]] >> 3) << 1, q = len - EL; if (!(f & 256)) return; S.v = il(q) / 100; S.vy = il(q + 1) / 100; S.vh = S.v; S.u = il(q + 2) / 100; S.slip = Math.max(0, il(q + 3) / 1000); S.skid = Math.max(0, il(q + 4) / 1000); S.wsp = Math.max(0, il(q + 5) / 1000); S.rgh = Math.max(0, il(q + 6) / 1000); S.airT = il(q + 7) / 1000; S.cF.m = A.MTL[MK[nearest(q + 9)]] || S.cF.m; S.cR.m = A.MTL[MK[nearest(q + 10)]] || S.cR.m; S.ground = !!(f & 16); S.dead = !!(f & 32); S.y = bp.y + il(q + 13) / 1000; S.psi = S.gh = angl(q + 14, 1e4); const c = Math.cos(S.psi), s = Math.sin(S.psi); S.x = P.mx = bp.x; S.z = P.mz = bp.z; P.my = bp.y;
+    const len = (O4[1].I[P4[1]] >> 3) << 1, q = len - EL; if (!(f & 256)) return; S.v = il(q) / 100; S.vy = il(q + 1) / 100; S.vh = S.v; S.u = il(q + 2) / 100; S.slip = Math.max(0, il(q + 3) / 1000); S.skid = Math.max(0, il(q + 4) / 1000); S.wsp = Math.max(0, il(q + 5) / 1000); S.rgh = Math.max(0, il(q + 6) / 1000); S.airT = il(q + 7) / 1000; S.cF.m = A.MTL[MK[nearest(q + 9)]] || S.cF.m; S.cR.m = A.MTL[MK[nearest(q + 10)]] || S.cR.m; S.ground = !!(f & 16); S.dead = !!(f & 32); S.brk = stU.brake; if (T !== S.ckT) { const d = T - S.ckT; if (d > 0 && d < .2) S.pdl = Math.abs(stU.crank - S.ck) / d > .8; S.ck = stU.crank; S.ckT = T; } S.y = bp.y + il(q + 13) / 1000; S.psi = S.gh = angl(q + 14, 1e4); const c = Math.cos(S.psi), s = Math.sin(S.psi); S.x = P.mx = bp.x; S.z = P.mz = bp.z; P.my = bp.y;
     /* נחיתות וחבטות: כל דגימה שעברנו עליה בדיוק פעם אחת */if (lastE === e && fwd && e.i > lastI && e.i - lastI < 40) for (let k = lastI + 1; k <= e.i; k++) { const g = P.take.segs[e.S[k]], p = e.P[k] + q; if (g.I[p + 8] > 0) S.landFx = Math.max(S.landFx, g.I[p + 8] / 1000); if (g.I[p + 12] > 0) S.slap = Math.max(S.slap, g.I[p + 12] / 1000); } lastE = e; lastI = e.i;
   };
 
   /* ---------- כניסה ויציאה ---------- */
   const can = () => { const G = A.G; return !!(!P.on && G && G.W && G.ow && !G.done && A.owOpen() && A.MAP.id === 'city' && !A.BM.open && !document.body.classList.contains('shop3') && $('#play').classList.contains('on') && !$('#load').classList.contains('on') && !$('#ovStart').classList.contains('on') && !$('#ovEnd').classList.contains('on') && !(A.inStory() && A.story && (A.story.cut || A.story.foot || A.story.fight || A.story.fail)) && !$('#stFade.on')); };
   const $ = s => document.querySelector(s);
+  /* טוען מיד את מה שסביב הרוכב ברגע הזה, אם הוא רחוק ממקום הרכיבה */
+  const loadAt = T => { const s = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], W = P.W; if (!sample(T, s) || hyp(s[0] - P.live.x, s[2] - P.live.z) <= 60) return; if (W.gridNear) W.gridNear(s[0], s[2]); if (A.MAP.streamLots) A.MAP.streamLots(s[0], s[2], W.scene, true); P.moved = 1; };
   function enter(take, o = {}) {
     if (!can()) return false; take = take || liveTake(); const G = A.G; if (!take.segs.length || take.t1 - take.t0 < .4 || take.live && R.W !== G.W) return false; const W = G.W, c = A.cam;
     P.pau = $('#ovPause').classList.contains('on'); $('#ovPause').classList.remove('on'); A.playing = false; A.sndSet(0, false); for (const k in A.ctrl) A.ctrl[k] = 0; if (document.pointerLockElement) document.exitPointerLock();
@@ -209,32 +212,34 @@ export default function replay(A, EVH, ENH, RPL) {
     P.story = A.inStory(); P.used = new Set(); P.still = new Set(); P.ma = null; lastE = null; hideAll(); /* צילום של הרגע הנוכחי: גם חתולים, ציפורים ורכבים רחוקים נשארים במקום */const X = A.LIV.wild && A.LIV.wild.X; if (X && X.ok && X.W === W) for (const g of [...[...X.cats, ...X.dogs, ...X.jk, ...X.gaz.L].map(c => c.q.G), X.bm, X.fm, X.gn]) P.still.add(g); { const B = A.LIV.dbg && A.LIV.dbg.B; if (B) for (const g of [B.um, B.ls]) P.still.add(g); }
     index(take); P.E = take.E; for (const e of P.E.values()) { e.i = 0; if (take.live) e.a = undefined; } P.mes = meE(); P.foc = null; P.t0 = take.t0; P.t1 = Math.max(take.t0 + .1, ...P.mes.map(e => e.T[e.n - 1])); if (P.mes.length) P.t0 = Math.max(P.t0, Math.min(...P.mes.map(e => e.T[0])));
     if (!P.mes.length) { leave(); return false; } P.hl = (take.hl || R.hl.filter(q => q.ver === take.ver && q.t1 > P.t0).concat(R.pend)).filter(q => q.pk > P.t0 && q.pk <= P.t1).sort((a, b) => a.pk - b.pk); P.hour = null; P.wx = ''; P.slow = 1; P.want = 1; P.rate = 1; P.auto = 1; P.loop = 0;
-    if (!P.story && ENH.hold) ENH.hold(true); document.body.classList.add('rplOn'); cam.open(); P.mode = 'auto'; P.photo = 0; P.play = 1; P.T = clamp(o.t ?? P.t1 - 10, P.t0, P.t1); P.a = o.a ?? P.T; P.b = o.b ?? P.t1; P.frozen = 0; { const s = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; sample(P.T, s); if (hyp(s[0] - G.x, s[2] - G.z) > 60) { if (W.gridNear) W.gridNear(s[0], s[2]); if (A.MAP.streamLots) A.MAP.streamLots(s[0], s[2], W.scene, true); P.moved = 1; } else P.moved = 0; }
+    if (!P.story && ENH.hold) ENH.hold(true); document.body.classList.add('rplOn'); cam.open(); P.mode = 'auto'; P.photo = 0; P.play = 1; P.T = clamp(o.t ?? P.t1 - 10, P.t0, P.t1); P.a = o.a ?? P.T; P.b = o.b ?? P.t1; P.frozen = 0; P.moved = 0; loadAt(P.T);
     A.R.shadowMap.autoUpdate = true; ui.open(); if (o.photo) { P.T = o.t ?? P.t1; P.play = 0; photo.enter(!!o.live); } P.last = performance.now(); requestAnimationFrame(tick); return true;
   }
   function leave(q) {
-    if (!P.on) return; const G = P.live, W = P.W, c = A.cam; photo.leave(); P.on = RPL.open = 0; A.sndSet(0, false); showAll(); W.rig.position.copy(P.rig0.position); W.rig.rotation.set(P.rig0.rotation.x, P.rig0.rotation.y, P.rig0.rotation.z, P.rig0.rotation.o); for (const [g, p, q] of P.grp) { g.position.copy(p); g.quaternion.copy(q); g.visible = true; } W.rig.updateMatrixWorld(true);
+    if (!P.on) return; const G = P.live, W = P.W, c = A.cam; video.cancel(); photo.leave(); P.on = RPL.open = 0; A.sndSet(0, false); showAll(); W.rig.position.copy(P.rig0.position); W.rig.rotation.set(P.rig0.rotation.x, P.rig0.rotation.y, P.rig0.rotation.z, P.rig0.rotation.o); for (const [g, p, q] of P.grp) { g.position.copy(p); g.quaternion.copy(q); g.visible = true; } W.rig.updateMatrixWorld(true);
     c.position.copy(P.cam0.p); c.quaternion.copy(P.cam0.q); c.fov = P.cam0.f; c.near = P.cam0.n; c.clearViewOffset(); c.updateProjectionMatrix(); A.G = G; if (!P.story && ENH.hold) ENH.hold(false); if (P.moved || hyp(P.S.x - G.x, P.S.z - G.z) > 60) { if (W.gridNear) W.gridNear(G.x, G.z); if (A.MAP.streamLots) A.MAP.streamLots(G.x, G.z, W.scene, true); }
     document.body.classList.remove('rplOn'); ui.close(); cam.close(); photo.free(); if (P.take.live) P.take.E = null; P.S = null; P.E = null; P.take = null; A.resize(); if (P.pau) { if (!q) { $('#ovPause').classList.add('on'); A.owRender(0); } } else if (!q) A.run();
   }
 
   /* ---------- כל פריים ---------- */
   const FO = { x: 0, z: 0 };
+  /* אפקטים וצלילי הרכיבה לפי ההקלטה: דיווש ובלימה מתוך התנוחה, ובלי רעש רקע */
+  const ride = (S, W, dT) => { const q = A.LIV.amb, o = q && q.on, c = A.ctrl; A.playing = true; c.gas = S.pdl ? 1 : 0; c.brake = S.brk > .15 ? 1 : 0; if (q) q.on = true; try { A.owFx(S, W, A.fw(S.psi), dT); } finally { A.playing = false; c.gas = c.brake = 0; if (q) q.on = o; } };
   function frame(dtR) {
-    const S = P.S, W = P.W; let dT = 0; ui.input(dtR);
-    if (P.play) { /* הקצב מתקרב בהדרגה למה שביקשו, ובעדינות גם בכניסה וביציאה מהילוך איטי אוטומטי */P.slow = P.auto && P.mode !== 'photo' ? cam.slow(P.T) : 1; const w = Math.max(.04, P.want * (1 + (P.slow - 1) * (P.want > .6 ? 1 : 0))); P.rate *= Math.exp(Math.log(w / P.rate) * (1 - Math.exp(-dtR / .16))); dT = dtR * P.rate; P.T += dT; const e = P.loop ? P.b : P.t1; if (P.T >= e) { if (P.loop) { P.T = P.a; dT = 0; lastE = null; } else { P.T = P.t1; P.play = 0; ui.state(); } } }
+    const S = P.S, W = P.W, J = P.job; let dT = 0; if (J) dT = J.dT; else ui.input(dtR);
+    if (P.play && !J) { /* הקצב מתקרב בהדרגה למה שביקשו, ובעדינות גם בכניסה וביציאה מהילוך איטי אוטומטי */P.slow = P.auto && P.mode !== 'photo' ? cam.slow(P.T) : 1; const w = Math.max(.04, P.want * (1 + (P.slow - 1) * (P.want > .6 ? 1 : 0))); P.rate *= Math.exp(Math.log(w / P.rate) * (1 - Math.exp(-dtR / .16))); dT = dtR * P.rate; P.T += dT; const e = P.loop ? P.b : P.t1; if (P.T >= e) { if (P.loop) { P.T = P.a; dT = 0; lastE = null; } else { P.T = P.t1; P.play = 0; ui.state(); } } }
     A.G = S; try {
-      RPL.sv = clamp(P.rate, .15, 1.4); S.t += dT; P.frozen = P.take.live && P.t1 - P.T < .02 && !P.play ? 1 : 0; pose(P.T, dT > 0); W.rig.updateMatrixWorld(); cam.update(dtR, dT); const c = A.cam, dx = P.mx - c.position.x, dz = P.mz - c.position.z, d = hyp(dx, dz), k = ss(22, 46, d), l = d > 1 ? Math.min(d, 14) / d : 0; FO.x = P.mx + (c.position.x + dx * l - P.mx) * k; FO.z = P.mz + (c.position.z + dz * l - P.mz) * k;
+      RPL.sv = clamp(P.rate, .15, 1.4); S.t += dT; P.frozen = P.take.live && P.t1 - P.T < .02 && !P.play && !J ? 1 : 0; pose(P.T, dT > 0); W.rig.updateMatrixWorld(); cam.update(dtR, dT); if (J) video.lens(A.cam); const c = A.cam, dx = P.mx - c.position.x, dz = P.mz - c.position.z, d = hyp(dx, dz), k = ss(22, 46, d), l = d > 1 ? Math.min(d, 14) / d : 0; FO.x = P.mx + (c.position.x + dx * l - P.mx) * k; FO.z = P.mz + (c.position.z + dz * l - P.mz) * k;
       S.x = FO.x; S.z = FO.z; if (A.MAP.streamLots) A.MAP.streamLots(S.x, S.z, W.scene); A.owScene(S, dtR); A.owSit(S, dT); if (W.anims && dT) { W.t = (W.t || 0) + dT; for (const f of W.anims) f(dT); }
       if (!P.story && ENH.frame) { const q = env(P.T); ENH.ov = { s: q ? q[1] : ENH.now(), wet: q ? q[2] : 0, soil: q ? q[3] : 0, pud: q ? q[4] : 0, h: P.hour ?? (q && q[5] === 2 ? 22.5 : q && q[5] === 1 ? 13 : undefined), w: P.wx || (q && q[5] ? 'clear' : undefined) }; ENH.frame(dtR); } A.PP.rn = 0;
       A.owCull(S, W); _v.set(P.mx, P.my, P.mz); if (d > 60) _v.set(FO.x, P.my, FO.z); else _v.addScaledVector(_w.set(c.position.x - P.mx, 0, c.position.z - P.mz), .3); A.owLit(S, W, _v, dT ? dtR : 0); S.x = P.mx; S.z = P.mz;
-      if (dT) { const f = A.fw(S.psi); A.owFx(S, W, f, dT); P.snd = 1; } else if (P.snd) { P.snd = 0; A.sndSet(0, false); }
+      if (dT) { const go = () => ride(S, W, dT); if (J) A.sndIn(J.snd, go); else { go(); P.snd = 1; } } else if (P.snd) { P.snd = 0; A.sndSet(0, false); }
       photo.pre(dtR); S.x = FO.x; S.z = FO.z; if (W.fcull) A.fcullRun(W, c); S.x = P.mx; S.z = P.mz; photo.draw(W.scene, c, dtR); A.R.shadowMap.autoUpdate = true;
     } finally { A.G = P.live; }
     /* הנוכחות שלי ממשיכה כרגיל מהמקום שבו עצרתי: אף אחד לא רואה את השידור החוזר */
-    if (A.MP.room) A.mpSend(P.live, P.rig0, dtR); ui.frame(dtR);
+    if (A.MP.room) { const n = performance.now(); A.mpSend(P.live, P.rig0, J ? Math.min(.2, (n - (J.net || n)) / 1000) : dtR); if (J) J.net = n; } if (!J) ui.frame(dtR);
   }
-  let ft = 0; function tick(now) { if (!P.on || now === ft) return; ft = now; const dt = clamp((now - P.last) / 1000, 0, .05); P.last = now; try { frame(dt); } catch (e) { console.error('replay', e); if (++P.err > 4) { leave(); return; } P.err = P.err || 1; } if (P.on) requestAnimationFrame(tick); }
+  let ft = 0; function tick(now) { if (!P.on || now === ft) return; ft = now; if (P.job) { P.last = now; requestAnimationFrame(tick); return; } const dt = clamp((now - P.last) / 1000, 0, .05); P.last = now; try { frame(dt); } catch (e) { console.error('replay', e); if (++P.err > 4) { leave(); return; } P.err = P.err || 1; } if (P.on) requestAnimationFrame(tick); }
 
   /* ================= שמירה: IndexedDB, הפרשים בין דגימות ואז deflate ================= */
   const DB = { db: null, open: () => DB.db ? Promise.resolve(DB.db) : new Promise((ok, no) => { const q = indexedDB.open('drop-replays', 1); q.onupgradeneeded = () => { q.result.createObjectStore('meta', { keyPath: 'id' }); q.result.createObjectStore('data', { keyPath: 'id' }); }; q.onsuccess = () => ok(DB.db = q.result); q.onerror = () => no(q.error); }), tx: async (st, m, f) => { const d = await DB.open(); return new Promise((ok, no) => { const t = d.transaction(st, m), r = f(...[].concat(st).map(s => t.objectStore(s))); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); } };
@@ -253,8 +258,8 @@ export default function replay(A, EVH, ENH, RPL) {
   /* מעבר לקטע אחר בלי לצאת מהצפייה */
   const swap = (take, o) => { const p = P.pau; if (P.on) { leave(); A.playing = false; A.sndSet(0, false); $('#ovPause').classList.toggle('on', p); } const ok = enter(take, o); if (ok) P.pau = p; return ok; };
 
-  const kit = { A, P, R, RPL, ST, TYPE, ss, sample, enter, leave, can, cut, liveTake, swap, env, main, frame, weak, EVH, ENH };
-  const cam = kit.cam = camKit(kit), photo = kit.photo = photoKit(kit), ui = kit.ui = uiKit(kit);
+  const kit = { A, P, R, RPL, ST, TYPE, ss, sample, enter, leave, can, cut, liveTake, swap, env, main, frame, loadAt, weak, EVH, ENH };
+  const cam = kit.cam = camKit(kit), photo = kit.photo = photoKit(kit), video = kit.video = videoKit(kit), ui = kit.ui = uiKit(kit);
   RPL.key = e => ui.key(e); RPL.near = 26; RPL.start = (o = {}) => enter(null, o); RPL.stop = leave; RPL.dbg = kit; Object.assign(kit, { index, poseAt: t => pose(t, false), encode, decode, delta, each, weigh, fl, il, ql, seek, MK: () => MK, ACT, HID });
   RPL.stat = () => ({ T: +R.T.toFixed(1), segs: R.ring.length, mb: +((R.ring.length * SEG * 2) / 1048576).toFixed(1), from: R.ring.length ? +(R.T - R.ring[0].t0).toFixed(1) : 0, ents: R.ENT.length, hl: R.hl.map(q => [q.type, q.label, Math.round(q.score), q.take.segs[0].n * 2 / 1024 | 0]), ms: +R.ms.toFixed(3) });
 }
