@@ -234,7 +234,7 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
   const shopOn = () => {
     if (st.on && st.burnt) burnt(false, 1);
     if (!A.PEO.ready) return false; A.ensureGL(); const o = A.G, live = A.owOpen() && $('#play').classList.contains('on') && o.W._yoel && o.W._yoel.yo && Math.hypot(o.x - YS.x, o.z - YS.z) < 12; let M, sc;
-    if (live) { M = o.W._yoel; sc = o.W.scene; sh3.hide = [o.W.rig, ...st.gang.map(r => r.g), ...st.cast.map(c => c.q && c.q.h.g)].filter(q => q && q.visible); for (const q of sh3.hide) q.visible = false; M.yo.h.g.visible = true; M.g.visible = true; sh3.env = sc.environmentIntensity; sc.environmentIntensity = Math.max(1.35, sh3.env * 1.9); }
+    if (live) { M = o.W._yoel; sc = o.W.scene; /* הפנס שעל האופניים נשאר בסצנה בעוצמה 0: אור שנעלם גורם לקימפול מחדש של כל החומרים (קפיאה בכניסה לחנות) */sh3.li = o.W.rig.children.filter(q => q.isLight).map(q => [q, q.intensity]); for (const q of sh3.li) q[0].intensity = 0; sh3.hide = [...o.W.rig.children.filter(q => !q.isLight), ...st.gang.map(r => r.g), ...st.cast.map(c => c.q && c.q.h.g)].filter(q => q && q.visible); for (const q of sh3.hide) q.visible = false; M.yo.h.g.visible = true; M.g.visible = true; sh3.env = sc.environmentIntensity; sc.environmentIntensity = Math.max(1.35, sh3.env * 1.9); }
     else { if (!sh3.own) { const s = new THREE.Scene(), m = shopModel(.6, 7); s.background = new THREE.Color('#aab6bd'); s.environment = A.envFor(A.R, 0); s.environmentIntensity = .72; s.add(new THREE.HemisphereLight('#d9dcdd', '#7d6c54', .46)); const d = new THREE.DirectionalLight('#fff0d8', 3); d.position.set(5, 7, 12); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -8, right: 8, top: 8, bottom: -4 }); d.shadow.bias = -.0004; s.add(d, m.g); sh3.own = { s, m }; } M = sh3.own.m; sc = sh3.own.s; sh3.hide = []; }
     if (!live && !M.lamp) { const a = M.lamp = new THREE.PointLight('#ffe2b8', 0, 9, 1.8); a.position.set(1.2, 2.9, -2.4); M.g.add(a); } if (M.lamp) M.lamp.intensity = 9;
     if (M.demo) M.demo.visible = false; Object.assign(sh3, { on: true, pv: null, look: 0, M, sc, live, t: 0, k: 0, last: performance.now(), B: null }); M.yo.wave = 1.8; M.yo.talk = 0; document.body.classList.add('shop3'); A.resize(); for (const k in ctrl) ctrl[k] = 0; requestAnimationFrame(shopLoop); return true;
@@ -264,7 +264,7 @@ body.storyOn #mini{pointer-events:none;cursor:default}body.storyOn #owTp,body.st
     } else { sh3.drip -= dt; if (rn() < dt * 5 * sh3.drip) { M.stand.localToWorld(wT.set((rn() - .5) * 1.5, -.52 + rn() * .1, (rn() - .5) * .05)); S.add(wT.x, wT.y, wT.z, 0, 0, 0, .0022 + rn() * .0016, 0, W1, .9, .8, fy); } }
     S.frame(dt, sh3.sL);
   };
-  const shopOff = () => { if (!sh3.on) return false; washEnd(false); sh3.drip = 0; if (sh3.yr !== undefined) sh3.M.yo.h.g.rotation.y = sh3.yr; sh3.yr = sh3.S = undefined; sh3.wk = 0; sh3.on = false; if (st.on && st.burnt0) burnt(true); document.body.classList.remove('shop3'); for (const q of sh3.hide) q.visible = true; if (sh3.M.lamp) sh3.M.lamp.intensity = 0; sh3.M.yo.talk = 0; if (sh3.live) sh3.sc.environmentIntensity = sh3.env; for (const c of [...sh3.M.stand.children]) sh3.M.stand.remove(c); if (sh3.M.demo) sh3.M.demo.visible = true; A.cam.clearViewOffset(); return sh3.live; };
+  const shopOff = () => { if (!sh3.on) return false; washEnd(false); sh3.drip = 0; if (sh3.yr !== undefined) sh3.M.yo.h.g.rotation.y = sh3.yr; sh3.yr = sh3.S = undefined; sh3.wk = 0; sh3.on = false; if (st.on && st.burnt0) burnt(true); document.body.classList.remove('shop3'); for (const q of sh3.hide) q.visible = true; if (sh3.live && sh3.li) for (const q of sh3.li) q[0].intensity = q[1]; if (sh3.M.lamp) sh3.M.lamp.intensity = 0; sh3.M.yo.talk = 0; if (sh3.live) sh3.sc.environmentIntensity = sh3.env; for (const c of [...sh3.M.stand.children]) sh3.M.stand.remove(c); if (sh3.M.demo) sh3.M.demo.visible = true; A.cam.clearViewOffset(); return sh3.live; };
   const pA = V(0, 0, 0), pB = V(0, 0, 0);
   const shopLoop = now => {
     if (!sh3.on) return; requestAnimationFrame(shopLoop); const dt = clamp((now - sh3.last) / 1000, 0, .05); sh3.last = now; sh3.t += dt; const M = sh3.M, B = sh3.pv || A.curBike(); if (sh3.B !== B.id) { sh3.B = B.id; standBike(M, B); }
@@ -417,7 +417,9 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
   /* ---------- סצנות ---------- */
   /* מעברים רצים אחד אחרי השני: מעבר שמתבקש באמצע מעבר אחר מחכה לו */
   let fadeP = Promise.resolve(); const fade = (f, txt) => { const gen = st.gen; return fadeP = fadeP.then(() => gen === st.gen && st.on ? fade1(f, txt) : 0); };
-  const fade1 = async (f, txt) => { st.fading = true; ui.fade.textContent = txt || ''; ui.fade.classList.add('on'); await new Promise(r => setTimeout(r, 260)); try { f && f(); } catch (e) { console.error(e); } await new Promise(r => setTimeout(r, txt ? 1300 : 140)); ui.fade.classList.remove('on'); st.fading = false; };
+  /* הלילה הראשון בעולם מוסיף אורות, וכל החומרים מתקמפלים מחדש. עושים את זה מאחורי המסך השחור עם אחוזים, במקום שהמשחק יקפא */
+  const nightWarm = async txt => { const W = st.W; if (!st.night || !W || W._nc || !A.owCompile) return; W._nc = 1; st.hold = 1; const t = ui.fade; t.style.whiteSpace = 'pre-line'; try { await A.owCompile(W, k => { t.textContent = (txt || '') + '\nמחשיך את העיר… ' + Math.round(k * 100) + '%'; }); } catch (e) { console.warn('night', e); } st.hold = 0; t.textContent = txt || ''; };
+  const fade1 = async (f, txt) => { st.fading = true; ui.fade.textContent = txt || ''; ui.fade.classList.add('on'); await new Promise(r => setTimeout(r, 260)); try { f && f(); } catch (e) { console.error(e); } await nightWarm(txt); await new Promise(r => setTimeout(r, txt ? 1300 : 140)); ui.fade.classList.remove('on'); st.fading = false; };
   const clearCast = () => { for (const c of st.cast) if (c.q) st.W.scene.remove(c.q.h.g); st.cast = []; for (const r of st.gang) r.hold = false; };
   /* מעמיד את כולם בחצי עיגול מול נועם */
   const stage = S => {
@@ -916,7 +918,7 @@ body.shop3 #panel{order:1;padding:0;overflow:auto;min-height:0}body.shop3 #panel
 
   /* ---------- פריים ---------- */
   const frame = dt => {
-    const o = A.G, W = st.W; if (!W || o.W !== W) return; if (W.fcull && false) return; nightTick();
+    const o = A.G, W = st.W; if (!W || o.W !== W || st.hold) return; if (W.fcull && false) return; nightTick();
     if (dt) { if (st.hs > 0 && st.fight) { st.hs -= dt; dt *= .06; } if (st.cut || st.foot) { if (st.foot && !st.cut) footStep(dt); A.ambStep(o, dt); } else A.owStep(dt); stepTick(dt); juiceTick(dt); if (st.fight) fightStep(dt); if (st.free && !st.fail) roamTick(); gangStep(dt); for (const r of st.foes || []) drawRider(r, dt); for (const r of W.riders) if (r.mute) r.g.visible = false; for (const c of st.cast) if (c.q) drawHuman(c.q, dt); routeTick(dt); propTick(dt); fireAnim(dt); talkTick(dt); yoTick(dt, W); if (st.beam.g.visible) st.beam.c.material.opacity = .26 + Math.sin(o.t * 3) * .08;
       if (st.cut && st.cut.L && !st.fading && lineTick(st.cut.L, dt)) nextLine();
       let h = st.cut || st.fading ? null : st.h; if (!h && st.foot && !st.room && !st.cut && !st.fight && !(st.S && st.S.sneak) && Math.hypot(st.foot.bx - o.x, st.foot.bz - o.z) < 2.4) h = ['E', 'לעלות על האופניים']; h ? hint(...h) : hint(); if (!st.S && !st.free) st.h = null; }

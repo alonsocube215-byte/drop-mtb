@@ -37,6 +37,10 @@ type Pose = {
 };
 
 const AMB_RADIUS = 280;         // metres: living-world sync reaches only riders this close
+const OBJ_N = 19;               // integers per movable street object (interact.js pack)
+const OBJ_KEEP = 30 * 60 * 1000; // a moved object keeps its place this long, then returns to where the map puts it
+const OBJ_MAX = 600;            // how many moved objects the room remembers (oldest go first)
+const OBJ_REACH = 70;           // metres: nobody can move an object farther than this from themselves
 const VIEW_RADIUS = 400;        // metres: players farther than this are not sent to you
 const MAX_SPEED = 45;           // m/s – generous (downhill + teleport between spawn points handled separately)
 const TELEPORT_MIN = 60;        // a jump larger than this is treated as a respawn/teleport, rate-limited
@@ -95,6 +99,11 @@ export class WorldRoom extends Room<WorldState> {
     // Decorative only (never touches scores or progress): checked, rate-limited, and sent only within AMB_RADIUS.
     this.onMessage("amb", (client, raw: any) => this.onAmb(client, raw));
 
+    // street objects that somebody moved (cones, bins, bottles…): the room keeps the last place of each one,
+    // relays it to riders nearby, and lets only one rider at a time move the same object.
+    this.onMessage("obj", (client, raw: any) => this.onObj(client, raw));
+    this.onMessage("objGet", (client) => this.onObjGet(client));
+
     // ---- social: crews, leaderboards, ghosts (social.ts). All on request; nothing streamed ----
     const K = (client: Client) => this.pids.get(client.sessionId);
     const err = (client: Client, e: string) => client.send("crewErr", { e });
@@ -149,7 +158,7 @@ export class WorldRoom extends Room<WorldState> {
     this.state.players.set(client.sessionId, p);
     client.send("ev", this.ev.list(Date.now()));
     /* עולם דינמי: הגדרות השעון ומזג האוויר המשותפים (פעם אחת; הלקוח מחשב לבד לפי שעון השרת) */
-    client.send("env", { ...ENV_CFG, amb: 1 }); // amb: this server relays living-world messages
+    client.send("env", { ...ENV_CFG, amb: 1, obj: 1 }); // amb/obj: this server relays living-world and street-object messages
     // persistent progress: load by hashed secret key and send it back to this player only
     const id = hashId(options?.pid);
     if (id) {
@@ -185,7 +194,7 @@ export class WorldRoom extends Room<WorldState> {
     }
     this.state.players.delete(client.sessionId);
     this.ev.drop(client.sessionId);
-    this.poses.delete(client.sessionId); this.lastAmb.delete(client.sessionId);
+    this.poses.delete(client.sessionId); this.lastAmb.delete(client.sessionId); this.lastObjGet.delete(client.sessionId);
     this.pids.delete(client.sessionId); this.profiles.delete(client.sessionId); this.lastSave.delete(client.sessionId);
     this.lastTeleport.delete(client.sessionId); this.lastWhere.delete(client.sessionId); this.ghostReq.delete(client.sessionId);
   }
@@ -196,6 +205,44 @@ export class WorldRoom extends Room<WorldState> {
   private pushCrew(c: SO.Crew) {
     const on = this.online(), view = SO.crewView(c, on), ks = new Set(c.members.map(m => m.k));
     for (const cl of this.clients) { const k = this.pids.get(cl.sessionId); if (k && ks.has(k)) { cl.send("crew", { ...view, you: SO.short(k) }); const p = this.state.players.get(cl.sessionId); if (p) p.crew = c.name; } }
+  }
+
+  private objs = new Map<number, { a: number[]; by: string; t: number }>(); // object id -> last state, who moved it, when
+  private lastObjGet = new Map<string, number>();
+  private objOk(a: number[], me: Pose): boolean {
+    if (!(a[0] >= 0) || a[1] < 0 || a[1] > 31 || a[2] < 10 || a[2] > 5000 || a[3] < 0 || a[3] > 1000) return false;
+    if (Math.abs(a[4]) > BOUND * 100 || Math.abs(a[6]) > BOUND * 100 || Math.abs(a[5]) > 60000) return false;
+    if (Math.hypot(a[4] / 100 - me.x, a[6] / 100 - me.z) > OBJ_REACH || Math.abs(a[5] / 100 - me.y) > 40) return false;
+    const q = Math.hypot(a[7], a[8], a[9], a[10]); if (q < 900 || q > 1100) return false;
+    return Math.hypot(a[11], a[12], a[13]) <= 30 * 50 && Math.hypot(a[14], a[15], a[16]) <= 90 * 20 && a[17] >= 0 && a[17] <= 15 && (a[18] === 0 || a[18] === 1);
+  }
+  private onObj(client: Client, raw: any) {
+    if (!this.budget(client) || !Array.isArray(raw) || !raw.length || raw.length % OBJ_N || raw.length > OBJ_N * 8 || !raw.every((n: any) => Number.isSafeInteger(n))) return;
+    const now = Date.now(), id = client.sessionId, me = this.poses.get(id); if (!me || me.m !== "city") return;
+    const out: number[] = [];
+    for (let i = 0; i < raw.length; i += OBJ_N) {
+      const a: number[] = raw.slice(i, i + OBJ_N); if (!this.objOk(a, me)) continue;
+      const cur = this.objs.get(a[0]);
+      if (cur && cur.by !== id && cur.a[18] === 1 && now - cur.t < 600) { // still being moved by someone else: only a nearer rider may take over
+        const o = this.poses.get(cur.by), d = (p: Pose) => Math.hypot(p.x - a[4] / 100, p.z - a[6] / 100);
+        if (o && now - o.t < 3000 && d(o) <= d(me) + .5) continue;
+      }
+      this.objs.delete(a[0]); this.objs.set(a[0], { a, by: id, t: now }); out.push(...a);
+    }
+    while (this.objs.size > OBJ_MAX) this.objs.delete(this.objs.keys().next().value as number);
+    if (!out.length) return;
+    for (const c of this.clients) {
+      if (c.sessionId === id) continue; const p = this.poses.get(c.sessionId);
+      if (p && p.m === "city" && now - p.t < 10000 && Math.hypot(p.x - me.x, p.z - me.z) <= AMB_RADIUS) c.send("obj", [id, out]);
+    }
+  }
+  // what was moved around me (on entering, and every ~160 m)
+  private onObjGet(client: Client) {
+    const now = Date.now(), id = client.sessionId, me = this.poses.get(id);
+    if (!this.budget(client) || now - (this.lastObjGet.get(id) || 0) < 1500 || !me || me.m !== "city") return;
+    this.lastObjGet.set(id, now); const out: number[] = [];
+    for (const [k, o] of this.objs) { if (now - o.t > OBJ_KEEP) { this.objs.delete(k); continue; } if (Math.hypot(o.a[4] / 100 - me.x, o.a[6] / 100 - me.z) <= AMB_RADIUS + 60 && out.length < OBJ_N * 300) out.push(...o.a); }
+    if (out.length) client.send("objs", out);
   }
 
   private lastAmb = new Map<string, number>();

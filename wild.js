@@ -154,7 +154,7 @@ export default (A, ENH, LIV) => {
 
   /* =============== הקמה וכל פריים =============== */
   LIV.wild = {
-    BIRD, QUAD, FL, get X() { return X; }, pose, scare: (i = 0) => FL[i] && scare(FL[i], A.G, { x: A.G.x, z: A.G.z }), mkFlock,
+    BIRD, QUAD, FL, get X() { return X; }, pose, scareAt: (x, z, r) => { if (!A.G) return; for (const f of FL) if (f.st === 'g' && !f.fly && hyp(f.x - x, f.z - z) < r) scare(f, A.G, { x, z }); }, scare: (i = 0) => FL[i] && scare(FL[i], A.G, { x: A.G.x, z: A.G.z }), mkFlock,
     attach: async (W, LD) => {
       const sc = W.scene; X = { W, sc, t: 0, n: 0, dirty: 1, uT: { value: 0 }, cats: [], dogs: [], jk: [], gaz: { on: 0, L: [] }, bf: [], T: 0 }; FL.length = 0; BUD = NB; const add = (k, ci, i) => { const q = quad(k, ci); sc.add(q.G); return { q, i, on: 0, x: 1e6, y: 0, z: 1e6, psi: 0, v: 0, d: 1e9 }; };
       for (let i = 0; i < 3; i++) X.cats.push(add('cat', [0, 2, 3][i] + (h3(Math.floor(T.now() / 3600), i) < .4 ? 1 : 0), i)); if (LD) await LD(); ['dog', 'small', 'dog', 'small'].forEach((k, i) => X.dogs.push(add(k, i, i))); if (LD) await LD(); for (let i = 0; i < 2; i++) X.jk.push(add('jackal', 0, i)); X.jk[1].lead = X.jk[0]; for (let i = 0; i < 3; i++) X.gaz.L.push(add('gaz', 0, i)); if (LD) await LD();

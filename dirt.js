@@ -284,10 +284,10 @@ export default A => {
     const xy = [[o.x + f.x * .6, o.z + f.z * .6], [o.x - f.x * .6, o.z - f.z * .6]]; for (let e = 0; e < 2; e++) { const p = Q.on[e] ? puddle(xy[e][0], xy[e][1], Q.M[e]) : 0; Q.pd[e] = p; }
     if (!o.dead) step(s, dt, Q); else for (let e = 0; e < 2; e++) s.sp[e] = null;
     /* התרסקות על אדמה או בבוץ: כל האופניים מתלכלכים, לא רק מהגלגלים */if (o.dead && !s.cr) { s.cr = 1; const G = give(o.cR.m, 0, GG[1]); s.air = Math.min(1, s.air + .3 * G.d); for (const B of s.B) { B[1] = Math.min(1, B[1] + .35 * G.m); B[3] = Math.max(B[3], G.m); } push(s, 0, 0); } else if (!o.dead) s.cr = 0;
-    const L = A.light(W), K = P * CFG.spray.k, av = abs(Q.v); s.ss = s.ss || [[], []];
+    const L = A.light(W), K = P * CFG.spray.k, av = abs(Q.v); s.ss = s.ss || [[], []]; s.rp = s.rp || [0, 0];
     for (let e = 0; e < 2; e++) {
       const G = GG[e], [x, z] = xy[e], y = Q.on[e] ? A.H(x, z) + A.lift(x, z) : o.y; if (!o.dead && (Q.on[e] || s.A[e][3] > .1)) throwUp(D.S, x, Q.on[e] ? y : o.y - .02, z, f, Q.v, abs(Q.ws[e]) * WR, G, s.A[e], s.cm[e], Q.slip[e], K, s.ss[e], e, dt);
-      /* כניסה לשלולית: מכה אחת + צליל */const p = Q.on[e] ? G.pd : 0; if (p > .45 && s.pd[e] < .2 && av > 1.2) { burst(D.S, x, y, z, f, Q.v, ss(1, 9, av) * .7 * K, G.m * .4, s.cm[e]); A.splash(ss(1, 9, av) * (e ? .55 : 1)); } s.pd[e] += (p - s.pd[e]) * Math.min(1, dt * (p > s.pd[e] ? 30 : 6));
+      /* כניסה לשלולית: מכה אחת + צליל */const p = Q.on[e] ? G.pd : 0; /* אדוות: הגלגל משאיר אחריו סדרה של טבעות */if (p > .3 && av > .25 && A.rip && (s.rp[e] = (s.rp[e] || 0) + av * dt) > .42) { s.rp[e] = 0; A.rip(x, z, .22 + .6 * ss(.3, 7, av)); } if (p > .45 && s.pd[e] < .2 && av > 1.2) { burst(D.S, x, y, z, f, Q.v, ss(1, 9, av) * .7 * K, G.m * .4, s.cm[e]); if (A.rip) A.rip(x, z, .35 + .9 * ss(.5, 9, av)); A.splash(ss(1, 9, av) * (e ? .55 : 1)); } s.pd[e] += (p - s.pd[e]) * Math.min(1, dt * (p > s.pd[e] ? 30 : 6));
       if (CFG.track.on) { const k = Q.on[e] && av > .15 ? which(Q.M[e], G, s.A[e], s, e, Q, Q.slip[e], (o.bk || 0) * (e ? .8 : 1), Q.load[e]) : -1, sb = av > .5 ? Math.min(1, abs(o.u) / av) : 0; mark(D.T, s.last, e, x, z, k, Math.max(Q.slip[e] > .25 ? Q.slip[e] : 0, sb), k < 0 ? 0 : _tc[3] * (e || Q.slip[0] > .25 ? 1 : .6), _tc, .042 + sb * .035, clamp(av * .028, .08, .2)); }
       /* אחיזה: צמיג עם בוץ או מים על משטח קשה מחליק קצת יותר, עד שהוא מתנקה. באדמה זה כבר חלק מהחומר עצמו */
       const c = e ? o.cR : o.cF, T = s.A[e], H = G.h > .3 ? G.h : 0; c.tg = 1 - H * Math.min(.17, .15 * T[2] * (1 - .5 * s.tp[e]) + .07 * T[1] + .05 * T[3] * (1 - clamp(A.wet(), 0, 1))) - .14 * p * (Q.M[e].base === 'water' ? 0 : 1); c.pw = p * (Q.M[e].base === 'water' ? 0 : 1);
@@ -296,7 +296,7 @@ export default A => {
     if (o.landFx > .3 && on) s.lf[0] = s.lf[1] = Math.min(1.5, o.landFx); if (!on) s.lf[0] = s.lf[1] = 0;
     for (let e = 0; e < 2; e++) if (s.lf[e] && Q.on[e]) {
       const G = GG[e], w = Math.max(G.pd, G.m), k = s.lf[e], [x, z] = xy[e]; s.lf[e] = 0; if (w <= .25) continue;
-      burst(D.S, x, A.H(x, z) + A.lift(x, z), z, f, Q.v, Math.min(1.5, .35 + k * (G.pd > G.m ? 1.25 : .8)) * w * K, G.m > G.pd ? 1 : .12, s.cm[e]);
+      burst(D.S, x, A.H(x, z) + A.lift(x, z), z, f, Q.v, Math.min(1.5, .35 + k * (G.pd > G.m ? 1.25 : .8)) * w * K, G.m > G.pd ? 1 : .12, s.cm[e]); if (G.pd > .3 && A.rip) { A.rip(x, z, Math.min(1.4, .6 + k)); A.rip(x + .25, z + .2, .5); }
       s.B[0][1] += (1 - s.B[0][1]) * .06 * G.m; s.B[1][1] += (1 - s.B[1][1]) * .07 * G.m; if (G.pd > .3) A.splash(e ? 1 : .7);
     }
     flush(D.T, dt); D.S.frame(dt, L); svT += dt; if (svT > 12) { svT = 0; save(); }
@@ -315,7 +315,7 @@ export default A => {
     if (s.q <= 0 || !s.M) { s.q = near < 40 ? .1 : .25; s.M = [A.mat(A.surf(p[0][0], p[0][1])), A.mat(A.surf(p[1][0], p[1][1]))]; s.on = r.y - A.H(r.x, r.z) < .75; for (let e = 0; e < 2; e++) s.pd[e] = s.on ? puddle(p[e][0], p[e][1], s.M[e]) : 0; }
     g2.v = r.v; g2.psi = r.psi; g2.pitch = r.pitch || 0; g2.spin = r.spin; g2.M = s.M; g2.on[0] = g2.on[1] = s.on; g2.pd = s.pd; g2.ws[0] = g2.ws[1] = r.v / WR; step(s, dt, g2);
     if (!D || near > 45 || !s.on) { s.last[0] = s.last[1] = null; return; } s.ss = s.ss || [[], []];
-    for (let e = 0; e < 2; e++) { const [x, z] = p[e], k = r.v > .3 && CFG.track.on ? which(s.M[e], GG[e], s.A[e], s, e, g2, 0, 0, 1) : -1; mark(D.T, s.last, e, x, z, k, 0, k < 0 ? 0 : _tc[3], _tc, .042, .2); if (near < 25) throwUp(D.S, x, A.H(x, z) + .03, z, f, r.v, r.v, GG[e], s.A[e], s.cm[e], 0, P * .5, s.ss[e], e, dt); }
+    for (let e = 0; e < 2; e++) { const [x, z] = p[e], k = r.v > .3 && CFG.track.on ? which(s.M[e], GG[e], s.A[e], s, e, g2, 0, 0, 1) : -1; mark(D.T, s.last, e, x, z, k, 0, k < 0 ? 0 : _tc[3], _tc, .042, r.st || .2); if (near < 32 && GG[e].pd > .3 && r.v > .25 && A.rip) { s.rp = s.rp || [0, 0]; if ((s.rp[e] += r.v * dt) > .5) { s.rp[e] = 0; A.rip(x, z, .2 + .5 * ss(.3, 7, r.v)); } } if (near < 25) throwUp(D.S, x, A.H(x, z) + .03, z, f, r.v, r.v, GG[e], s.A[e], s.cm[e], 0, P * .5, s.ss[e], e, dt); }
   }
 
   /* ---------- טיפול ותחזוקה (בסיס) ----------
