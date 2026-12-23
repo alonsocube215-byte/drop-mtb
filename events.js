@@ -161,7 +161,7 @@ ${res.place && d.kind === 'route' ? `<div>הזמן שלך: ${mm(res.v)}${res.t =
       const g = new T.Group();
       const b = new T.Mesh(beamG, new T.MeshBasicMaterial({ transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }));
       const r = new T.Mesh(ringG, new T.MeshBasicMaterial({ transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide }));
-      b.frustumCulled = r.frustumCulled = true; g.add(b, r); g.userData.dyn = 1; b.userData.dyn = r.userData.dyn = 1; g.visible = false; sc.add(g); return g;
+      b.frustumCulled = r.frustumCulled = true; g.add(b, r); g.userData.dyn = g.userData.mark = 1; b.userData.dyn = r.userData.dyn = 1; g.visible = false; sc.add(g); return g;
     };
     return Array.from({ length: 16 }, mk);
   }

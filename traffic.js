@@ -191,12 +191,24 @@ export default function (A) {
       X.hit(v, P, v.fx, v.fz);
       /* ציור: רק מה שבטווח ובשדה הראייה (קרוב תמיד, בשביל הצל) */
       if (d > X.far) continue; sp.center.set(P.x, P.y + 1, P.z); sp.radius = T.len * .6 + 1; if (d > 24 && !FR.intersectsSphere(sp)) continue; const q = I[v.t]; if (q.i >= q.n) continue; const ii = q.i++;
-      eu.set(v.ln, yaw, Math.atan2(p1.y - p2.y, l), 'YZX'); mt.makeRotationFromEuler(eu); mt.setPosition(P.x, P.y, P.z); if (T.two) mr.copy(mt); else { eu.set(0, 0, clamp(ac * .004, -.02, .012), 'YZX'); mw.makeRotationFromEuler(eu); mr.multiplyMatrices(mt, mw); }
+      v.pi = Math.atan2(p1.y - p2.y, l); v.ac0 = clamp(ac * .004, -.02, .012); v.fr = D.f; eu.set(v.ln, yaw, v.pi, 'YZX'); mt.makeRotationFromEuler(eu); mt.setPosition(P.x, P.y, P.z); if (T.two) mr.copy(mt); else { eu.set(0, 0, clamp(ac * .004, -.02, .012), 'YZX'); mw.makeRotationFromEuler(eu); mr.multiplyMatrices(mt, mw); }
       mr.toArray(q.b.instanceMatrix.array, ii * 16); v.col.toArray(q.b.instanceColor.array, ii * 3); const F = q.b.userData.fx.array, hz = v.wait > 0 && v.t === 'bus'; F[ii * 4] = v.br; F[ii * 4 + 1] = v.blink === -1 || hz ? bl : 0; F[ii * 4 + 2] = v.blink === 1 || hz ? bl : 0; F[ii * 4 + 3] = +X.night || 0; if (q.r) { mr.toArray(q.r.instanceMatrix.array, ii * 16); v.rc.toArray(q.r.instanceColor.array, ii * 3); }
       if (d < 170) for (let a = 0; a < 2; a++) for (const sd of T.two ? [0] : [-1, 1]) { eu.set(0, a ? 0 : v.st, v.spin % TAU, 'YZX'); mw.makeRotationFromEuler(eu); mw.setPosition((a ? -1 : 1) * T.wb / 2 + ox, T.R, sd * T.wz); mr.multiplyMatrices(mt, mw); mr.toArray(q.w.instanceMatrix.array, q.j++ * 16); }
     }
     for (const k in I) { const q = I[k]; for (const m of [q.b, q.r]) if (m) { m.count = q.i; m.visible = q.i > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.userData.fx.needsUpdate = true; } q.w.count = q.j; q.w.visible = q.j > 0; q.w.instanceMatrix.needsUpdate = true; }
     if (D.sig) { let ch = false; D.sig.forEach((s, i) => { const p = s.c ? phase(s.c, D.ck)[s.a] : 2, j2 = 2 - p; if (p === s.s) return; s.s = p; ch = true; for (let j = 0; j < 3; j++) cc[j === (p === 0 ? 0 : p === 1 ? 1 : 2) ? j : 3].toArray(D.lamp.instanceColor.array, (i * 3 + j) * 3); }); if (ch) D.lamp.instanceColor.needsUpdate = true; }
+  };
+  /* שידור חוזר (replay.js): מציירים רכבים מהקלטה, באותם מאגרים. L = [{t, ci, x, y, z, yaw, pi (עלרוד), ln, st, sp (סיבוב גלגל), br, bk, ac}] */
+  const SHV = new Map(), show = (W, L, cam, night) => {
+    const D = W.traffic; if (!D || !D.im) return; const I = D.im, TT = types(); for (const k in I) { I[k].i = 0; I[k].j = 0; } cam.updateMatrixWorld(); FM.copy(cam.matrixWorld).invert().premultiply(cam.projectionMatrix); FR.setFromProjectionMatrix(FM);
+    for (const v of L) {
+      const T = TT[v.t], q = I[v.t]; if (!T || !q || q.i >= q.n) continue; const d = Math.hypot(v.x - cam.position.x, v.z - cam.position.z); sp.center.set(v.x, v.y + 1, v.z); sp.radius = T.len * .6 + 1; if (d > 24 && !FR.intersectsSphere(sp)) continue;
+      const ck = v.t + v.ci; let P = SHV.get(ck); if (!P) SHV.set(ck, P = { t: v.t, ci: v.ci, T, big: !!T.big }), paint(P); const ii = q.i++;
+      eu.set(v.ln, v.yaw, v.pi, 'YZX'); mt.makeRotationFromEuler(eu); mt.setPosition(v.x, v.y, v.z); if (T.two) mr.copy(mt); else { eu.set(0, 0, v.ac, 'YZX'); mw.makeRotationFromEuler(eu); mr.multiplyMatrices(mt, mw); }
+      mr.toArray(q.b.instanceMatrix.array, ii * 16); P.col.toArray(q.b.instanceColor.array, ii * 3); const F = q.b.userData.fx.array; F[ii * 4] = v.br; F[ii * 4 + 1] = v.bk & 1; F[ii * 4 + 2] = v.bk >> 1 & 1; F[ii * 4 + 3] = night; if (q.r) { mr.toArray(q.r.instanceMatrix.array, ii * 16); P.rc.toArray(q.r.instanceColor.array, ii * 3); }
+      for (let a = 0; a < 2; a++) for (const sd of T.two ? [0] : [-1, 1]) { eu.set(0, a ? 0 : v.st, v.sp % TAU, 'YZX'); mw.makeRotationFromEuler(eu); mw.setPosition((a ? -1 : 1) * T.wb / 2 + (T.ox || 0), T.R, sd * T.wz); mr.multiplyMatrices(mt, mw); mr.toArray(q.w.instanceMatrix.array, q.j++ * 16); }
+    }
+    for (const k in I) { const q = I[k]; for (const m of [q.b, q.r]) if (m) { m.count = q.i; m.visible = q.i > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.userData.fx.needsUpdate = true; } q.w.count = q.j; q.w.visible = q.j > 0; q.w.instanceMatrix.needsUpdate = true; }
   };
   /* רמזור אדום לפני רוכב אופניים: מרחק עד קו העצירה, או null */
   const red = (D, x, z, dx, dz) => { if (!D.sN) D.sN = [...D.G.N.values()].filter(n => n.sig); for (const n of D.sN) { const ex = n.x - x, ez = n.z - z; if (Math.abs(ex) + Math.abs(ez) > 34) continue; const al = ex * dx + ez * dz, d = al - n.w / 2 - 2.6; if (d < 0 || al > 27 || Math.abs(-ex * dz + ez * dx) > 9) continue; if (phase(n.sig, D.ck || D.t)[axis(n.sig, dx, dz)] === 0) return d; } return null; };
@@ -215,5 +227,5 @@ export default function (A) {
     }
   };
   const release = W => { const D = W && W.traffic; if (D) { D.zone = null; for (const v of D.V) v.rm = null; if (D.rmm) D.rmm.clear(); } };
-  return { build, step, types, mats, graph, pickup, red, pack, apply, release };
+  return { build, step, types, mats, graph, pickup, red, pack, apply, release, show, KT };
 }

@@ -314,7 +314,7 @@ export default (A, EVH, ENH, LIV) => {
     const f = A.fw(o.psi), v = o.dead ? 0 : o.ground ? o.v : o.vh || o.v; PL.x = o.x; PL.z = o.z; PL.y = o.y; PL.fx = f.x; PL.fz = f.z; PL.vx = f.x * v; PL.vz = f.z * v; PL.v = abs(v);
     if (hyp(o.x - lx, o.z - lz) > 60) { first = 1; sT = 0; LIV.cold = 40; } lx = o.x; lz = o.z; if (LIV.cold > 0) LIV.cold--; if ((dT -= dt) <= 0) { dT = 1.5; daily(); }
     if ((sT -= dt) <= 0) { sT = LIV.cold ? .25 : 1; scan(o); if (!LIV.cold) first = first && 0; } work(); if ((acT -= dt) <= 0) { acT = LIV.cold ? .1 : .45; const fr = first; assign(o); if (LIV.cold) first = fr || 1; }
-    const c = A.cam, e = c.matrixWorld.elements, fl = hyp(e[8], e[10]) || 1, fx = -e[8] / fl, fz = -e[10] / fl, cx = c.position.x, cz = c.position.z, seen = (x, z, d) => d < 14 || (x - cx) * fx + (z - cz) * fz > -5;
+    const c = A.cam, e = c.matrixWorld.elements, fl = hyp(e[8], e[10]) || 1, fx = -e[8] / fl, fz = -e[10] / fl, cx = c.position.x, cz = c.position.z, seen = (x, z, d) => d < (A.RPL.near || 14) || (x - cx) * fx + (z - cz) * fz > -5;
     SYN.frame(o, dt); for (const b of B.w) if (b.a && b.a.kind !== 'ball') each(b, dt, walker, 42, seen); for (const b of B.bk) if (b.a) each(b, dt, rider, 75, seen);
     ballGame(o, dt, seen); draw(); const CX = { E, PL, seen, ACT, EVL, now: now(), h3 }; if (LIV.wild) LIV.wild.frame(o, dt, CX); if (LIV.amb && A.playing) LIV.amb.frame(o, dt, CX);
   };

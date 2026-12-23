@@ -41,7 +41,7 @@ export default function (API, EVH, SOH) {
     const head = new T.Mesh(new T.SphereGeometry(.16, 10, 8), m); head.position.set(0, 1.72, .18);
     g.add(w1, w2, fr, body, head);
     try { const tg = API.mpTag(label, col); if (tg) { tg.position.y = 2.4; tg.scale.multiplyScalar(1.7); g.add(tg) } } catch (e) { }
-    g.userData.dyn = 1; g.visible = false; return g;
+    g.userData.dyn = g.userData.mark = 1; g.visible = false; return g;
   }
   function addGhost(r, id, nm, t, d, col) {
     if (!Array.isArray(d) || d.length < 4 || gh.some(g => g.id === id && g.nm === nm)) return;

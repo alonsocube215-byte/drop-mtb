@@ -143,12 +143,12 @@ export default (A, EVH, ENH, ENVU) => {
     const o = A.G, W = o && o.W; if (!W || W !== st.W || !st.base) return;
     if (A.inStory() || !o.ow) { restore(); return; }
     st.active = true;
-    const s = now(), lk = locked(), pt = lk ? 'auto' : P.t, pw = lk ? 'auto' : P.w;
+    /* שידור חוזר ומצב צילום: הזמן שבו הוקלט, או שעה ומזג אוויר שנבחרו. רק אצלי, ורק עד שסוגרים */const ov = ENH.ov, s = ov && ov.s || now(), lk = !ov && locked(), pt = ov ? ov.h ?? 'auto' : lk ? 'auto' : P.t, pw = ov ? ov.w || 'auto' : lk ? 'auto' : P.w;
     /* שעה: מעקב רך אחרי היעד (מעבר חלק כשמחליפים העדפה) */
-    st.hT = pt === 'auto' ? hourAt(s) : FIX[pt] || +pt || 12; let d = ((st.hT - st.h) % 24 + 36) % 24 - 12; st.h = Math.abs(d) < 1e-3 ? st.hT : (st.h + clamp(d, -dt * 3, dt * 3) + 24) % 24; if (!dt) st.h = st.hT;
+    st.hT = pt === 'auto' ? hourAt(s) : FIX[pt] || +pt || 12; let d = ((st.hT - st.h) % 24 + 36) % 24 - 12; st.h = Math.abs(d) < 1e-3 ? st.hT : (st.h + clamp(d, -dt * 3, dt * 3) + 24) % 24; if (!dt || ov) st.h = st.hT;
     /* מזג אוויר */
     let tw, vx; if (pw === 'auto') { const m = wxMix(s); tw = m.v; vx = m.x; st.name = m.name; } else { const q = FIXW[pw] || FIXW.clear; vx = { L: q[0], fog: q[1], mist: q[2], wind: q[3], dir: .6 }; tw = sky5(vx, s); st.name = nameOf(vx); }
-    const kx = dt ? 1 - Math.exp(-dt / 2) : 1; for (let i = 0; i < 5; i++) st.wx[i] += (tw[i] - st.wx[i]) * kx; st.mist += (vx.mist - st.mist) * kx; st.wind += (vx.wind - st.wind) * kx; st.dir += (vx.dir - st.dir) * kx; st.L = vx.L;
+    const kx = dt && !ov ? 1 - Math.exp(-dt / 2) : 1; for (let i = 0; i < 5; i++) st.wx[i] += (tw[i] - st.wx[i]) * kx; st.mist += (vx.mist - st.mist) * kx; st.wind += (vx.wind - st.wind) * kx; st.dir += (vx.dir - st.dir) * kx; st.L = vx.L;
     const [cov, cdk, rain, fog, dim] = st.wx, fxOn = P.on !== 0, mist = st.mist;
     /* רוח: כיוון, עוצמה ומשבים. הצמחייה, הגשם, העננים והאבק קוראים מכאן */
     st.gust = .5 + .5 * Math.sin(s * .37 + 1.7 * Math.sin(s * .083)) * Math.cos(s * .151); ENVU.uWv.value.set(Math.cos(st.dir), Math.sin(st.dir), st.wind, st.gust);
@@ -189,7 +189,8 @@ export default (A, EVH, ENH, ENVU) => {
     /* גשם ורטיבות */
     const fl = fxLvl(), rr = rain * (fxOn ? 1 : 0);
     if (st.rain) { st.rain.visible = rr > .02; if (st.rain.visible) { const m = st.rain.material.uniforms, v = m.uV.value, wv = st.wind * (.6 + .8 * st.gust); v.set(Math.cos(st.dir) * wv * 7, -8.4 - 2.6 * rr, Math.sin(st.dir) * wv * 7); m.uO.value.addScaledVector(v, dt || 0); m.uL.value = .3 + .42 * rr; m.uA.value = (.3 + .7 * rr) * lerp(.18, .5, day); st.rain.geometry.setDrawRange(0, Math.round(RAINN[fl] * Math.min(1, .12 + rr)) * 2); } splStep(o, dt || 0, fl === 'low' ? 0 : rr, day); }
-    if (pw !== 'auto' && !dt) { st.wet = rain > .02 ? 1 : 0; st.soil = st.wet; st.pud = Math.min(1, rain * 1.3); } else if (dt) { /* חזרה מהשהיה או מטאב מוסתר: הרטיבות מחושבת מחדש לפי מה שירד בינתיים */const q = now(); if (st.lw && Math.abs(q - st.lw) > 45) wetInit(q); st.lw = q; wetStep(st, rain, useSun ? sunK : 0, st.wind, dt); }
+    if (ov) { const r = ov.w ? rain > .02 ? 1 : ov.w === 'mist' || ov.w === 'fog' ? .3 : 0 : -1; st.wet = r < 0 ? ov.wet || 0 : r; st.soil = r < 0 ? ov.soil || 0 : r; st.pud = r < 0 ? ov.pud || 0 : Math.min(1, rain * 1.3); st.lw = 0; }
+    else if (pw !== 'auto' && !dt) { st.wet = rain > .02 ? 1 : 0; st.soil = st.wet; st.pud = Math.min(1, rain * 1.3); } else if (dt) { /* חזרה מהשהיה או מטאב מוסתר: הרטיבות מחושבת מחדש לפי מה שירד בינתיים */const q = now(); if (st.lw && Math.abs(q - st.lw) > 45) wetInit(q); st.lw = q; wetStep(st, rain, useSun ? sunK : 0, st.wind, dt); }
     ENVU.uWet.value = st.wet; ENVU.uSoil.value = st.soil; ENVU.uPud.value = st.pud; A.PP.rn = fxOn && fl !== 'low' ? rr : 0; ENVU.uLate.value = h > 12 ? ss(21.5, 23.9, h) : h < 5 ? 1 : 1 - ss(5, 6.2, h);
     /* לילה: חלונות, פנסים, פנס קדמי */
     ENVU.uNight.value = night;
@@ -221,6 +222,8 @@ export default (A, EVH, ENH, ENVU) => {
   /* הגדרות מהשרת (פעם אחת בכניסה). רק מספרים סבירים */
   ENH.wire = (room) => { st.room = room; try { room.onMessage('env', d => { if (!d || typeof d !== 'object') return; room._amb = Number(d.amb) || 0; room._obj = Number(d.obj) || 0; for (const k of ['seed', 'day', 'nf', 'wb', 'fog', 'gale', 'mist', 'season']) { const v = Number(d[k]); if (d[k] !== undefined && Number.isFinite(v)) CFG[k] = v; } if (Array.isArray(d.w) && d.w.length === 5 && d.w.every(v => Number.isFinite(v) && v >= 0) && d.w.some(v => v > 0)) CFG.w = d.w.slice(); CFG.day = clamp(CFG.day, 120, 86400); CFG.nf = clamp(CFG.nf, .05, .6); CFG.wb = clamp(CFG.wb, 60, 7200); CFG.seed = CFG.seed | 0; for (const k of ['fog', 'gale', 'mist']) CFG[k] = clamp(CFG[k], 0, 1); if (st.W && st.active) wetInit(now()); }); } catch (e) { } };
   ENH.dbg = { st, CFG, P, hourAt, wxAt, wxMix, wxv, sky5, nameOf, wetInit, wetStep, FIXW, set: (t, w) => { if (t !== undefined) P.t = t; if (w !== undefined) P.w = w; }, now, locked };
+  const KEEP = ['h', 'hT', 'wet', 'soil', 'pud', 'mist', 'wind', 'gust', 'dir', 'L', 'name', 'fl', 'flN', 'mLo', 'mAv', 'mY', 'mV', 'mzT']; let kept = null;
+  ENH.hold = on => { if (on) { if (!kept) { kept = { wx: st.wx.slice(), cl: st.cl.slice() }; for (const k of KEEP) kept[k] = st[k]; } } else if (kept) { for (const k of KEEP) st[k] = kept[k]; st.wx = kept.wx; st.cl = kept.cl; kept = null; ENH.ov = null; st.lw = 0; } };
   ENH.now = now; ENH.hsh = hsh; ENH.nz = nz;
   ENH.state = () => ({ rain: st.wx[2], fog: st.wx[3], mist: st.mist, wind: st.wind, gust: st.gust, dir: st.dir, cloud: st.wx[0], L: st.L, soil: st.soil, pud: st.pud, active: st.active, h: st.h, wx: st.name, night: ENVU.uNight.value, wet: ENVU.uWet.value, locked: locked() });
 };

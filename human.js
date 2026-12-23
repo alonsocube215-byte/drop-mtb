@@ -300,9 +300,9 @@ void RE_Direct_H(const in IncidentLight L,const in vec3 gp,const in vec3 N,const
       p.koR = SY.k + G * .22 + Math.max(0, L) * 1.1 + A1 * .15; p.koL = SY.k + G * .22 + Math.max(0, -L) * 1.1 + A1 * .15 + foot * .3; return p;
     };
     const FA_ = J[ix('ftL')].y, BALL = m.rest.toL[2] - m.rest.ftL[2] - .022, up = new V(), f1 = new V(), a1 = new V(), d1 = new V(); let cur = null; const lv = l => { const G = L.get(l); if (G !== cur) { cur = G; sm.geometry = G; } };
-    return { mesh: sm, proxy: px, lod: { length: 2, get 0() { return L.get(0); }, get 1() { return L.get(1); } }, L: LN, spec: s, F, lods: L, near: !!o.near, bones, m, HD, sk, MV, move,
+    return { mesh: sm, proxy: px, lod: { length: 2, get 0() { return L.get(0); }, get 1() { return L.get(1); } }, L: LN, spec: s, F, lods: L, near: !!o.near, bones, lv, m, HD, sk, MV, move,
       set(p, yaw = 0) {
-        dyn(); lv(this.near || DY.d < 13 ? 0 : DY.d < 42 ? 1 : 2); if (px.visible) px.geometry = L.get(1); const nP = DY.n[0], nR = DY.n[2], cu = DY.c[0], tw = p.twist || 0, rl = p.roll || 0, fx = (p.flex ?? .42) + cu;
+        if (!p.nd) dyn(); lv(this.near || DY.d < 13 ? 0 : DY.d < 42 ? 1 : 2); if (px.visible) px.geometry = L.get(1); const nP = DY.n[0], nR = DY.n[2], cu = DY.c[0], tw = p.twist || 0, rl = p.roll || 0, fx = (p.flex ?? .42) + cu;
         up.subVectors(p.sh, p.hip); const want = clamp(Math.atan2(up.x, up.y) + .24, -.75, 1.75), a0 = want - spineAt(fx), a2 = a0 + fx, hA = (p.hdA ?? clamp(.12 + want * .1, -.1, .5)) + nP;
         bones[0].position.set(p.hip.x, p.hip.y, p.hip.z || 0); setB(0, a0, tw * .3 + (p.hy || 0), rl * .5 + (p.hr || 0)); fk(1, 0); setB(1, a0 + fx * .45, tw * .6, rl * .8); fk(2, 1); setB(2, a2, tw, rl); fk(3, 2); const nk = lerp(a2, hA, .5); setB(3, nk + cu * .3, tw * .6 + yaw * .45, rl * .6 + (p.hR0 || 0) * .5 + nR * .5); fk(4, 3); setB(4, hA, yaw, (p.hR0 || 0) + nR); 
         for (const [c, z, h, f] of [['R', 1, p.wR, p.fR], ['L', -1, p.wL, p.fL]]) {
