@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="drop-ver" content="20261223-112921">
+<meta name="drop-ver" content="20261223-140906">
 <title>שבילי פשע ראש העין</title>
 <link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta property="og:title" content="שבילי פשע ראש העין"><meta property="og:description" content="משחק אופני הרים תלת-ממדי בראש העין: סטורי מוד ועולם פתוח"><meta property="og:image" content="https://alonsocube215-byte.github.io/drop-mtb/share.jpg">
@@ -552,7 +552,8 @@ function skyMesh(ti,r){
   c=mix(c,gr*.5+bot*.5,smoothstep(.0,-.15,h));float s=max(dot(d,normalize(sunD)),0.);
   if(uSt>0.&&h>0.){/* כוכבים: נקודה עגולה אחת בתא, בבהירות ובגוון משתנים, ונחלשים ליד האופק; שביל החלב; והילת אור של ערי המרכז באופק */
    vec3 q=floor(d*85.);float a=ch(q.xz+q.y*17.3),b=ch(q.zy*1.7+q.x*3.1),e=ch(q.yx*2.3+q.z*7.7);if(a>.955){vec3 p=normalize((q+.25+.5*vec3(fract(a*977.),b,e))/85.);float l=length(d-p),mg=pow(b,7.)*2.6+.22,sz=.0008+.0007*pow(b,9.);c+=uSt*mix(vec3(1.,.86,.7),vec3(.8,.89,1.),e)*mg*smoothstep(sz*1.7,sz*.35,l)*smoothstep(.02,.35,h);}
-   vec3 mw=normalize(vec3(.62,.34,-.7));float bd=dot(d,mw);c+=uSt*vec3(.05,.056,.075)*exp(-bd*bd*22.)*smoothstep(.35,.75,fbm(d.xz*3.4+d.y*2.))*smoothstep(.1,.5,h);c+=uSt*vec3(.085,.055,.032)*exp(-h*7.);}
+   vec3 mw=normalize(vec3(.62,.34,-.7));float bd=dot(d,mw);c+=uSt*vec3(.05,.056,.075)*exp(-bd*bd*22.)*smoothstep(.35,.75,fbm(d.xz*3.4+d.y*2.))*smoothstep(.1,.5,h);}
+  c+=uSt*vec3(.085,.055,.032)*exp(-abs(h)*7.);/* זוהר העיר ממשיך גם מתחת לאופק, אחרת נוצר פס כחול חד */
   c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722)))*.9,clamp(uOv,0.,.85))*(1.-uCd*.4);
   if(uTw.a>.001){/* שקיעה/זריחה: זוהר רחב סביב השמש, ורוד-סגלגל בצד שמנגד מעל קו האופק */float az=clamp(dot(normalize(d.xz+1e-5),normalize(sunD.xz+1e-5)),-1.,1.),hh=max(h,0.);float w=pow(.5+.5*az,2.6);c=mix(c,uTw.rgb*(.75+.5*w),clamp(w*exp(-hh*4.6)*1.05,0.,.94)*uTw.a);c+=vec3(1.,.28,.1)*uTw.a*pow(.5+.5*az,9.)*exp(-hh*10.)*.45;c=mix(c,vec3(.56,.42,.52)*clamp(uTw.r,.25,1.),uTw.a*.55*pow(.5-.5*az,1.4)*smoothstep(.01,.09,h)*exp(-hh*6.5));}
   if(uMn.w>.001){/* ירח עם מופע, כתמים והילה */float m=dot(d,uMn.xyz);c+=vec3(.55,.63,.8)*uMn.w*(pow(max(m,0.),900.)*.35+pow(max(m,0.),60.)*.05);if(m>.99984){vec3 mx=normalize(cross(vec3(0.,1.,0.),uMn.xyz)),my=cross(uMn.xyz,mx);vec2 q=vec2(dot(d,mx),dot(d,my))/.0168;float r2=dot(q,q);if(r2<1.){vec3 n=vec3(q,sqrt(1.-r2));float a=uMq*6.28318;float lt=smoothstep(-.06,.12,dot(n,vec3(sin(a),0.,-cos(a))));float cr=.72+.28*smoothstep(.35,.62,cn(q*2.3+3.))+.1*(cn(q*7.)-.5);c=mix(c,vec3(1.,.97,.9)*1.5*cr*lt+c*(1.-lt)*.6,smoothstep(1.,.9,r2)*uMn.w);}}}
