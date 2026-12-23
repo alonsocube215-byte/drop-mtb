@@ -6,6 +6,9 @@
 /* mu = אחיזה, sl = כמה ממנה נשאר בהחלקה, rr = התנגדות גלגול (חלק מהמשקל), vd = שקיעה/גרר (1/שנ'), k = קשיחות הצמיג על המשטח (נמוך = בורח לאט ורך),
    loose = כמה קל לנעול גלגל, soft = בולע מכות, amp/wl = גובה (מ') וצפיפות הגבשושיות, wet = מכפיל אחיזה ברטוב, mud = כמה זה הופך לבוץ בגשם,
    dust = [כמות, צבע], snd = [רעש גלגול, חצץ, תדר חצץ, חריקה בהחלקה, תדר נחיתה] */
+/* כיול האחיזה הכללי (בקשת המשתמש, 23.12.2026: יותר גריפ, ושאפשר יהיה לטפס בגשם). all = כל המשטחים, wet = איזה חלק מאיבוד האחיזה ברטוב נשאר,
+   mud = כמה אחיזה בוץ מוריד, drag = איזה חלק מההתנגדות של הבוץ נשאר, drive = אחיזה נוספת לדיווש (הרוכב יושב על הגלגל האחורי והשיניים נכנסות לקרקע), slip = מה שנשאר כשהאחורי מסתחרר */
+export const GRIP = { all: 1.12, wet: .4, mud: .08, drag: .4, drive: 1.35, slip: .93 };
 export const MTL = {
   asphalt: { mu: .95, sl: .86, rr: .006, vd: .035, k: 9, loose: .1, soft: 0, amp: .0012, wl: 1.6, wet: .72, mud: 0, dust: null, snd: [.5, .45, 900, 1, 700] },
   cycle: { mu: .95, sl: .86, rr: .006, vd: .035, k: 9, loose: .1, soft: 0, amp: .001, wl: 1.6, wet: .72, mud: 0, dust: null, snd: [.5, .4, 900, 1, 700] },
@@ -75,7 +78,7 @@ export default A => {
   const EFF = new Map(), mudOf = MTL.mud;
   const mat = name => {
     let n = MTL[name] ? name : ALIAS[name] || 'asphalt'; const wet = Math.round(clamp(MTL[n].mud > .05 && A.soil ? A.soil() : A.wet(), 0, 1) * 10)/* אדמה מתייבשת לאט מהאספלט */, key = n + wet; let e = EFF.get(key); if (e) return e;
-    const m = MTL[n], w = wet / 10, k = m.mud * w; e = { ...m, name: k > .5 ? 'mud' : n, base: n }; for (const q of NUM) e[q] = m[q] + (mudOf[q] - m[q]) * k; e.mu = (m.mu * (1 + (m.wet - 1) * w)) * (1 - k * .25); if (w > .4) e.dust = k > .4 ? mudOf.dust : null; if (k > .4) e.clod = mudOf.clod; EFF.set(key, e); return e;
+    const m = MTL[n], w = wet / 10, k = m.mud * w; e = { ...m, name: k > .5 ? 'mud' : n, base: n }; for (const q of NUM) e[q] = m[q] + (mudOf[q] - m[q]) * k * (q === 'rr' || q === 'vd' ? GRIP.drag : 1); e.mu = m.mu * GRIP.all * (1 + (m.wet - 1) * (m.wet < 1 ? GRIP.wet : 1) * w) * (1 - k * GRIP.mud); if (w > .4) e.dust = k > .4 ? mudOf.dust : null; if (k > .4) e.clod = mudOf.clod; EFF.set(key, e); return e;
   };
   const noise = (x, z) => Math.sin(x * 7.3 + z * 2.1) * .5 + Math.sin(x * 3.1 - z * 8.7) * .35 + Math.sin(x * 13.7 + z * 11.3) * .15;
 
@@ -144,7 +147,7 @@ export default A => {
     const de = o.del;
 
     /* דיווש: כוח גדול במהירות נמוכה שיורד לקראת המהירות המרבית, בפעימות קטנות. מוגבל באחיזה של הגלגל האחורי */
-    let aG = 0, spin = 0; if (c.gas && v < top * 1.02) { aG = B.accel * KG * .52 * .7 * M.acc * (1 + 1.15 * bst) * Math.max(0, 1 - Math.pow(Math.max(0, v) / (top * 1.1), 2.4)) * (1 + .1 * Math.sin(o.crank * 2)); aG *= 1 - .75 * ss(.42, .8, abs(o.ph));/* בהטיה גדולה הפדל כמעט נוגע ברצפה, אז לא מדוושים חזק */ if (th > .12 && v < 2.2) aG = Math.max(aG, (g * sn * .96 + 1.4 * M.acc) * clamp((2.2 - v) * 1.6, 0, 1));/* הילוך קל: בעלייה תלולה מטפסים לאט, בקצב הליכה, כל עוד לגלגל האחורי יש אחיזה */ if (o.kA && o.kV) aG *= clamp((o.kV - v) * 1.4, 0, 1);/* בעוזר ההיגוי של הפאמפ: לפני עיקול חד מפסיקים לדווש ומאטים בעדינות, כמו רוכב אמיתי */ const lim = muR * NR; if (aG > lim) { spin = Math.min(1, (aG - lim) / 3); aG = lim * R.sl; } } o.wsp += (spin - o.wsp) * Math.min(1, h * 12);
+    let aG = 0, spin = 0; if (c.gas && v < top * 1.02) { aG = B.accel * KG * .52 * .7 * M.acc * (1 + 1.15 * bst) * Math.max(0, 1 - Math.pow(Math.max(0, v) / (top * 1.1), 2.4)) * (1 + .1 * Math.sin(o.crank * 2)); aG *= 1 - .75 * ss(.42, .8, abs(o.ph));/* בהטיה גדולה הפדל כמעט נוגע ברצפה, אז לא מדוושים חזק */ if (th > .12 && v < 2.2) aG = Math.max(aG, (g * sn * .96 + 1.4 * M.acc) * clamp((2.2 - v) * 1.6, 0, 1));/* הילוך קל: בעלייה תלולה מטפסים לאט, בקצב הליכה, כל עוד לגלגל האחורי יש אחיזה */ if (o.kA && o.kV) aG *= clamp((o.kV - v) * 1.4, 0, 1);/* בעוזר ההיגוי של הפאמפ: לפני עיקול חד מפסיקים לדווש ומאטים בעדינות, כמו רוכב אמיתי */ const lim = muR * NR * GRIP.drive; if (aG > lim) { spin = Math.min(1, (aG - lim) / 3); aG = lim * GRIP.slip; } } o.wsp += (spin - o.wsp) * Math.min(1, h * 12);
 
     const ez = o.kA && o.kV && v > o.kV ? Math.min(3.4, (v - o.kV) * 4) : 0;
     /* בלימה: לכל גלגל בנפרד. העומס עובר קדימה, האחורי נהיה קל וננעל קל יותר, והגבול הקדמי הוא הרמת הגלגל האחורי */
@@ -159,7 +162,7 @@ export default A => {
     o.skid += (Math.max(lock, spin * .7) - o.skid) * Math.min(1, h * 16);
 
     /* כוחות צד, עם מעגל החיכוך: מה שהולך לבלימה או לדיווש לא זמין לפנייה */
-    const cF = Math.sqrt(Math.max(0, (muF * NF) ** 2 - ff * ff)), cR = Math.sqrt(Math.max(0, (muR * NR) ** 2 - Math.max(fr, aG) ** 2)) * (1 - .55 * lock);
+    const cF = Math.sqrt(Math.max(0, (muF * NF) ** 2 - ff * ff)), cR = Math.sqrt(Math.max(0, (muR * NR) ** 2 - Math.max(fr, aG / GRIP.drive) ** 2)) * (1 - .55 * lock);
     const dyn = v > 0 && !up && !rUp ? ss(1.3, 2.6, V) : 0;
     const Vd = Math.max(av, 1), aF = de - Math.atan2(o.u + lf * o.r, Vd), aR = -Math.atan2(o.u - lr * o.r, Vd), yF = tire(aF, cF, F), yR = tire(aR, cR, R); o.yF = yF * dyn; o.yR = yR * dyn;
     const rs = (F.rr * NF + R.rr * NR) * (o.C.flat ? 3 : 1) + hold, dg = ((F.vd + R.vd) * .5 + ((o.cF.pw || 0) + (o.cR.pw || 0)) * .14) * v +/* pw = שלולית: המים מתנגדים */ .011 * v * av + Math.min(3, (S.F.dis + S.R.dis) * .22 / Math.max(av, 2));
